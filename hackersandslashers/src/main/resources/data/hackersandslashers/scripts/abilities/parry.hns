@@ -11,14 +11,16 @@ ability {
         id = "hackersandslashers:parry"
         type = "PASSIVE"
 
-        param var parry_animation = ""
+        param var parryAnimation = ""
     }
 
     events {
         onDefenseHit {
             if event.isMelee && event.defenseElapsedTicks <= parry_window_ticks && event.attacker {
                 modifyDefense {
-                    energyCost = 0.0
+                    cost {
+                        energy = 0.0
+                    }
                     durabilityCost = 0
                     suppressBlockSound = true
                     cancelDefense = true
@@ -37,9 +39,9 @@ ability {
                         duration = 6
                         intensity = 0.35
                     }
-                    if parry_animation != null && parry_animation != "" {
+                    if parryAnimation != null && parryAnimation != "" {
                         playAnimation for all {
-                            animation = parry_animation
+                            animation = parryAnimation
                             layer = "ATTACK"
                         }
                     }

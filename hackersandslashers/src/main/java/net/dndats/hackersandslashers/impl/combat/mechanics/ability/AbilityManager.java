@@ -43,6 +43,8 @@ public final class AbilityManager {
         private final Map<String, Object> paramOverrides;
         private final boolean weaponBound;
         private final int maxDurationTicks;
+        private final int styleDrainStart;
+        private final int styleDrainAmount;
         private int remainingTicks;
 
         public ActiveAbilityInstance(
@@ -52,11 +54,25 @@ public final class AbilityManager {
                 boolean weaponBound,
                 int durationTicks
         ) {
+            this(id, ability, paramOverrides, weaponBound, durationTicks, 0, 0);
+        }
+
+        public ActiveAbilityInstance(
+                ResourceLocation id,
+                Ability ability,
+                @Nullable Map<String, Object> paramOverrides,
+                boolean weaponBound,
+                int durationTicks,
+                int styleDrainStart,
+                int styleDrainAmount
+        ) {
             this.id = id;
             this.ability = ability;
             this.paramOverrides = paramOverrides;
             this.weaponBound = weaponBound;
             this.maxDurationTicks = Math.max(0, durationTicks);
+            this.styleDrainStart = Math.max(0, styleDrainStart);
+            this.styleDrainAmount = Math.max(0, Math.min(this.styleDrainStart, styleDrainAmount));
             this.remainingTicks = Math.max(0, durationTicks);
         }
 
@@ -87,6 +103,33 @@ public final class AbilityManager {
 
         public boolean isUltimate() {
             return this.ability != null && this.ability.isUltimate();
+        }
+
+        public boolean hasStyleDrain() {
+            return this.maxDurationTicks > 0 && this.styleDrainAmount > 0;
+        }
+
+        public int getStyleTargetAfterDrain() {
+            return Math.max(0, this.styleDrainStart - this.styleDrainAmount);
+        }
+
+        /**
+         * Computes the proportional Style Points remaining for the current tick of a timed ultimate.
+         */
+        public int computeTargetStylePoints() {
+            return computeTargetStylePointsForRemaining(this.remainingTicks);
+        }
+
+        /**
+         * Computes the proportional Style Points corresponding to an explicit remaining tick count.
+         */
+        public int computeTargetStylePointsForRemaining(int remaining) {
+            if (!hasStyleDrain()) {
+                return this.styleDrainStart;
+            }
+            int clampedRemaining = Math.max(0, Math.min(this.maxDurationTicks, remaining));
+            int remainingDrain = (int) Math.round((double) this.styleDrainAmount * clampedRemaining / this.maxDurationTicks);
+            return getStyleTargetAfterDrain() + remainingDrain;
         }
 
         void decrementTicks() {
@@ -192,8 +235,19 @@ public final class AbilityManager {
             return true;
         }
 
+        int styleDrainStart = 0;
+        int styleDrainAmount = 0;
+        if (ability.isUltimate()) {
+            int effectiveStyleCost = AbilityHelper.resolveEffectiveRequiredStyle(ability);
+            if (effectiveStyleCost > 0) {
+                styleDrainStart = StyleResourceHelper.getStylePoints(player);
+                styleDrainAmount = Math.min(styleDrainStart, effectiveStyleCost);
+            }
+        }
+
         ActiveAbilityInstance instance = new ActiveAbilityInstance(
-                abilityId, ability, effectiveStatics, resolved.weaponBound(), ability.getDurationTicks()
+                abilityId, ability, effectiveStatics, resolved.weaponBound(),
+                ability.getDurationTicks(), styleDrainStart, styleDrainAmount
         );
         ACTIVE_ABILITIES.computeIfAbsent(player.getUUID(), id -> new CopyOnWriteArrayList<>()).add(instance);
 
@@ -234,6 +288,7 @@ public final class AbilityManager {
 
             if (instance.getRemainingTicks() > 0) {
                 instance.decrementTicks();
+                syncGradualStyleDrain(player, instance);
                 if (instance.getRemainingTicks() <= 0) {
                     endActiveAbility(player, instance);
                 }
@@ -255,6 +310,13 @@ public final class AbilityManager {
         }
         if (list.isEmpty()) {
             ACTIVE_ABILITIES.remove(player.getUUID());
+        }
+
+        if (instance.hasStyleDrain()) {
+            byte endStyle = (byte) instance.getStyleTargetAfterDrain();
+            if (StyleResourceHelper.getStylePoints(player) > endStyle) {
+                StyleResourceHelper.setStylePoints(player, endStyle);
+            }
         }
 
         Ability ability = instance.getAbility();
@@ -382,12 +444,17 @@ public final class AbilityManager {
     }
 
     public static boolean isEnergyDecayFrozen(@Nullable Player player) {
-        for (ActiveAbilityInstance instance : getActiveAbilities(player)) {
-            if (instance.getAbility() != null && instance.getAbility().isFreezeEnergyDecay()) {
-                return true;
-            }
+        return isUltimateActive(player) || hasAnyActiveUltimate(player);
+    }
+
+    private static void syncGradualStyleDrain(Player player, ActiveAbilityInstance instance) {
+        if (!instance.hasStyleDrain()) {
+            return;
         }
-        return false;
+        byte targetStyle = (byte) instance.computeTargetStylePoints();
+        if (StyleResourceHelper.getStylePoints(player) != targetStyle) {
+            StyleResourceHelper.setStylePoints(player, targetStyle);
+        }
     }
 
     public static boolean isOnCooldown(@Nullable Player player, @Nullable ResourceLocation abilityId) {

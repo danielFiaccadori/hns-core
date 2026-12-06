@@ -7,6 +7,11 @@ ability {
         id = "hackersandslashers:power_attack"
         type = "PASSIVE"
 
+        description {
+            icon = "sword_power_attack_icon.png"
+            showInTooltip = false
+        }
+
         param var attack = "hackersandslashers:hnsattack_one_handed_thrust"
         param var dualAttack = ""
         param var hitType = "THRUST"
@@ -20,13 +25,14 @@ ability {
         param var releaseEnvelopmentDuration = 7
         param var usedHand = "RIGHT"
         param var dualUsedHand = ""
-        param var energyCost = 2.0
+        param var energy_cost = 2.0
         param var damageMultiplier = 2.0
         param var dualDamageMultiplier = 0.0
         param var haste = 1.0
         param var weaponVfx = trail_thrust
         param var dualWeaponVfx = ""
-        param var swingSound = ""
+        param var swingSound = "hackersandslashers:thrust1"
+        param var swingBaseSound = ""
         param var impactSound = "hackersandslashers:impact"
         param var movespeedPre = 0.0
         param var movespeedDuring = 0.9
@@ -44,11 +50,18 @@ ability {
         param var attackRange = 0.0
     }
 
+    hud {
+        when = "isHoldingAttack"
+        activeAttackTag = "power_attack"
+        replaces = "basic_attack"
+        showKeybind = true
+    }
+
     local var hasChargeEnergy = false
 
     events {
-        onAttackHoldStart {
-            if energyCost <= 0.0 || event.energy >= energyCost {
+        onChargeStart {
+            if energy_cost <= 0.0 || event.energy >= energy_cost {
                 hasChargeEnergy = true
                 local var resolvedChargeAnim = chargeAnimation
                 local var resolvedChargeAnimFp = chargeAnimationFp
@@ -77,7 +90,7 @@ ability {
             }
         }
 
-        onAttackHolding {
+        onCharging {
             if hasChargeEnergy && chargeEnvelopment != null && chargeEnvelopment != "" {
                 applyEnvelopment {
                     envelopment = chargeEnvelopment
@@ -87,7 +100,7 @@ ability {
             }
         }
 
-        onAttackHoldRelease {
+        onChargeRelease {
             if hasChargeEnergy {
                 hasChargeEnergy = false
                 local var useDual = event.isDualWielding && dualAttack != ""
@@ -116,15 +129,20 @@ ability {
                 performAttack {
                     attack = resolvedAttack
                     hitType = resolvedHitType
-                    used_hand = resolvedUsedHand
-                    energyCost = energyCost
-                    damage_multiplier = resolvedDamageMultiplier
-                    knockback_multiplier = knockbackMultiplier
+                    usedHand = resolvedUsedHand
+                    cost {
+                        energy = energy_cost
+                    }
+                    damageMultiplier = resolvedDamageMultiplier
+                    knockbackMultiplier = knockbackMultiplier
                     haste = haste
-                    attack_range = attackRange
+                    attackRange = attackRange
                     weaponVfx = resolvedWeaponVfx
-                    attack_sound = swingSound
-                    impact_sound = impactSound
+                    swingSound = swing {
+                        customSound = swingSound
+                        baseSound = swingBaseSound
+                    }
+                    impactSound = impactSound
                     attackMovespeedReduction {
                         preAttack = movespeedPre
                         duringAttack = movespeedDuring

@@ -1,6 +1,7 @@
-combat_item {
+﻿combat_item {
     setup {
         fightstyle = scythe
+        weaponCategory = "MELEE"
         weaponStyle = "SCYTHE"
         applyTo {
             byIdentifier = ["irons_spellbooks:hellrazor"]
@@ -42,17 +43,15 @@ combat_item {
 
     handling {
         weight = 0.5
-        weapon_inertia_tilt = 2
-        hand_inertia_tilt = 0.1
-        momentum_speed = 0.5
-        sway_amplitude = 0.2
-        sway_speed = 1
-        crouch_drop = -2.0
+        weaponInertiaTilt = 2
+        handInertiaTilt = 0.1
+        momentumSpeed = 0.5
+        swayAmplitude = 0.2
+        swaySpeed = 1
+        crouchDrop = -2.0
     }
 
-    scale_override = 1.5
-
-    critAttack = "hackersandslashers:hnsattack_crit_rh"
+    scale = 1.5
 
     hitboxData {
         hitboxStart = [0.0, 0.0, 0.0]

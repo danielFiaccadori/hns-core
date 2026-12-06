@@ -34,10 +34,10 @@ public final class CombatMovementActions {
     private CombatMovementActions() {
     }
 
-    @HnsAction(value = "setHoldSlowdown", aliases = {"holdSlowdown"})
+    @HnsAction("setHoldSlowdown")
     public static void setHoldSlowdown(
             CombatContext context,
-            @HnsParam(value = "reduction", aliases = {"slowdown", "amount"}, defaultDouble = 0.0) float reduction
+            @HnsParam(value = "reduction", defaultDouble = 0.0) float reduction
     ) {
         Player player = CombatActionSupport.resolvePlayerActor(context);
         if (player != null && player.level().isClientSide()) {

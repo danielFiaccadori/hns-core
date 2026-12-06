@@ -19,7 +19,8 @@ import java.util.Map;
 @HnsComponent(
         value = "stances",
         targets = {MobModifiersOverride.class},
-        scope = PropertyScope.ROOT_ONLY
+        scope = PropertyScope.ROOT_ONLY,
+        allowDynamicKeys = true
 )
 public class MobStancesComponent implements ScriptComponent {
 

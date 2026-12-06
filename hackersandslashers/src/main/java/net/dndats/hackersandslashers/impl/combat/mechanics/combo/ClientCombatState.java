@@ -23,8 +23,6 @@ import org.joml.Matrix4f;
 @OnlyIn(Dist.CLIENT)
 public class ClientCombatState {
     public int currentLastAttackComboTicker = 0;
-    public int bashStartTick = -1;
-    public int bashDurationTicks = 0;
 
     public int pressStartTick = -1;
     public int chargeAnimStartTick = -1;
@@ -37,6 +35,7 @@ public class ClientCombatState {
 
     public int attackSlowdownTicks = 0;
     public int maxAttackSlowdownDuration = 2;
+    public String activeAttackTag = null;
 
     public boolean isNextAttackPowerAttack = false;
     public int lastChargeHoldTicks = 0;

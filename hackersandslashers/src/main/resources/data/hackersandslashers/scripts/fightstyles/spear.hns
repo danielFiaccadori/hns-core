@@ -1,9 +1,5 @@
-﻿fightstyle {
+fightstyle {
     setup {
-        weaponCategory = "MELEE"
-        weaponStyle = "SPEAR"
-        handedness = "ONE_HANDED"
-
         stances {
                 onIdle = "hackersandslashers:hns_one_handed_idle"
                 onDash = "one_handed_dash"
@@ -29,7 +25,7 @@
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_trident_thrust"
                             hitType = "THRUST"
-                            damage_multiplier = "1"
+                            damageMultiplier = "1"
                             haste = "1.25"
                             weaponVfx = trail_thrust
                             events {
@@ -40,6 +36,12 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing {
+                                        customSound = "hackersandslashers:thrust1"
+                                        baseSound = ""
+                                    }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -57,7 +59,7 @@
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             haste = "0.8"
                             weaponVfx = trail_thrust
                             events {
@@ -68,6 +70,11 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing {
+                                        customSound = "hackersandslashers:metal_heavy_swing"
+                                    }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"

@@ -1,5 +1,6 @@
 package net.dndats.hnscript.scripting.execution;
 
+import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -9,10 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Thread-safe host-agnostic registry tracking loaded {@link ScriptableObject} instances
- * by canonical {@link ResourceLocation} and unique short path for cross-script {@code public} member resolution.
- */
+
 public final class PublicScriptRegistry {
 
     private static final Map<String, Map<ResourceLocation, ScriptableObject>> CATEGORY_STORES = new ConcurrentHashMap<>();
@@ -73,7 +71,7 @@ public final class PublicScriptRegistry {
     /**
      * Resolves a {@link ScriptableObject} by canonical {@code namespace:path} ID or short path name.
      *
-     * @param scriptIdOrShortName Script reference written in HnScript (e.g. {@code brutal_strike} or {@code hackersandslashers:brutal_strike}).
+     * @param scriptIdOrShortName Script reference written in HnScript (e.g. {@code my_script} or {@code mypack:my_script}).
      * @return Matching {@link ScriptableObject}, or {@code null} if unknown.
      */
     @Nullable
@@ -120,6 +118,7 @@ public final class PublicScriptRegistry {
     private static void rebuildIndices() {
         BY_ID.clear();
         BY_SHORT_NAME.clear();
+        String defaultNs = HnScriptMod.defaultNamespace();
         for (Map<ResourceLocation, ScriptableObject> bucket : CATEGORY_STORES.values()) {
             for (Map.Entry<ResourceLocation, ScriptableObject> entry : bucket.entrySet()) {
                 ResourceLocation id = entry.getKey();
@@ -128,9 +127,9 @@ public final class PublicScriptRegistry {
 
                 String path = id.getPath().toLowerCase(Locale.ROOT);
                 ScriptableObject existing = BY_SHORT_NAME.get(path);
-                if (existing == null || ("hackersandslashers".equals(id.getNamespace())
+                if (existing == null || (defaultNs.equals(id.getNamespace())
                         && existing.getId() != null
-                        && !"hackersandslashers".equals(existing.getId().getNamespace()))) {
+                        && !defaultNs.equals(existing.getId().getNamespace()))) {
                     BY_SHORT_NAME.put(path, obj);
                 }
             }

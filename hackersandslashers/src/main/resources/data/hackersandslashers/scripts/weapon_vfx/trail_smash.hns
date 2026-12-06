@@ -27,7 +27,7 @@ weapon_vfx {
         ]
     }
 
-    impactParticle {
+    impactParticles {
         id = "impact"
         renderParameters {
             textureSmoothing = true

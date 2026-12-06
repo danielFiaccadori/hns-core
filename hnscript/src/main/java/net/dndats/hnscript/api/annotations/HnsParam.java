@@ -6,7 +6,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Declares the HnScript parameter name, optional aliases, and default fallback value
+ * Declares the HnScript parameter name and default fallback value
  * for a parameter on an {@link HnsFunction} or {@link HnsAction} method.
  */
 @Retention(RetentionPolicy.RUNTIME)
@@ -17,11 +17,6 @@ public @interface HnsParam {
      * Primary parameter name exposed to positional and named HnScript calls.
      */
     String value();
-
-    /**
-     * Alternative parameter keys accepted for backwards compatibility or shorthand usage.
-     */
-    String[] aliases() default {};
 
     /**
      * Default numeric value for {@code double}/{@code float}/{@code Double}/{@code Float} parameters.

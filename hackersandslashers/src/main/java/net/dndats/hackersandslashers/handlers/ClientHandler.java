@@ -273,11 +273,11 @@ public class ClientHandler {
                     if (override != null && override.hitboxData != null && override.hitboxData.rangeMultiplier != null) {
                         weaponReach *= override.hitboxData.rangeMultiplier;
                     }
-                    if (override != null && override.scale_override != null) {
-                        if (override.scale_override.size() >= 3) {
-                            weaponReach *= (override.scale_override.get(1) / (analysis.modelBounds[1] * analysis.modelScale));
-                        } else if (override.scale_override.size() == 1) {
-                            weaponReach *= (override.scale_override.get(0) / baseLen);
+                    if (override != null && override.scale != null) {
+                        if (override.scale.size() >= 3) {
+                            weaponReach *= (override.scale.get(1) / (analysis.modelBounds[1] * analysis.modelScale));
+                        } else if (override.scale.size() == 1) {
+                            weaponReach *= (override.scale.get(0) / baseLen);
                         }
                     }
                 }

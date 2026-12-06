@@ -101,7 +101,9 @@ public class CombatEventDispatcher {
         try {
             ItemStack activeMain = resolveActiveWeapon(player, mainWeapon);
             Map<String, Object> mergedParams = buildEventParameters(player, null, null, inputParams);
-            CombatContext mainCtx = new CombatContext(player, null, null, activeMain, null, mergedParams);
+            Map<String, Object> mainParams = new HashMap<>(mergedParams);
+            mainParams.put("isOffhand", false);
+            CombatContext mainCtx = new CombatContext(player, null, null, activeMain, null, mainParams);
 
             dispatchForWeaponAndRunes(player, null, activeMain, null, CombatEventRegistry.ATTACK, EventPhase.INPUT, mainCtx, true);
 
@@ -109,7 +111,9 @@ public class CombatEventDispatcher {
                     && offhandWeapon != null
                     && !offhandWeapon.isEmpty()
                     && !Boolean.TRUE.equals(inputParams.get("isMounted"))) {
-                CombatContext offCtx = new CombatContext(player, null, null, offhandWeapon, null, mergedParams);
+                Map<String, Object> offParams = new HashMap<>(mergedParams);
+                offParams.put("isOffhand", true);
+                CombatContext offCtx = new CombatContext(player, null, null, offhandWeapon, null, offParams);
                 dispatchWeaponSourcesOnly(player, null, offhandWeapon, null, CombatEventRegistry.ATTACK, EventPhase.INPUT, offCtx, true);
             }
 

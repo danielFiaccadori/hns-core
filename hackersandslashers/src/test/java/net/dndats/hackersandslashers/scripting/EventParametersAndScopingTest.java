@@ -175,7 +175,7 @@ public class EventParametersAndScopingTest {
         Assertions.assertTrue(ActionExecutor.supportsAudience("playAnimation"));
 
         Assertions.assertFalse(ActionExecutor.supportsAudience("heal"));
-        Assertions.assertFalse(ActionExecutor.supportsAudience("healPlayer"));
+        Assertions.assertFalse(ActionExecutor.isRegistered("healPlayer"));
         Assertions.assertFalse(ActionExecutor.supportsAudience("restoreEnergy"));
         Assertions.assertFalse(ActionExecutor.supportsAudience("consumeEnergy"));
         Assertions.assertFalse(ActionExecutor.supportsAudience("knockback"));

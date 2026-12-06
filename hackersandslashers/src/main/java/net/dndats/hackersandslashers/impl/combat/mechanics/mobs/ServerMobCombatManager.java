@@ -13,6 +13,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
+import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
@@ -442,15 +443,21 @@ public class ServerMobCombatManager {
             if (attack.currentTick == attack.windupTicks && !attack.hasHit) {
                 attack.hasHit = true;
                 
+                List<SoundLayer> swingSounds = null;
                 if (attack.step != null && attack.step.sounds != null && attack.step.sounds.containsKey("swing") && !attack.step.sounds.get("swing").isEmpty()) {
-                    for (SoundLayer sound : attack.step.sounds.get("swing")) {
-                        SoundEvent sfxEvent = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(sound.sound));
-                        if (sfxEvent != null) attack.attacker.level().playSound(null, attack.attacker.getX(), attack.attacker.getY(), attack.attacker.getZ(), sfxEvent, SoundSource.HOSTILE, sound.volume, sound.pitch);
-                    }
+                    swingSounds = attack.step.sounds.get("swing");
                 } else if (attack.moveDef != null && attack.moveDef.sounds != null && attack.moveDef.sounds.containsKey("swing") && !attack.moveDef.sounds.get("swing").isEmpty()) {
-                    for (SoundLayer sound : attack.moveDef.sounds.get("swing")) {
-                        SoundEvent sfxEvent = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(sound.sound));
-                        if (sfxEvent != null) attack.attacker.level().playSound(null, attack.attacker.getX(), attack.attacker.getY(), attack.attacker.getZ(), sfxEvent, SoundSource.HOSTILE, sound.volume, sound.pitch);
+                    swingSounds = attack.moveDef.sounds.get("swing");
+                }
+                if (swingSounds != null) {
+                    for (SoundLayer sound : CombatSoundHelper.expandSoundLayers(swingSounds)) {
+                        ResourceLocation sfxId = ResourceLocation.tryParse(sound.sound);
+                        if (sfxId != null) {
+                            SoundEvent sfxEvent = BuiltInRegistries.SOUND_EVENT.getOptional(sfxId)
+                                    .orElseGet(() -> SoundEvent.createVariableRangeEvent(sfxId));
+                            attack.attacker.level().playSound(null, attack.attacker.getX(), attack.attacker.getY(), attack.attacker.getZ(),
+                                    sfxEvent, SoundSource.HOSTILE, sound.volume, sound.pitch);
+                        }
                     }
                 }
                 

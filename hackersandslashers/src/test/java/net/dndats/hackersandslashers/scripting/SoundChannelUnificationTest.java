@@ -1,13 +1,19 @@
 package net.dndats.hackersandslashers.scripting;
 
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.SoundEffectDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
+import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.dndats.hnscript.assets.AssetLoader;
+import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.loaders.AnnotatedScriptObjectLoader;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
+import net.dndats.hnscript.scripting.registry.HnsObjectRegistry;
+import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
@@ -42,9 +48,6 @@ public class SoundChannelUnificationTest {
             String styleSource = """
                     fightstyle {
                         setup {
-                            weaponCategory = "MELEE"
-                            weaponStyle = "BATTLEAXE"
-                            handedness = "TWO_HANDED"
                             stances {
                                 onIdle = "hackersandslashers:hns_axe_idle"
                             }
@@ -69,7 +72,7 @@ public class SoundChannelUnificationTest {
                                         },
                                         {
                                             attack = "hackersandslashers:hnsattack_axe_hit"
-                                            attack_sound = "custom_axe_swing.ogg"
+                                            swingSound = "custom_axe_swing.ogg"
                                         }
                                     ]
                                 }
@@ -99,6 +102,186 @@ public class SoundChannelUnificationTest {
             Assertions.assertEquals("myweapon:scripts/fightstyles/battleaxe/custom_axe_swing", swing1.sound);
         } finally {
             ResourceHelper.unregisterFallbackByteResolver(resolver);
+        }
+    }
+
+    @Test
+    @DisplayName("SoundEffectDefinition parses single/multi-layer .hns definitions, expands layers, and syncs multiplayer")
+    public void testSoundEffectDefinitionLifecycleAndExpansion() {
+        HnsBootstrapManager.ensureBootstrapped();
+
+        AnnotatedScriptObjectLoader<SoundEffectDefinition> loader = HnsObjectRegistry.getLoader(SoundEffectDefinition.class);
+        Assertions.assertNotNull(loader, "SoundEffectDefinition must be registered in HnsObjectRegistry");
+        Assertions.assertEquals(ScriptEventCapability.CLIENT_SIDE, HnsObjectSchema.of(SoundEffectDefinition.class).getCapability());
+
+        byte[] fakeOgg = new byte[]{'O', 'g', 'g', 'S', 0x00, 0x02, 0x11, 0x22, 0x33, 0x44};
+        ResourceLocation expectedWhooshOgg = ResourceLocation.fromNamespaceAndPath(
+                "myweapon", "scripts/sound_effect/heavy_whoosh.ogg"
+        );
+        Function<ResourceLocation, byte[]> resolver = loc -> expectedWhooshOgg.equals(loc) ? fakeOgg : null;
+        ResourceHelper.registerFallbackByteResolver(resolver);
+        loader.clear();
+        try {
+            String multiLayerSfx = """
+                    sound_effect {
+                        setup {
+                            id = "myweapon:heavy_cleave_sfx"
+                            volume = 0.8
+                            pitch = 0.9
+                            param var boost = 1.25
+                            layers = [
+                                { sound = "heavy_whoosh.ogg", volume = 0.75, pitch = 1.1 },
+                                "minecraft:entity.iron_golem.attack"
+                            ]
+                        }
+                    }
+                    """;
+
+            SoundEffectDefinition registered = loader.registerFromHnsSource(
+                    multiLayerSfx,
+                    ResourceLocation.fromNamespaceAndPath("myweapon", "scripts/sound_effect/heavy_cleave_sfx.hns")
+            );
+            Assertions.assertNotNull(registered);
+            Assertions.assertEquals(ResourceLocation.parse("myweapon:heavy_cleave_sfx"), registered.getId());
+            Assertions.assertEquals(0.8f, registered.getVolume(), 0.001f);
+            Assertions.assertEquals(0.9f, registered.getPitch(), 0.001f);
+            Assertions.assertEquals(1.25, ((Number) registered.getDeclaredParameters().get("boost")).doubleValue(), 0.001);
+            Assertions.assertEquals(2, registered.getLayers().size());
+            Assertions.assertEquals("myweapon:scripts/sound_effect/heavy_whoosh", registered.getLayers().get(0).sound);
+            Assertions.assertEquals("minecraft:entity.iron_golem.attack", registered.getLayers().get(1).sound);
+
+            List<SoundLayer> expanded = CombatSoundHelper.expandSoundLayers(
+                    List.of(new SoundLayer("myweapon:heavy_cleave_sfx", 1.2f, 0.5f))
+            );
+            Assertions.assertEquals(2, expanded.size());
+            Assertions.assertEquals("myweapon:scripts/sound_effect/heavy_whoosh", expanded.get(0).sound);
+            Assertions.assertEquals(0.5f * 0.8f * 0.75f, expanded.get(0).volume, 0.001f);
+            Assertions.assertEquals(1.2f * 0.9f * 1.1f, expanded.get(0).pitch, 0.001f);
+            Assertions.assertEquals("minecraft:entity.iron_golem.attack", expanded.get(1).sound);
+            Assertions.assertEquals(0.5f * 0.8f, expanded.get(1).volume, 0.001f);
+
+            // Multiplayer GZIP sync round-trip preserves SoundEffectDefinition without clearing unrelated domain loaders
+            ScriptSyncHelper.SyncBundle bundle = ScriptSyncHelper.captureServerBundle();
+            loader.clear();
+            Assertions.assertNull(SoundEffectDefinition.resolve("myweapon:heavy_cleave_sfx"));
+
+            ScriptSyncHelper.SyncBundle decoded = ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle));
+            loader.applySyncData(decoded.categories.get(HnsObjectSchema.of(SoundEffectDefinition.class).getDirectory()));
+            SoundEffectDefinition synced = SoundEffectDefinition.resolve("myweapon:heavy_cleave_sfx");
+            Assertions.assertNotNull(synced);
+            Assertions.assertEquals(2, synced.getLayers().size());
+
+            // Single scalar sound shorthand works cleanly
+            String singleSoundSfx = """
+                    sound_effect {
+                        setup {
+                            layers = [
+                                {
+                                    sound = "minecraft:block.anvil.land"
+                                    volume = 0.6
+                                    pitch = 1.4
+                                }
+                            ]
+                        }
+                    }
+                    """;
+            ParsedHnsScript singleParsed = HnsExtensionInterpreter.interpretScript(singleSoundSfx, "myweapon:anvil.hns");
+            SoundEffectDefinition singleDef = HnsObjectSchema.of(SoundEffectDefinition.class).fromParsedScript(
+                    singleParsed, ResourceLocation.parse("myweapon:anvil_sfx"));
+            Assertions.assertNotNull(singleDef);
+            Assertions.assertEquals(1, singleDef.getLayers().size());
+            Assertions.assertEquals("minecraft:block.anvil.land", singleDef.getLayers().get(0).sound);
+            Assertions.assertEquals(0.6f, singleDef.getLayers().get(0).volume, 0.001f);
+            Assertions.assertEquals(1.0f, singleDef.getVolume(), 0.001f);
+
+            // Missing both 'layers' and 'sound' fails validation
+            String invalidSfx = """
+                    sound_effect {
+                        setup {
+                            volume = 0.5
+                        }
+                    }
+                    """;
+            ParsedHnsScript invalidParsed = HnsExtensionInterpreter.interpretScript(invalidSfx, "myweapon:invalid.hns");
+            Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> HnsObjectSchema.of(SoundEffectDefinition.class).fromParsedScript(invalidParsed));
+        } finally {
+            loader.clear();
+            ResourceHelper.unregisterFallbackByteResolver(resolver);
+        }
+    }
+
+    @Test
+    @DisplayName("hackersandslashers:swing sound_effect supports param var customSound/baseSound overrides in fightstyles and swings")
+    public void testParameterizedSwingSoundEffect() throws Exception {
+        HnsBootstrapManager.ensureBootstrapped();
+
+        AnnotatedScriptObjectLoader<SoundEffectDefinition> loader = HnsObjectRegistry.getLoader(SoundEffectDefinition.class);
+        Assertions.assertNotNull(loader);
+        loader.clear();
+        try {
+            String swingSfxSource = java.nio.file.Files.readString(
+                    java.nio.file.Path.of("src/main/resources/data/hackersandslashers/scripts/sound_effect/swing.hns")
+            );
+            SoundEffectDefinition swingDef = loader.registerFromHnsSource(
+                    swingSfxSource,
+                    ResourceLocation.fromNamespaceAndPath("hackersandslashers", "scripts/sound_effect/swing.hns")
+            );
+            Assertions.assertNotNull(swingDef);
+            Assertions.assertEquals("hackersandslashers:base_whoosh", swingDef.getDeclaredParameters().get("baseSound"));
+            Assertions.assertEquals("hackersandslashers:metal_light_swing", swingDef.getDeclaredParameters().get("customSound"));
+
+            // 1. Default swing without overrides expands to base_whoosh + metal_light_swing
+            List<SoundLayer> defaultExpanded = CombatSoundHelper.expandSoundLayers(List.of(new SoundLayer("swing", 1.0f, 1.0f)));
+            Assertions.assertEquals(2, defaultExpanded.size());
+            Assertions.assertEquals("hackersandslashers:base_whoosh", defaultExpanded.get(0).sound);
+            Assertions.assertEquals("hackersandslashers:metal_light_swing", defaultExpanded.get(1).sound);
+
+            // 2. FightStyle step with swing { customSound = ... } and swing { customSound = ..., baseSound = "" }
+            String styleSource = """
+                    fightstyle {
+                        setup {
+                            stances { onIdle = "hackersandslashers:hns_sword_idle" }
+                            moveset {
+                                "hackersandslashers:hns_weapon_attack_event" {
+                                    oneHanded = [
+                                        {
+                                            attack = "hackersandslashers:hnsattack_sword_rightswing"
+                                            sounds {
+                                                swing = [
+                                                    swing {
+                                                        customSound = "hackersandslashers:metal_heavy_swing"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            attack = "hackersandslashers:hnsattack_one_handed_trident_thrust"
+                                            swingSound = swing {
+                                                customSound = "hackersandslashers:thrust1"
+                                                baseSound = ""
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                    """;
+            ParsedHnsScript parsedStyle = HnsExtensionInterpreter.interpretScript(styleSource, "hackersandslashers:test_swing_style.hns");
+            FightStyle style = HnsObjectSchema.of(FightStyle.class).fromParsedScript(parsedStyle);
+            List<WeaponComboStep> steps = style.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded;
+
+            List<SoundLayer> heavyExpanded = CombatSoundHelper.expandSoundLayers(steps.get(0).sounds.get("swing"));
+            Assertions.assertEquals(2, heavyExpanded.size());
+            Assertions.assertEquals("hackersandslashers:base_whoosh", heavyExpanded.get(0).sound);
+            Assertions.assertEquals("hackersandslashers:metal_heavy_swing", heavyExpanded.get(1).sound);
+
+            List<SoundLayer> thrustExpanded = CombatSoundHelper.expandSoundLayers(steps.get(1).sounds.get("swing"));
+            Assertions.assertEquals(1, thrustExpanded.size());
+            Assertions.assertEquals("hackersandslashers:thrust1", thrustExpanded.get(0).sound);
+        } finally {
+            loader.clear();
         }
     }
 }

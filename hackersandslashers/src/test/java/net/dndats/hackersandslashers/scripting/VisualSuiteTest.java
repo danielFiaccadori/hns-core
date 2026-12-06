@@ -198,19 +198,19 @@ public class VisualSuiteTest {
         Assertions.assertEquals(-6.5f, rm1.zTranslation);
         Assertions.assertEquals(90.0f, rm1.rootYaw);
 
-        // Test WeaponComboStep fromJson with rootMotion
+        // Test WeaponComboStep fromJson with isRootMotion
         JsonObject stepObj = new JsonObject();
         stepObj.addProperty("attack", "hackersandslashers:hnsattack_katana_ultimate");
-        stepObj.addProperty("rootMotion", true);
+        stepObj.addProperty("isRootMotion", true);
 
         WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(stepObj, null);
         Assertions.assertNotNull(step);
         Assertions.assertEquals(Boolean.TRUE, step.isRootMotion);
 
-        // Test MoveDefinition fromJson with rootMotion
+        // Test MoveDefinition fromJson with isRootMotion
         JsonObject moveObj = new JsonObject();
         moveObj.addProperty("animation", "hackersandslashers:hnsattack_katana_ultimate");
-        moveObj.addProperty("rootMotion", true);
+        moveObj.addProperty("isRootMotion", true);
 
         MoveDefinition move = HnsObjectSchema.of(MoveDefinition.class).fromJson(moveObj);
         Assertions.assertNotNull(move);
@@ -293,7 +293,7 @@ public class VisualSuiteTest {
             trailFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
 
-        Assertions.assertEquals(13, trailFiles.size(), "All 13 base weapon_vfx in scripts/weapon_vfx (12 trails + charge_glint) must be present as .hns files");
+        Assertions.assertEquals(14, trailFiles.size(), "All 14 base weapon_vfx in scripts/weapon_vfx (13 trails + charge_glint) must be present as .hns files");
 
         Assertions.assertEquals("scripts/weapon_vfx", TrailDefinitionLoader.INSTANCE.getDirectory(),
                 "TrailDefinitionLoader primary directory must be 'scripts/weapon_vfx'");

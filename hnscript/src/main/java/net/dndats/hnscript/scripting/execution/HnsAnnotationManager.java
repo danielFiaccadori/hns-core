@@ -245,12 +245,6 @@ public final class HnsAnnotationManager {
             method.setAccessible(true);
             ScriptActionRegistry.ParamsActionCallback adapter = createActionAdapter(actionName, method);
             ScriptActionRegistry.register(actionName, adapter, supportsAudience, visualSafe);
-            for (String alias : methodMeta.aliases()) {
-                if (alias != null && !alias.isBlank()) {
-                    String qualifiedAlias = qualifyIdentifier(namespace, alias.trim());
-                    ScriptActionRegistry.register(qualifiedAlias, adapter, supportsAudience, visualSafe);
-                }
-            }
         }
     }
 
@@ -481,11 +475,6 @@ public final class HnsAnnotationManager {
         if (isFunctionKeyPresent(call, explicitKeys, primary)) {
             return new ExplicitArg(true, call.get(primary));
         }
-        for (String alias : param.aliases()) {
-            if (isFunctionKeyPresent(call, explicitKeys, alias)) {
-                return new ExplicitArg(true, call.get(alias));
-            }
-        }
         return new ExplicitArg(false, null);
     }
 
@@ -503,11 +492,6 @@ public final class HnsAnnotationManager {
     private static ExplicitArg findActionArg(Map<String, Object> map, HnsParam param) {
         if (map.containsKey(param.value())) {
             return new ExplicitArg(true, map.get(param.value()));
-        }
-        for (String alias : param.aliases()) {
-            if (map.containsKey(alias)) {
-                return new ExplicitArg(true, map.get(alias));
-            }
         }
         return new ExplicitArg(false, null);
     }

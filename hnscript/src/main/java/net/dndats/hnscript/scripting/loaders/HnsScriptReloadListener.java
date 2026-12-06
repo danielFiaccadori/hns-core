@@ -18,17 +18,14 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Abstract reload listener for Hackers 'n Slashers script systems.
+ * Abstract reload listener for HnScript systems.
  * Scans for {@code .hns} script files strictly inside {@code data/<namespace>/scripts/},
  * matching declared root object types and deriving the default resource identifier from the filename.
- * Falls back to scanning declared directories for legacy {@code .json} files when configured.
  */
 public abstract class HnsScriptReloadListener extends SimplePreparableReloadListener<Map<ResourceLocation, JsonElement>> {
 
@@ -36,19 +33,12 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
 
     private final String directory;
     private final String expectedRootType;
-    private final List<String> alternateDirectories;
     protected final Map<ResourceLocation, ParsedHnsScript> parsedScripts = new ConcurrentHashMap<>();
     protected final Map<ResourceLocation, String> rawHnsSources = new ConcurrentHashMap<>();
-    protected final Map<ResourceLocation, String> rawJsonSources = new ConcurrentHashMap<>();
-
-    protected HnsScriptReloadListener(String directory, String expectedRootType, String... alternateDirectories) {
-        this.directory = directory;
-        this.expectedRootType = expectedRootType;
-        this.alternateDirectories = alternateDirectories != null ? List.of(alternateDirectories) : List.of();
-    }
 
     protected HnsScriptReloadListener(String directory, String expectedRootType) {
-        this(directory, expectedRootType, new String[0]);
+        this.directory = directory;
+        this.expectedRootType = expectedRootType;
     }
 
     protected HnsScriptReloadListener(String directory) {
@@ -75,15 +65,6 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
      */
     public Map<ResourceLocation, String> getRawHnsSourcesSnapshot() {
         return Map.copyOf(this.rawHnsSources);
-    }
-
-    /**
-     * Returns an immutable snapshot of all legacy {@code .json} script sources loaded during the last prepare phase.
-     *
-     * @return Map of normalized script IDs to raw UTF-8 JSON text.
-     */
-    public Map<ResourceLocation, String> getRawJsonSourcesSnapshot() {
-        return Map.copyOf(this.rawJsonSources);
     }
 
     /**
@@ -180,12 +161,11 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
                                                                    @NotNull ProfilerFiller profiler) {
         this.parsedScripts.clear();
         this.rawHnsSources.clear();
-        this.rawJsonSources.clear();
         Map<ResourceLocation, JsonElement> result = new HashMap<>();
         Set<ResourceLocation> hnsLoadedIds = new HashSet<>();
         Set<ResourceLocation> seenFileLocations = new HashSet<>();
 
-        // 1. Scan for .hns files strictly inside data/<namespace>/scripts/ when expectedRootType is declared
+        // Scan for .hns files strictly inside data/<namespace>/scripts/ when expectedRootType is declared
         if (this.expectedRootType != null) {
             Map<ResourceLocation, Resource> allHnsResources = resourceManager.listResources(
                     SCRIPTS_ROOT_DIRECTORY, path -> HnsParserHelper.isHnsFile(path.getPath()));
@@ -222,41 +202,6 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
                     FancyLogger.recordDatapackError("HNS_RELOAD_ERROR", fileLocation.toString(),
                             "Failed to load script: " + e.getMessage(), "Verify file accessibility and syntax.");
                     HnScriptMod.LOGGER.error("Failed to read script resource {}:", fileLocation, e);
-                }
-            }
-        }
-
-        // 2. Scan legacy directories for .json fallback
-        Set<String> jsonDirectories = new LinkedHashSet<>();
-        if (this.directory != null && !this.directory.isEmpty()) {
-            jsonDirectories.add(this.directory);
-        }
-        jsonDirectories.addAll(this.alternateDirectories);
-
-        for (String prefix : jsonDirectories) {
-            Map<ResourceLocation, Resource> jsonResources = resourceManager.listResources(prefix,
-                    path -> HnsParserHelper.isJsonFile(path.getPath())
-                            && !HnsParserHelper.isBedrockAssetFile(path.getPath()));
-
-            for (Map.Entry<ResourceLocation, Resource> entry : jsonResources.entrySet()) {
-                ResourceLocation fileLocation = entry.getKey();
-                ResourceLocation cleanId = resolveScriptId(fileLocation, prefix);
-
-                if (hnsLoadedIds.contains(cleanId)) {
-                    continue;
-                }
-
-                try (InputStream stream = entry.getValue().open()) {
-                    String rawJson = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-                    JsonObject json = HnsExtensionInterpreter.interpret(rawJson, fileLocation.toString());
-                    if (json != null) {
-                        result.put(cleanId, json);
-                        this.rawJsonSources.put(cleanId, rawJson);
-                    }
-                } catch (Exception e) {
-                    FancyLogger.recordDatapackError("HNS_RELOAD_ERROR", fileLocation.toString(),
-                            "Failed to load legacy json script: " + e.getMessage(), "Verify JSON syntax.");
-                    HnScriptMod.LOGGER.error("Failed to read legacy script resource {}:", fileLocation, e);
                 }
             }
         }

@@ -2,7 +2,7 @@ ability {
     setup {
         id = "hackersandslashers:katana_ultimate"
         type = "ULTIMATE"
-        duration = 0
+        durationTicks = 0
 
         description {
             icon = "data/hackersandslashers/scripts/ultimates/katana/katana_ultimate.png"
@@ -11,20 +11,15 @@ ability {
         }
     }
 
-    cost {
-        stylePoints = 100
-        consumeAllStyle = true
-        freezeEnergyDecay = true
-    }
-
     events {
         onAbilityCast {
             triggerAutoAttack {
                 attack = "hackersandslashers:hnsattack_katana_ultimate"
                 hitType = "SLASH"
-                damage_multiplier = 3.5
+                damageMultiplier = 3.5
                 haste = 1.0
                 weaponVfx = trail_slash
+                swingSound = swing { customSound = "hackersandslashers:metal_light_swing" }
             }
 
             playSound {

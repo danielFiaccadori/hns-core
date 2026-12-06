@@ -2,13 +2,17 @@ package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.dndats.hnscript.data.PlayerScriptData;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.loaders.AnnotatedScriptObjectLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
-import net.dndats.hnscript.scripting.parser.HnsExtensionParser.HnsParseException;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
+import net.dndats.hnscript.scripting.registry.HnsObjectRegistry;
+import net.dndats.hnscript.scripting.script_classes.EventEmitterDefinition;
 import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
@@ -58,12 +62,14 @@ public class HnsExtensionInterpreterTest {
                     color_modifier = "#FF0000"
                     
                     // Array without commas between objects
-                    tooltipItemAbilities = [
-                        {
-                            title = "&cIgnition Strike"
-                            description = "&7Every 3rd attack ignites target entities."
-                        }
-                    ]
+                    tooltip {
+                        abilities = [
+                            {
+                                title = "&cIgnition Strike"
+                                description = "&7Every 3rd attack ignites target entities."
+                            }
+                        ]
+                    }
                     
                     // Nested events without quotes on keys
                     events {
@@ -91,9 +97,10 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals("#FF0000", json.get("color_modifier").getAsString());
 
         // Validate tooltip array
-        Assertions.assertTrue(json.has("tooltipItemAbilities"));
-        Assertions.assertEquals(1, json.getAsJsonArray("tooltipItemAbilities").size());
-        JsonObject firstAbility = json.getAsJsonArray("tooltipItemAbilities").get(0).getAsJsonObject();
+        Assertions.assertTrue(json.has("tooltip"));
+        JsonObject tooltipObj = json.getAsJsonObject("tooltip");
+        Assertions.assertEquals(1, tooltipObj.getAsJsonArray("abilities").size());
+        JsonObject firstAbility = tooltipObj.getAsJsonArray("abilities").get(0).getAsJsonObject();
         Assertions.assertEquals("&cIgnition Strike", firstAbility.get("title").getAsString());
 
         // Validate nested events
@@ -117,8 +124,8 @@ public class HnsExtensionInterpreterTest {
     }
 
     @Test
-    @DisplayName("Verify backwards compatibility with raw standard JSON")
-    public void testInterpretStandardJson() {
+    @DisplayName("Verify raw standard JSON without root HnScript block is rejected")
+    public void testRejectsRawStandardJson() {
         String standardJson = """
                 {
                     "name": "Water Rune",
@@ -130,11 +137,9 @@ public class HnsExtensionInterpreterTest {
                 }
                 """;
 
-        JsonObject json = HnsExtensionInterpreter.interpret(standardJson, "water_rune.json");
-
-        Assertions.assertNotNull(json);
-        Assertions.assertEquals("Water Rune", json.get("name").getAsString());
-        Assertions.assertEquals(5.0, json.getAsJsonObject("events").getAsJsonObject("onHit").get("damage").getAsDouble(), 0.001);
+        Assertions.assertThrows(HnsParseException.class,
+                () -> HnsExtensionParser.parseScript(standardJson, "water_rune.json"));
+        Assertions.assertNull(HnsExtensionInterpreter.interpret(standardJson, "water_rune.json"));
     }
 
     @Test
@@ -177,11 +182,11 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertTrue(HnsParserHelper.isHnsFile("data/hackersandslashers/runes/fire.HNS"));
         Assertions.assertFalse(HnsParserHelper.isHnsFile("trail.json"));
 
-        Assertions.assertTrue(HnsParserHelper.isJsonFile("trail.json"));
-        Assertions.assertFalse(HnsParserHelper.isJsonFile("dagger.hns"));
+        Assertions.assertTrue(HnsParserHelper.isSupportedScript("dagger.hns"));
+        Assertions.assertFalse(HnsParserHelper.isSupportedScript("trail.json"));
 
         Assertions.assertEquals("dagger", HnsParserHelper.stripScriptExtension("dagger.hns"));
-        Assertions.assertEquals("trail", HnsParserHelper.stripScriptExtension("trail.json"));
+        Assertions.assertEquals("trail.json", HnsParserHelper.stripScriptExtension("trail.json"));
         Assertions.assertEquals("path/to/fire_rune", HnsParserHelper.stripScriptExtension("path/to/fire_rune.hns"));
     }
 
@@ -190,8 +195,8 @@ public class HnsExtensionInterpreterTest {
     public void testNativeParserAdvancedFeatures() throws HnsParseException {
         String complexScript = """
                 /* Multi-line block comment
-                   testing complex combat script features */
-                combat_script {
+                   testing complex combat item features */
+                combat_item {
                     stances.onDash = "one_handed_dash"
                     stances.onVault = "roll_front"
                     used_hand = RIGHT
@@ -218,6 +223,7 @@ public class HnsExtensionInterpreterTest {
     @Test
     @DisplayName("Verify that all converted combat_scripts and fightstyles .hns files parse successfully into domain models")
     public void testAllHnsFilesParseCleanly() throws Exception {
+        HnsBootstrapManager.ensureBootstrapped();
         Path rootDir = Paths.get("src/main/resources/data");
         List<Path> hnsFiles;
         try (Stream<Path> stream = Files.walk(rootDir)) {
@@ -228,19 +234,20 @@ public class HnsExtensionInterpreterTest {
 
         for (Path file : hnsFiles) {
             String content = Files.readString(file, StandardCharsets.UTF_8);
-            JsonObject json = HnsExtensionInterpreter.interpret(content, file.getFileName().toString());
-            Assertions.assertNotNull(json, "Failed to parse " + file);
+            ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(content, file.getFileName().toString());
+            Assertions.assertNotNull(parsed, "Failed to parse " + file);
 
-            if (file.toString().contains("combat_scripts") || file.toString().contains("combat_items")) {
-                CombatItem script = HnsObjectSchema.of(CombatItem.class).fromJson(json);
-                Assertions.assertNotNull(script, "CombatItem should build for " + file);
-            } else if (file.toString().contains("fightstyles")) {
-                FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(json);
-                Assertions.assertNotNull(style, "FightStyle should build for " + file);
-            } else if (file.toString().contains("augments") || file.toString().contains("runes")) {
-                RuneDefinition rune = HnsObjectSchema.of(RuneDefinition.class).fromJson(json, ResourceLocation.parse("hackersandslashers:fire_rune"));
-                Assertions.assertNotNull(rune, "RuneDefinition should build for " + file);
+            String baseName = file.getFileName().toString().replace(".hns", "");
+            ResourceLocation fallbackId = ResourceLocation.fromNamespaceAndPath("hackersandslashers", baseName);
+            Object built;
+            if ("event_emitter".equals(parsed.rootType())) {
+                built = EventEmitterDefinition.fromParsedScript(parsed, fallbackId);
+            } else {
+                AnnotatedScriptObjectLoader<?> objLoader = HnsObjectRegistry.getLoaderByRootType(parsed.rootType());
+                Assertions.assertNotNull(objLoader, "No HnsObjectRegistry loader for root type '" + parsed.rootType() + "' in " + file);
+                built = objLoader.getSchema().fromParsedScript(parsed, fallbackId);
             }
+            Assertions.assertNotNull(built, "Domain model should build cleanly for " + file);
         }
     }
 
@@ -259,7 +266,7 @@ public class HnsExtensionInterpreterTest {
     @DisplayName("Verify that multiple root object declarations in one .hns file safely fails and returns null without crash")
     public void testMultipleRootObjectsSafelyFails() {
         String invalidScript = """
-                combat_script {
+                combat_item {
                     weaponStyle = "SWORD"
                 }
                 augment {
@@ -289,7 +296,7 @@ public class HnsExtensionInterpreterTest {
                 var hit_sound = "minecraft:item.firecharge.use"
                 var hit_duration = 5
                 
-                combat_script {
+                combat_item {
                     weaponStyle = "KATANA"
                     events {
                         onAttackHit {
@@ -331,20 +338,22 @@ public class HnsExtensionInterpreterTest {
                 
                 augment {
                     name = "&6Precision Fragment"
-                    tooltipItemAbilities = [
-                        {
-                            title = "&7Precise Strike"
-                            description = "&8Increases Critical Multiplier by &e+${crit_bonus * 100}%&8 while socketed."
-                            damageText = "Base: ${base_damage}, Doubled: ${base_damage * 2}"
-                        }
-                    ]
+                    tooltip {
+                        abilities = [
+                            {
+                                title = "&7Precise Strike"
+                                description = "&8Increases Critical Multiplier by &e+${crit_bonus * 100}%&8 while socketed."
+                                damageText = "Base: ${base_damage}, Doubled: ${base_damage * 2}"
+                            }
+                        ]
+                    }
                 }
                 """;
 
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(script, "precision_test.hns");
         Assertions.assertNotNull(parsed);
         JsonObject root = parsed.rootObject();
-        JsonArray abilities = root.getAsJsonArray("tooltipItemAbilities");
+        JsonArray abilities = root.getAsJsonObject("tooltip").getAsJsonArray("abilities");
         Assertions.assertEquals(1, abilities.size());
         JsonObject firstAbility = abilities.get(0).getAsJsonObject();
         Assertions.assertEquals("&8Increases Critical Multiplier by &e+25%&8 while socketed.", firstAbility.get("description").getAsString());
@@ -416,7 +425,7 @@ public class HnsExtensionInterpreterTest {
                     setup {
                         type = "RUNE"
                         name = "&cInline Test Rune"
-                        color_modifier = "#FF0000"
+                        colorModifier = "#FF0000"
                     }
                     events {
                         onAttackHit {
@@ -448,7 +457,7 @@ public class HnsExtensionInterpreterTest {
                 static var global_multiplier = 2.5
                 var file_default = 10
                 
-                combat_script {
+                combat_item {
                     weaponStyle = "KATANA"
                     static var local_static = "static_val"
                     local var combo_counter = 0
@@ -542,10 +551,6 @@ public class HnsExtensionInterpreterTest {
         String styleScript = """
                 fightstyle {
                     setup {
-                        weaponCategory = "MELEE"
-                        weaponStyle = "SWORD"
-                        handedness = "ONE_HANDED"
-                        ultimate = null
                         stances {
                             onIdle = "hackersandslashers:sword_idle"
                             onParry = "hackersandslashers:sword_parry"
@@ -556,7 +561,7 @@ public class HnsExtensionInterpreterTest {
                                     {
                                         attack = "hackersandslashers:sword_slash_1"
                                         hitType = "SLASH"
-                                        damage_multiplier = 1.2
+                                        damageMultiplier = 1.2
                                     }
                                 ]
                             }
@@ -577,6 +582,7 @@ public class HnsExtensionInterpreterTest {
                             byKeywords = ["sword"]
                         }
                         itemCategory = "WEAPON"
+                        weaponCategory = "MELEE"
                         handedness = "ONE_HANDED"
                         weaponStyle = "SWORD"
                         fightstyle = "hackersandslashers:sword"
@@ -643,6 +649,7 @@ public class HnsExtensionInterpreterTest {
                             byKeywords = ["dagger"]
                         }
                         itemCategory = "WEAPON"
+                        weaponCategory = "MELEE"
                         handedness = "ONE_HANDED"
                         weaponStyle = "DAGGER"
                         fightstyle = "hackersandslashers:dagger"
@@ -681,6 +688,7 @@ public class HnsExtensionInterpreterTest {
         String script = """
                 combat_item {
                     setup {
+                        weaponCategory = "MELEE"
                         weaponStyle = "DAGGER"
                         itemCategory = "WEAPON"
                         handedness = "ONE_HANDED"
@@ -704,8 +712,6 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertTrue(item.byKeywords.contains("dagger"));
         Assertions.assertTrue(item.byKeywords.contains("knife"));
         Assertions.assertTrue(item.byKeywords.contains("sai"));
-        // Legacy target property synchronization
-        Assertions.assertEquals(item.byIdentifier, item.target);
 
         // Test fallback merging
         CombatItem specificItem = new CombatItem();
@@ -713,12 +719,12 @@ public class HnsExtensionInterpreterTest {
         CombatItem merged = specificItem.mergeWith(item);
         Assertions.assertEquals(item.byIdentifier, merged.byIdentifier);
         Assertions.assertEquals(item.byKeywords, merged.byKeywords);
-        Assertions.assertEquals(item.target, merged.target);
 
         // Test custom dynamic weapon style for weapon-tool
         String customScript = """
                 combat_item {
                     setup {
+                        weaponCategory = "MELEE"
                         weaponStyle = "KNIFE"
                         itemCategory = "WEAPON_TOOL"
                         handedness = "ONE_HANDED"
@@ -810,9 +816,6 @@ public class HnsExtensionInterpreterTest {
         String legacyStepScript = """
                 fightstyle {
                     setup {
-                        weaponCategory = "MELEE"
-                        weaponStyle = "SWORD"
-                        handedness = "ONE_HANDED"
                         stances {}
                         moveset {
                             "hackersandslashers:hns_weapon_attack_event" {

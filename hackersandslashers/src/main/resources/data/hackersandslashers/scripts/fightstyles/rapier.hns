@@ -1,13 +1,9 @@
-fightstyle {
+﻿fightstyle {
     setup {
-        weaponCategory = "MELEE"
-        weaponStyle = "RAPIER"
-        handedness = "TWO_HANDED"
-
         stances {
                 onIdle {
-                    third_person = "hackersandslashers:hns_rapier_idle"
-                    first_person = "hackersandslashers:hns_rapier_idle_fp"
+                    thirdPerson = "hackersandslashers:hns_rapier_idle"
+                    firstPerson = "hackersandslashers:hns_rapier_idle_fp"
                 }
                 onDash = "hackersandslashers:hns_rapier_dash"
                 onWalk = "hackersandslashers:hns_rapier_walk"
@@ -37,7 +33,7 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_rapier_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "0.5"
+                            damageMultiplier = "0.5"
                             haste = "1"
                             weaponVfx = trail_slash
                             events {
@@ -48,6 +44,9 @@ fightstyle {
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -60,7 +59,7 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_rapier_rightswing"
                             hitType = "SLASH"
-                            damage_multiplier = "0.5"
+                            damageMultiplier = "0.5"
                             haste = "1"
                             weaponVfx = trail_slash
                             events {
@@ -71,6 +70,9 @@ fightstyle {
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -83,7 +85,7 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_rapier_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "0.5"
+                            damageMultiplier = "0.5"
                             haste = "1"
                             weaponVfx = trail_slash
                             events {
@@ -94,6 +96,9 @@ fightstyle {
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -106,7 +111,7 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_rapier_rightswing2"
                             hitType = "SLASH"
-                            damage_multiplier = "0.5"
+                            damageMultiplier = "0.5"
                             haste = "1"
                             weaponVfx = trail_slash
                             events {
@@ -117,6 +122,9 @@ fightstyle {
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -135,7 +143,7 @@ fightstyle {
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash
                             events {
@@ -146,6 +154,9 @@ fightstyle {
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"

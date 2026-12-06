@@ -10,7 +10,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
-import net.dndats.hackersandslashers.scripting.components.AbilityPropertiesComponent;
+import net.dndats.hackersandslashers.scripting.components.AbilityHudComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.AugmentVisualsComponent;
 import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
@@ -22,7 +22,6 @@ import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComp
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
-import net.dndats.hackersandslashers.scripting.components.WeaponAttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponDisplayIconComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponent;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
@@ -46,11 +45,13 @@ import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverri
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.SoundEffectDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hackersandslashers.common.setup.ModTags;
 import net.dndats.hackersandslashers.config.ServerConfig;
 import net.dndats.hackersandslashers.scripting.sync.HnsCombatDomainSync;
+import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -61,13 +62,16 @@ import net.dndats.hnscript.scripting.ast.ScriptBuiltins;
 import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
 import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
+import net.dndats.hnscript.scripting.registry.HnsObjectRegistry;
 import net.dndats.hnscript.scripting.registry.ScriptDomainDescriptor;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.HnsEntityHelper;
+import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
@@ -76,8 +80,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Registers all Hackers 'n Slashers combat domains, event schemas, component extractors,
- * built-in resource functions, and resource annotation handlers into the standalone HnScript engine.
+ * Dear datapack creator <3, please follow this structure if you want to add a Bootstrap inside your mod too. Other players will
+ * be able to use your mod .hns functions if your mod is loaded.
  */
 public final class HnsCombatBootstrap implements HnsEngineBootstrap {
 
@@ -85,6 +89,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
     public void bootstrap() {
         HnScriptMod.setDefaultNamespace(HackersAndSlashers.MODID);
 
+        registerParserHints();
         registerEntityHooks();
         registerAnnotationHooks();
         registerBuiltins();
@@ -94,6 +99,21 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
         ScriptSyncHelper.registerPostSyncHook(ItemHelper::clearScriptCache);
         HnsStandardLibraries.registerCombatLibrary(ScriptLibraryLoader.INSTANCE);
         ActionExecutor.ensureRegistered();
+    }
+
+    private static void registerParserHints() {
+        CombatSoundHelper.registerSoundParameterKeys();
+        ResourceHelper.registerDatapackScanDirs(
+                "ultimates", "abilities", "augments",
+                "combat_items", "fightstyles", "moves",
+                "weapon_vfx", "mob_modifiers"
+        );
+        ScriptStatementParser.registerScriptRefParamKeys(
+                "weaponVfx", "weapon_vfx", "vfx", "envelopment",
+                "attack", "attack_crit", "style", "fightstyle",
+                "channels", "ability", "ultimate",
+                "resource", "costResource"
+        );
     }
 
     private static void registerEntityHooks() {
@@ -166,7 +186,6 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
         HnsAnnotationManager.registerAnnotatedClass(
                 AttributesComponent.class,
                 AbilitiesComponent.class,
-                WeaponAttributesComponent.class,
                 TooltipComponent.class,
                 WeaponHandlingComponent.class,
                 HitboxComponent.class,
@@ -176,7 +195,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 VisualTransformComponent.class,
                 AugmentVisualsComponent.class,
                 AbilityActivationComponent.class,
-                AbilityPropertiesComponent.class,
+                AbilityHudComponent.class,
                 TrailExtrasComponent.class,
                 MobStancesComponent.class,
                 MobPerceptionComponent.class,
@@ -199,6 +218,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 () -> FightStyleLoader.INSTANCE, HnsCombatDomainSync::applyFightStyles);
         registerDomain(TrailDefinition.class, HnsCombatDomainSync.CATEGORY_WEAPON_VFX,
                 () -> TrailDefinitionLoader.INSTANCE, HnsCombatDomainSync::applyWeaponVfx);
+        HnsObjectRegistry.register(SoundEffectDefinition.class);
         registerDomain(PlayerVfxDefinition.class, HnsCombatDomainSync.CATEGORY_PLAYER_VFX,
                 () -> PlayerVfxLoader.INSTANCE, HnsCombatDomainSync::applyPlayerVfx);
         registerDomain(WorldVfxDefinition.class, HnsCombatDomainSync.CATEGORY_WORLD_VFX,
@@ -220,7 +240,6 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
         ScriptDomainRegistry.register(new ScriptDomainDescriptor(
                 schema.getCanonicalRootType(),
                 syncCategory,
-                schema.getRootAliases(),
                 schema.getCapability(),
                 loaderSupplier,
                 syncApplier,

@@ -1,6 +1,7 @@
 package net.dndats.hnscript.utils.helper;
 
-import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
+import net.dndats.hnscript.exception.ErrorCodeEnum;
+import net.dndats.hnscript.exception.HnsParseException;
 import org.jetbrains.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -45,14 +46,14 @@ public final class HnsStringHelper {
      * @param startLine 1-based line number at {@code startPos}.
      * @param startCol  1-based column number at {@code startPos}.
      * @return Decoded string and updated cursor position.
-     * @throws HnsExtensionParser.HnsParseException If the string literal or an escape sequence is malformed.
+     * @throws HnsParseException If the string literal or an escape sequence is malformed.
      */
     public static QuotedStringResult readQuotedString(
             String input,
             int startPos,
             int startLine,
             int startCol
-    ) throws HnsExtensionParser.HnsParseException {
+    ) throws HnsParseException {
         int length = input.length();
         int pos = startPos;
         int line = startLine;
@@ -86,7 +87,7 @@ public final class HnsStringHelper {
                 }
                 multi.append(ch);
             }
-            throw new HnsExtensionParser.HnsParseException("Unclosed triple-quoted string literal", startLine, startCol);
+            throw new HnsParseException("Unclosed triple-quoted string literal", ErrorCodeEnum.UNCLOSED_TRIPLE_STRING, startLine, startCol);
         }
 
         StringBuilder sb = new StringBuilder();
@@ -95,11 +96,11 @@ public final class HnsStringHelper {
             if (c == '\n') {
                 line++;
                 col = 1;
-                throw new HnsExtensionParser.HnsParseException("Unclosed string literal before end of line", startLine, startCol);
+                throw new HnsParseException("Unclosed string literal before end of line", ErrorCodeEnum.UNCLOSED_STRING, startLine, startCol);
             }
             if (c == '\r') {
                 col++;
-                throw new HnsExtensionParser.HnsParseException("Unclosed string literal before end of line", startLine, startCol);
+                throw new HnsParseException("Unclosed string literal before end of line", ErrorCodeEnum.UNCLOSED_STRING, startLine, startCol);
             }
             col++;
 
@@ -109,7 +110,7 @@ public final class HnsStringHelper {
 
             if (c == '\\') {
                 if (pos >= length) {
-                    throw new HnsExtensionParser.HnsParseException("Unterminated escape sequence", line, col);
+                    throw new HnsParseException("Unterminated escape sequence", ErrorCodeEnum.UNTERMINATED_ESCAPE, line, col);
                 }
                 char esc = input.charAt(pos++);
                 col++;
@@ -124,7 +125,7 @@ public final class HnsStringHelper {
                     case '\\' -> sb.append('\\');
                     case 'u' -> {
                         if (pos + 4 > length) {
-                            throw new HnsExtensionParser.HnsParseException("Incomplete unicode escape sequence", line, col);
+                            throw new HnsParseException("Incomplete unicode escape sequence", ErrorCodeEnum.INVALID_UNICODE_ESCAPE, line, col);
                         }
                         String hex = input.substring(pos, pos + 4);
                         pos += 4;
@@ -132,7 +133,7 @@ public final class HnsStringHelper {
                         try {
                             sb.append((char) Integer.parseInt(hex, 16));
                         } catch (NumberFormatException e) {
-                            throw new HnsExtensionParser.HnsParseException("Invalid unicode escape: \\u" + hex, line, col);
+                            throw new HnsParseException("Invalid unicode escape: \\u" + hex, ErrorCodeEnum.INVALID_UNICODE_ESCAPE, line, col);
                         }
                     }
                     default -> sb.append(esc);
@@ -142,7 +143,7 @@ public final class HnsStringHelper {
             }
         }
 
-        throw new HnsExtensionParser.HnsParseException("Unclosed string literal", startLine, startCol);
+        throw new HnsParseException("Unclosed string literal", ErrorCodeEnum.UNCLOSED_STRING, startLine, startCol);
     }
 
     /**
@@ -161,9 +162,9 @@ public final class HnsStringHelper {
      *
      * @param text The string to segment.
      * @return Ordered list of literal and expression segments.
-     * @throws HnsExtensionParser.HnsParseException If an interpolation block is unclosed or empty.
+     * @throws HnsParseException If an interpolation block is unclosed or empty.
      */
-    public static List<InterpolationSegment> splitInterpolation(String text) throws HnsExtensionParser.HnsParseException {
+    public static List<InterpolationSegment> splitInterpolation(String text) throws HnsParseException {
         List<InterpolationSegment> segments = new ArrayList<>();
         if (text == null || text.isEmpty()) {
             return segments;
@@ -236,12 +237,12 @@ public final class HnsStringHelper {
                 }
 
                 if (braceDepth > 0) {
-                    throw new HnsExtensionParser.HnsParseException("Unclosed '${...}' string interpolation expression", exprStartLineOffset + 1, exprStartColOffset + 1);
+                    throw new HnsParseException("Unclosed '${...}' string interpolation expression", ErrorCodeEnum.UNCLOSED_INTERPOLATION, exprStartLineOffset + 1, exprStartColOffset + 1);
                 }
 
                 String exprText = text.substring(exprStart, i).trim();
                 if (exprText.isEmpty()) {
-                    throw new HnsExtensionParser.HnsParseException("Empty '${}' string interpolation expression", exprStartLineOffset + 1, exprStartColOffset + 1);
+                    throw new HnsParseException("Empty '${}' string interpolation expression", ErrorCodeEnum.EMPTY_INTERPOLATION, exprStartLineOffset + 1, exprStartColOffset + 1);
                 }
                 segments.add(new InterpolationSegment(true, exprText, exprStartLineOffset, exprStartColOffset));
 

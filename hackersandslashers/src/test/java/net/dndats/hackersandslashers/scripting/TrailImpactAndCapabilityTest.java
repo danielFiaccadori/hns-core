@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.client.effects.vfx.BedrockVfxRenderHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.ast.ScriptStatement;
@@ -22,7 +23,6 @@ import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
 import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
-import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
@@ -41,15 +41,15 @@ public class TrailImpactAndCapabilityTest {
         Assertions.assertEquals(ScriptEventCapability.NONE, new MobModifiersOverride().getEventCapability());
 
         TrailDefinition trail = new TrailDefinition(List.of(), List.of(), List.of(), List.of());
-        Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, trail.getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, new PlayerVfxDefinition().getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, new WorldVfxDefinition().getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.CLIENT_SIDE, trail.getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.CLIENT_SIDE, new PlayerVfxDefinition().getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.CLIENT_SIDE, new WorldVfxDefinition().getEventCapability());
 
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new CombatItem().getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new FightStyle().getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new Ability(null, AbilityType.ULTIMATE).getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new Ability(null, AbilityType.PASSIVE).getEventCapability());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, new RuneDefinition().getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.BIDIRECTIONAL, new CombatItem().getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.BIDIRECTIONAL, new FightStyle().getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.BIDIRECTIONAL, new Ability(null, AbilityType.ULTIMATE).getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.BIDIRECTIONAL, new Ability(null, AbilityType.PASSIVE).getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.BIDIRECTIONAL, new RuneDefinition().getEventCapability());
     }
 
     @Test
@@ -60,7 +60,7 @@ public class TrailImpactAndCapabilityTest {
                     setup { id = "badLib" }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(datapackLib, "bad_lib.hns"));
 
         String mobModWithEvents = """
@@ -73,7 +73,7 @@ public class TrailImpactAndCapabilityTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(mobModWithEvents, "bad_mob_mod.hns"));
 
         String channelWithEvents = """
@@ -86,12 +86,12 @@ public class TrailImpactAndCapabilityTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(channelWithEvents, "bad_channel.hns"));
     }
 
     @Test
-    @DisplayName("Trail VISUAL_ONLY capability permits onImpact visual actions and rejects gameplay events/actions")
+    @DisplayName("Trail CLIENT_SIDE capability permits onImpact visual actions and rejects gameplay events/actions")
     public void testTrailVisualOnlyRestrictionsAndCompilation() throws Exception {
         String validTrail = """
                 weapon_vfx {
@@ -149,7 +149,7 @@ public class TrailImpactAndCapabilityTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(trailWithCombatEvent, "combat_event_in_weapon_vfx.hns"));
 
         String trailWithGameplayAction = """
@@ -162,7 +162,7 @@ public class TrailImpactAndCapabilityTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(trailWithGameplayAction, "gameplay_action_in_trail.hns"));
     }
 
@@ -175,9 +175,10 @@ public class TrailImpactAndCapabilityTest {
         Assertions.assertEquals(EventPhase.INSTANT, impactTrigger.phase());
         Assertions.assertTrue(impactTrigger.domain().isVisualEvent());
 
-        CombatEventTrigger aliasTrigger = CombatEventParser.parse("onTrailImpact");
-        Assertions.assertNotNull(aliasTrigger);
-        Assertions.assertEquals(CombatEventRegistry.IMPACT, aliasTrigger.domain());
+        CombatEventTrigger canonicalTrigger = CombatEventParser.parse("onImpact");
+        Assertions.assertNotNull(canonicalTrigger);
+        Assertions.assertEquals(CombatEventRegistry.IMPACT, canonicalTrigger.domain());
+        Assertions.assertNull(CombatEventParser.parse("onTrailImpact"), "Removed event alias must not parse");
 
         Assertions.assertTrue(ActionExecutor.isRegistered("cameraShake"));
         Assertions.assertTrue(ActionExecutor.supportsAudience("cameraShake"));
@@ -199,7 +200,7 @@ public class TrailImpactAndCapabilityTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(unknownEventParam, "unknown_impact_param.hns"));
 
         String ultimateWithOnImpact = """

@@ -27,12 +27,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
-/**
- * Stateless spatial, effect, attribute, equipment, awareness, and blocking query helper shared between Java callers
- * and the core HnScript {@code entity} standard library.
- */
+
 @HnsLibrary(value = "entity", core = true)
 public final class HnsEntityHelper {
+
+    // If you want to add new hns calls (per example, player.something), take this example
 
     public static final double DEFAULT_DIRECTIONAL_CONE_DEGREES = 130.0;
     private static final List<Predicate<LivingEntity>> CUSTOM_BLOCKING_CHECKS = new CopyOnWriteArrayList<>();
@@ -265,6 +264,17 @@ public final class HnsEntityHelper {
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity
     ) {
         return entity != null && entity.onGround();
+    }
+
+
+    /**
+     * Checks whether {@code entity} is currently on water.
+     */
+    @HnsFunction("isOnWater")
+    public static boolean isOnWater(
+            @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity
+    ) {
+        return entity != null && entity.isInWater();
     }
 
     /**

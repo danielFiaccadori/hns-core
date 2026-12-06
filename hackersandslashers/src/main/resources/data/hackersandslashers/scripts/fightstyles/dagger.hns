@@ -1,13 +1,9 @@
 ﻿fightstyle {
     setup {
-        weaponCategory = "MELEE"
-        weaponStyle = "DAGGER"
-        handedness = "ONE_HANDED"
-
         stances {
                 onIdle {
-                    third_person = "hackersandslashers:hns_dagger_idle"
-                    first_person = "hackersandslashers:hns_dagger_idle_fp"
+                    thirdPerson = "hackersandslashers:hns_dagger_idle"
+                    firstPerson = "hackersandslashers:hns_dagger_idle_fp"
                 }
                 onSprint = "hackersandslashers:hns_dagger_sprint"
                 onDash = "hackersandslashers:one_handed_dash"
@@ -41,10 +37,13 @@
                         {
                             attack = "hackersandslashers:hnsattack_dagger_basic_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1"
+                            damageMultiplier = "1"
                             knockbackMultiplier = 0
                             weaponVfx = trail_slash
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_light_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -58,10 +57,13 @@
                         {
                             attack = "hackersandslashers:hnsattack_dagger_basic_rightswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1"
+                            damageMultiplier = "1"
                             knockbackMultiplier = 0
                             weaponVfx = trail_slash
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_light_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -76,10 +78,13 @@
                         {
                             attack = "hackersandslashers:hnsattack_dagger_basic_rightswing"
                             hitType = "SLASH"
-                            used_hand = "RIGHT"
-                            damage_multiplier = "0.75"
+                            usedHand = "RIGHT"
+                            damageMultiplier = "0.75"
                             weaponVfx = trail_slash
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_light_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -92,10 +97,13 @@
                         {
                             attack = "hackersandslashers:hnsattack_dagger_basic_leftswing"
                             hitType = "SLASH"
-                            used_hand = "LEFT"
-                            damage_multiplier = "2"
+                            usedHand = "LEFT"
+                            damageMultiplier = "2"
                             weaponVfx = trail_slash
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_light_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -112,9 +120,12 @@
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             weaponVfx = trail_slash
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_light_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"

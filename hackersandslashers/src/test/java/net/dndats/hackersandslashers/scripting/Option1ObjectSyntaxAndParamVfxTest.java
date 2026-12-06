@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.ast.ScriptStatement;
@@ -67,6 +68,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
                 combat_item {
                     setup {
                         fightstyle = greatsword
+                        weaponCategory = "MELEE"
                         weaponStyle = "GREATSWORD"
                         applyTo {
                             byKeywords = ["sword"]
@@ -118,7 +120,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(typoScript, "typo_test.hns"));
     }
 
@@ -175,7 +177,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
     }
 
     @Test
-    @DisplayName("Greatsword Ultimate passes height-based scale params and trail_greatsword_ultimate scales dynamically with dropHeight")
+    @DisplayName("Greatsword Ultimate redirects fightstyle and trail_greatsword_ultimate scales dynamically with Option 1 overrides and dropHeight")
     public void testGreatswordUltimateHeightScalingAndParamOverrides() throws Exception {
         Path ultPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate.hns");
         Path trailPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/trail_greatsword_ultimate.hns");
@@ -185,7 +187,39 @@ public class Option1ObjectSyntaxAndParamVfxTest {
         Assertions.assertNotNull(ultAbility);
         ultAbility.populateFromParsedScript(ultParsed);
 
-        ScriptEventBlock castBlock = ultAbility.getEventBlocks().get("onAbilityCast");
+        ScriptEventBlock ultCastBlock = ultAbility.getEventBlocks().get("onAbilityCast");
+        Assertions.assertNotNull(ultCastBlock);
+        ScriptStatement.ActionStatement redirectAction = null;
+        for (ScriptStatement stmt : ultCastBlock.getStatements()) {
+            if (stmt instanceof ScriptStatement.ActionStatement a && "redirectFightstyle".equals(a.actionName())) {
+                redirectAction = a;
+                break;
+            }
+        }
+        Assertions.assertNotNull(redirectAction, "greatsword_ultimate onAbilityCast must invoke redirectFightstyle");
+
+        ParsedHnsScript paramTriggerParsed = HnsExtensionParser.parseScript("""
+                ability {
+                    setup {
+                        id = "testpack:param_trigger_check"
+                        type = "ACTIVE"
+                    }
+                    events {
+                        onAbilityCast {
+                            triggerAutoAttack {
+                                attack = "hackersandslashers:hnsattack_greatsword_rightswing_ult"
+                                weaponVfx = trail_greatsword_ultimate {
+                                    scale = event.distanceToGround
+                                    heightScaleFactor = 0.35
+                                }
+                            }
+                        }
+                    }
+                }
+                """, "param_trigger_check.hns");
+        Ability paramAbility = HnsObjectSchema.of(Ability.class).fromJson(paramTriggerParsed.rootObject());
+        paramAbility.populateFromParsedScript(paramTriggerParsed);
+        ScriptEventBlock castBlock = paramAbility.getEventBlocks().get("onAbilityCast");
         Assertions.assertNotNull(castBlock);
         ScriptStatement.ActionStatement triggerAttack = null;
         for (ScriptStatement stmt : castBlock.getStatements()) {
@@ -194,7 +228,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
                 break;
             }
         }
-        Assertions.assertNotNull(triggerAttack, "greatsword_ultimate onAbilityCast must invoke triggerAutoAttack");
+        Assertions.assertNotNull(triggerAttack, "param_trigger_check onAbilityCast must invoke triggerAutoAttack");
 
         ScriptExecutionContext castCtx = new ScriptExecutionContext(
                 null, null, null, null, null, "gs_ult_cast",

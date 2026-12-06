@@ -23,6 +23,10 @@ public class MovesetData {
         return merged;
     }
 
+    public boolean isEmpty() {
+        return actions.isEmpty();
+    }
+
     @HnsPostLoad
     private void bindActions(JsonObject obj) {
         if (obj == null) {
@@ -30,10 +34,13 @@ public class MovesetData {
         }
         HnsComponentSchema<MovesetActionData> actionSchema = HnsComponentSchema.of(MovesetActionData.class);
         for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
-            if (entry.getValue() != null && entry.getValue().isJsonObject()) {
-                this.actions.put(entry.getKey(),
-                        actionSchema.instantiateAndPopulate(entry.getValue().getAsJsonObject(), null));
+            if (entry.getValue() == null || !entry.getValue().isJsonObject()) {
+                throw new IllegalArgumentException(
+                        "Invalid moveset entry '" + entry.getKey() + "': expected an event action block '{ ... }'."
+                );
             }
+            this.actions.put(entry.getKey(),
+                    actionSchema.instantiateAndPopulate(entry.getValue().getAsJsonObject(), null));
         }
     }
 }

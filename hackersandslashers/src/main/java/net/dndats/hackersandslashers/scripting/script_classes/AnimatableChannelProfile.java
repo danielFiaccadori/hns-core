@@ -4,8 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.utils.helper.EasingHelper;
+import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
@@ -25,9 +27,9 @@ import java.util.Map;
  * ({@code alpha}, {@code additive}, {@code glow}, {@code scale}), each defined by normalized
  * keyframes ({@code at} in {@code [0.0, 1.0]}) with per-segment easing curves.
  */
+@HnsComponent(value = "channels", allowDynamicKeys = true)
 @HnsObject(
         value = "animatable_channel",
-        aliases = {"animatablechannel", "vfx_channel", "vfx_channels", "channel_profile"},
         directory = "scripts/vfx_channels",
         capability = ScriptEventCapability.NONE,
         syncOrder = 10,
@@ -42,6 +44,9 @@ public class AnimatableChannelProfile extends ScriptableObject {
     public static final String CHANNEL_SCALE = "scale";
 
     public static final AnimatableChannelProfile EMPTY = new AnimatableChannelProfile(null, Collections.emptyMap());
+
+    @HnsProperty("channels")
+    private JsonObject channelsBlock = new JsonObject();
 
     /**
      * Single keyframe inside a normalized lifetime channel track.
@@ -332,7 +337,9 @@ public class AnimatableChannelProfile extends ScriptableObject {
     public JsonObject toJson() {
         JsonObject root = new JsonObject();
         if (this.id != null) {
-            root.addProperty("id", this.id.toString());
+            JsonObject setup = new JsonObject();
+            setup.addProperty("id", this.id.toString());
+            root.add("setup", setup);
         }
         root.add("channels", toChannelsJson());
         return root;
@@ -340,17 +347,16 @@ public class AnimatableChannelProfile extends ScriptableObject {
 
     @HnsPostLoad
     private void bindChannels(@Nullable JsonObject obj) {
-        if (obj == null) {
+        JsonObject source = (this.channelsBlock != null && !this.channelsBlock.entrySet().isEmpty())
+                ? this.channelsBlock
+                : obj;
+        if (source == null || source.entrySet().isEmpty()) {
             return;
         }
-        JsonObject channelsBlock = obj.has("channels") && obj.get("channels").isJsonObject()
-                ? obj.getAsJsonObject("channels")
-                : obj;
-
         Map<String, ChannelTrack> parsedTracks = new LinkedHashMap<>();
-        for (Map.Entry<String, JsonElement> entry : channelsBlock.entrySet()) {
+        for (Map.Entry<String, JsonElement> entry : source.entrySet()) {
             String key = entry.getKey();
-            if ("id".equalsIgnoreCase(key) || "setup".equalsIgnoreCase(key)) {
+            if ("setup".equals(key)) {
                 continue;
             }
             ChannelTrack track = ChannelTrack.parseElement(entry.getValue());

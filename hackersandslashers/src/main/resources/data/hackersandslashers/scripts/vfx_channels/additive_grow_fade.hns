@@ -1,5 +1,7 @@
-vfx_channel {
-    id = "hackersandslashers:additive_grow_fade"
+animatable_channel {
+    setup {
+        id = "hackersandslashers:additive_grow_fade"
+    }
 
     channels {
         alpha {

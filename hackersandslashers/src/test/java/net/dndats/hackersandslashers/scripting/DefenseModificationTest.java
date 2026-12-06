@@ -56,7 +56,9 @@ public class DefenseModificationTest {
         Assertions.assertTrue(state.shouldCancelDefense());
 
         JsonObject overrideJson = new JsonObject();
-        overrideJson.addProperty("energyCost", 0.0);
+        JsonObject costObj = new JsonObject();
+        costObj.addProperty("energy", 0.0);
+        overrideJson.add("cost", costObj);
         overrideJson.addProperty("durabilityCost", 0);
         DefenseModificationHelper.DefenseModifierState overrideState = new DefenseModificationHelper.DefenseModifierState();
         DefenseModificationHelper.DefenseModifierState prevOverride = DefenseModificationHelper.pushDefenseModifierScope(overrideState);
@@ -70,12 +72,12 @@ public class DefenseModificationTest {
     }
 
     @Test
-    @DisplayName("parry.hns executes modifyDefense cleanly and respects optional parry_animation param var")
+    @DisplayName("parry.hns executes modifyDefense cleanly and respects optional parryAnimation param var")
     public void testParryAbilityExecutionAndSwordOverride() throws Exception {
         String parrySource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/abilities/parry.hns"));
         ParsedHnsScript parsedParry = HnsExtensionParser.parseScript(parrySource, "parry.hns");
         Assertions.assertNotNull(parsedParry);
-        Assertions.assertEquals("", parsedParry.abilityParameters().get("parry_animation"));
+        Assertions.assertEquals("", parsedParry.abilityParameters().get("parryAnimation"));
         Assertions.assertEquals(10, ((Number) parsedParry.staticVariables().get("parry_window_ticks")).intValue());
 
         ScriptEventBlock onDefenseHit = parsedParry.eventBlocks().get("onDefenseHit");
@@ -141,7 +143,7 @@ public class DefenseModificationTest {
                 .findFirst()
                 .orElse(null);
         Assertions.assertNotNull(parryEntry);
-        Assertions.assertEquals("hackersandslashers:hns_one_handed_sword_parry_hit", parryEntry.parameters().get("parry_animation"));
+        Assertions.assertEquals("hackersandslashers:hns_one_handed_sword_parry_hit", parryEntry.parameters().get("parryAnimation"));
 
         String swordStyleSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/fightstyles/sword.hns"));
         ParsedHnsScript parsedSwordStyle = HnsExtensionParser.parseScript(swordStyleSource, "fightstyle_sword.hns");

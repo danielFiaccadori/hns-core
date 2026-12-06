@@ -218,6 +218,6 @@ public abstract class ScriptableObject {
 
     public ScriptEventCapability getEventCapability() {
         HnsObject meta = getClass().getAnnotation(HnsObject.class);
-        return meta != null ? meta.capability() : ScriptEventCapability.COMBAT_AND_VISUAL;
+        return meta != null ? meta.capability() : ScriptEventCapability.BIDIRECTIONAL;
     }
 }

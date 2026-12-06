@@ -20,9 +20,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Centralized sound playback manager for HnScript.
  * <p>
- * Unifies declarative sound blocks ({@code swing}, {@code impact}, {@code attack_sound}, etc.) and
- * procedural {@code playSound} script actions through one shared pipeline supporting canonical IDs,
- * script-relative {@code .ogg} files, and inline Base64 Ogg Vorbis payloads.
+ * Unifies declarative sound references and procedural {@code playSound} script actions through one
+ * shared pipeline supporting canonical IDs, script-relative {@code .ogg} files, and inline Base64 Ogg Vorbis payloads.
  */
 public final class HnsSoundManager {
 

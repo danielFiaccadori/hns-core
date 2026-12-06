@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
@@ -78,13 +79,14 @@ public class DamageModificationTest {
                 ability {
                     setup {
                         id = "hackersandslashers:execution_edge"
+                        type = "PASSIVE"
                     }
                     events {
                         onAttackHit {
                             if event.targetMaxHealth > 20 && event.hitType == "SLAM" {
                                 modifyComboStep {
                                     add = event.targetMaxHealth * 0.1 + event.fallDistance * 2.0
-                                    damage_multiplier = 1.25
+                                    damageMultiplier = 1.25
                                     maxDamage = 50.0
                                     bypassArmor = true
                                 }
@@ -126,6 +128,7 @@ public class DamageModificationTest {
                 ability {
                     setup {
                         id = "hackersandslashers:step_crit_override"
+                        type = "PASSIVE"
                     }
                     events {
                         onAttackStart {
@@ -177,7 +180,7 @@ public class DamageModificationTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(vfxWithModifyComboStep, "invalid_vfx_modify_step.hns"));
 
         String vfxWithDealDamage = """
@@ -190,7 +193,7 @@ public class DamageModificationTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(vfxWithDealDamage, "invalid_vfx_deal_damage.hns"));
 
         String dynamicUltimate = """
@@ -223,10 +226,10 @@ public class DamageModificationTest {
         Assertions.assertTrue(parsedUlt.eventBlocks().containsKey("onAbilityCast"));
         Assertions.assertTrue(parsedUlt.eventBlocks().containsKey("onAttackHit"));
 
-        // Verify direct JSON helper parsing aliases (including legacy modifyDamage aliases) too
+        // Verify direct JSON helper parameter parsing too
         JsonObject directJson = new JsonObject();
-        directJson.addProperty("flat", 3.0);
-        directJson.addProperty("scale", 2.0);
+        directJson.addProperty("add", 3.0);
+        directJson.addProperty("damageMultiplier", 2.0);
         DamageModificationHelper.DamageModifierState jsonState = new DamageModificationHelper.DamageModifierState();
         DamageModificationHelper.applyParamsToState(jsonState, directJson);
         Assertions.assertEquals(16.0f, jsonState.applyTo(5.0f), 1.0E-4f);

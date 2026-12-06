@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper.DamageModifierState;
 import net.dndats.hnscript.data.PlayerScriptData;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.ast.ScriptStatement;
@@ -94,7 +95,7 @@ public class PublicVariableAndSubjectScopingTest {
                 }
                 """;
         Assertions.assertThrows(
-                HnsExtensionParser.HnsParseException.class,
+                HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(publicInsideEvent, "bad_pub_event.hns"),
                 "Visibility modifiers must be rejected inside event blocks"
         );
@@ -111,7 +112,7 @@ public class PublicVariableAndSubjectScopingTest {
                 }
                 """;
         Assertions.assertThrows(
-                HnsExtensionParser.HnsParseException.class,
+                HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(multiDotIdent, "bad_multi_dot.hns"),
                 "Nested multi-dot identifiers must be rejected"
         );
@@ -127,7 +128,7 @@ public class PublicVariableAndSubjectScopingTest {
                 }
                 """;
         Assertions.assertThrows(
-                HnsExtensionParser.HnsParseException.class,
+                HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(writeToLibrary, "bad_lib_write.hns"),
                 "Assigning to a registered library namespace must fail at parse time"
         );
@@ -268,8 +269,8 @@ public class PublicVariableAndSubjectScopingTest {
         Assertions.assertEquals(20.0f, dmgState.applyTo(10.0f), 0.001f);
         DamageModificationHelper.DamageModifierState prev = DamageModificationHelper.pushAttackModifierScope(dmgState);
         try {
-            DamageModificationHelper.applyModifyDamageParams(
-                    net.dndats.hnscript.scripting.ast.ActionParams.of(Map.of("multiplier", 1.25))
+            DamageModificationHelper.applyModifyComboStepParams(
+                    net.dndats.hnscript.scripting.ast.ActionParams.of(Map.of("damageMultiplier", 1.25))
             );
             Assertions.assertEquals(25.0f, dmgState.applyTo(10.0f), 0.001f);
         } finally {

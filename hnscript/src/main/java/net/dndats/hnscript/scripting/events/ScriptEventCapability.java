@@ -16,11 +16,11 @@ public enum ScriptEventCapability {
     /**
      * Visual-only definitions (such as weapon vfxes) limited to visual events and audiovisual actions.
      */
-    VISUAL_ONLY,
+    CLIENT_SIDE,
     /**
      * Full combat and visual scriptable objects supporting gameplay and audiovisual events/actions.
      */
-    COMBAT_AND_VISUAL;
+    BIDIRECTIONAL;
 
     /**
      * Resolves the event capability badge associated with a canonical HnScript root object type.
@@ -45,8 +45,8 @@ public enum ScriptEventCapability {
     public boolean allowsDomain(@Nullable EventDomain domain) {
         return switch (this) {
             case NONE -> false;
-            case VISUAL_ONLY -> domain != null && domain.isVisualEvent();
-            case COMBAT_AND_VISUAL -> true;
+            case CLIENT_SIDE -> domain != null && domain.isVisualEvent();
+            case BIDIRECTIONAL -> true;
         };
     }
 }

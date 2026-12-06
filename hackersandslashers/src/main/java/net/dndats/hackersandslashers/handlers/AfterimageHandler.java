@@ -13,11 +13,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 
-/**
- * Event handler responsible for intercepting client ticks and render stages
- * to drive the afterimage effect system.
- * Strictly delegates execution to {@link AfterimageManager}.
- */
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class AfterimageHandler {
 

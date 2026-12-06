@@ -12,9 +12,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 
-/**
- * Intercepts server/common combat events related to defense and delegates execution to {@link DefenseManager}.
- */
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class DefenseHandler {
 

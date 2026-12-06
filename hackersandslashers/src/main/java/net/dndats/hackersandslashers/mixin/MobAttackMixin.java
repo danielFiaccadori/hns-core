@@ -58,13 +58,6 @@ public abstract class MobAttackMixin {
                 
                 float attackRange = override.combat.attackRange != null ? override.combat.attackRange : 2.5f;
                 ServerMobCombatManager.scheduleAttack(attacker, target, step, attackRange);
-            } 
-            else if (override.combat.windupTicks != null && override.combat.windupTicks > 0) {
-                cir.setReturnValue(true);
-                cir.cancel();
-
-                float attackRange = override.combat.attackRange != null ? override.combat.attackRange : 2.5f;
-                ServerMobCombatManager.scheduleAttack(attacker, target, override.combat.windupTicks, attackRange);
             }
         }
     }

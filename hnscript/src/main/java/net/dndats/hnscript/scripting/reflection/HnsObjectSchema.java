@@ -8,7 +8,9 @@ import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
+import net.dndats.hnscript.scripting.components.ScriptComponentRegistry;
 import net.dndats.hnscript.scripting.components.SetupValidator;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
@@ -27,13 +29,12 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Cold-path cached reflection schema for instantiating and populating an {@link HnsObject}-annotated
- * {@link ScriptableObject} subclass from parsed {@code .hns} or legacy {@code .json} scripts.
+ * {@link ScriptableObject} subclass from parsed {@code .hns} scripts.
  *
  * @param <T> Concrete {@link ScriptableObject} type.
  */
@@ -44,9 +45,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
     private final Class<T> objectClass;
     private final HnsObject annotation;
     private final String canonicalRootType;
-    private final Set<String> rootAliases;
     private final String directory;
-    private final List<String> alternateDirectories;
     private final ScriptEventCapability capability;
     private final int syncOrder;
     private final String requiredMod;
@@ -72,7 +71,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
                     "Class '" + objectClass.getName() + "' is missing required @HnsObject annotation."
             );
         }
-        String rawType = meta.value().trim().toLowerCase(Locale.ROOT);
+        String rawType = meta.value().trim();
         if (rawType.isEmpty()) {
             throw new IllegalArgumentException(
                     "@HnsObject on '" + objectClass.getName() + "' cannot have a blank value()."
@@ -83,20 +82,10 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         this.annotation = meta;
         this.canonicalRootType = rawType;
 
-        Set<String> aliases = new LinkedHashSet<>();
-        aliases.add(rawType);
-        for (String alias : meta.aliases()) {
-            if (alias != null && !alias.isBlank()) {
-                aliases.add(alias.trim().toLowerCase(Locale.ROOT));
-            }
-        }
-        this.rootAliases = Set.copyOf(aliases);
-
         String explicitDir = meta.directory().trim();
         this.directory = explicitDir.isEmpty()
                 ? HnsPropertyBinder.defaultDirectoryForRootType(rawType)
                 : explicitDir;
-        this.alternateDirectories = List.of(meta.alternateDirectories());
         this.capability = meta.capability();
         this.syncOrder = meta.syncOrder();
         this.requiredMod = meta.requiredMod().trim();
@@ -120,7 +109,6 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
             ScriptDomainRegistry.register(new ScriptDomainDescriptor(
                     this.canonicalRootType,
                     this.directory,
-                    this.rootAliases,
                     this.capability,
                     () -> null,
                     data -> {
@@ -154,16 +142,8 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         return this.canonicalRootType;
     }
 
-    public Set<String> getRootAliases() {
-        return this.rootAliases;
-    }
-
     public String getDirectory() {
         return this.directory;
-    }
-
-    public List<String> getAlternateDirectories() {
-        return this.alternateDirectories;
     }
 
     public ScriptEventCapability getCapability() {
@@ -241,7 +221,10 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         JsonObject setupObj = null;
         if (this.requireSetupBlock) {
             setupObj = SetupValidator.requireSetupBlock(rootJson, this.canonicalRootType);
-        } else if (rootJson.has("setup") && rootJson.get("setup").isJsonObject()) {
+        } else if (rootJson.has("setup") && !rootJson.get("setup").isJsonNull()) {
+            if (!rootJson.get("setup").isJsonObject()) {
+                throw new IllegalArgumentException("'setup' in " + this.canonicalRootType + " must be a block '{ ... }'.");
+            }
             setupObj = rootJson.getAsJsonObject("setup");
         }
 
@@ -266,6 +249,10 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         );
 
         final JsonObject resolvedSetupObj = setupObj;
+        if (!this.annotation.allowDynamicKeys()) {
+            validateStrictKeys(instance, resolvedSetupObj, rootJson);
+        }
+
         return HnsSoundHelper.withScriptContext(scriptSource, HnsSoundHelper.currentResourceManager(), () -> {
             // 1. Bind @HnsProperty fields
             for (PropertyBinding binding : this.propertyBindings) {
@@ -281,7 +268,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
             // 2. Bind @HnsComponent fields and register ScriptComponents on the owner
             for (ComponentFieldBinding compBinding : this.componentBindings) {
                 JsonElement found = HnsPropertyBinder.findElement(
-                        compBinding.allKeys(), compBinding.annotation().scope(), resolvedSetupObj, rootJson
+                        compBinding.primaryKey(), compBinding.annotation().scope(), resolvedSetupObj, rootJson
                 );
                 Object componentInstance = null;
                 if (found == null || found.isJsonNull()) {
@@ -338,6 +325,66 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         });
     }
 
+    private void validateStrictKeys(T instance, @Nullable JsonObject setupObj, JsonObject rootJson) {
+        Set<String> allowedSetupKeys = new LinkedHashSet<>();
+        Set<String> allowedRootKeys = new LinkedHashSet<>();
+
+        allowedSetupKeys.add("id");
+        allowedRootKeys.add("setup");
+        if (this.capability.supportsEvents()) {
+            allowedRootKeys.add("events");
+        }
+
+        for (PropertyBinding binding : this.propertyBindings) {
+            if (binding.annotation().scope() == PropertyScope.SETUP_ONLY) {
+                allowedSetupKeys.add(binding.primaryKey());
+            } else {
+                allowedRootKeys.add(binding.primaryKey());
+            }
+        }
+        for (ComponentFieldBinding compBinding : this.componentBindings) {
+            compBinding.componentSchema().collectAllowedFieldComponentKeys(
+                    PropertyScope.SETUP_ONLY, compBinding.annotation(), allowedSetupKeys
+            );
+            compBinding.componentSchema().collectAllowedFieldComponentKeys(
+                    PropertyScope.ROOT_ONLY, compBinding.annotation(), allowedRootKeys
+            );
+        }
+
+        ScriptComponentRegistry.collectAllowedOwnerKeys(instance, PropertyScope.SETUP_ONLY, allowedSetupKeys);
+        ScriptComponentRegistry.collectAllowedOwnerKeys(instance, PropertyScope.ROOT_ONLY, allowedRootKeys);
+
+        if (setupObj != null) {
+            for (String key : setupObj.keySet()) {
+                if (!allowedSetupKeys.contains(key)) {
+                    if (allowedRootKeys.contains(key)) {
+                        throw new IllegalArgumentException(
+                                "Property or block '" + key + "' in " + this.canonicalRootType
+                                        + " must be declared at the object root, not inside 'setup { ... }'."
+                        );
+                    }
+                    throw new IllegalArgumentException(
+                            "Unknown property or block '" + key + "' inside 'setup' of " + this.canonicalRootType + "."
+                    );
+                }
+            }
+        }
+
+        for (String key : rootJson.keySet()) {
+            if (!allowedRootKeys.contains(key)) {
+                if (allowedSetupKeys.contains(key)) {
+                    throw new IllegalArgumentException(
+                            "Property or block '" + key + "' in " + this.canonicalRootType
+                                    + " must be declared inside 'setup { ... }', not at object root."
+                    );
+                }
+                throw new IllegalArgumentException(
+                        "Unknown property or block '" + key + "' at root of " + this.canonicalRootType + "."
+                );
+            }
+        }
+    }
+
     @Nullable
     private ResourceLocation resolveObjectId(
             @Nullable JsonObject setupObj,
@@ -359,12 +406,9 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
             return parsedId;
         }
 
-        String rawId = null;
-        if (setupObj != null && setupObj.has("id") && !setupObj.get("id").isJsonNull()) {
-            rawId = setupObj.get("id").getAsString();
-        } else if (rootJson.has("id") && !rootJson.get("id").isJsonNull()) {
-            rawId = rootJson.get("id").getAsString();
-        }
+        String rawId = (setupObj != null && setupObj.has("id") && !setupObj.get("id").isJsonNull())
+                ? setupObj.get("id").getAsString()
+                : null;
 
         if (rawId != null && !rawId.isBlank()) {
             ResourceLocation parsedId = ScriptIdHelper.resolveScriptId(rawId.trim(), defaultNs);

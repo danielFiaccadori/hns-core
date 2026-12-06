@@ -1,13 +1,9 @@
 ﻿fightstyle {
     setup {
-        weaponCategory = "MELEE"
-        weaponStyle = "HAMMER"
-        handedness = "TWO_HANDED"
-
         stances {
                 onIdle {
-                    third_person = "hackersandslashers:hns_mace_idle"
-                    first_person = "hackersandslashers:hns_mace_idle_fp"
+                    thirdPerson = "hackersandslashers:hns_mace_idle"
+                    firstPerson = "hackersandslashers:hns_mace_idle_fp"
                 }
                 onWalk = "hackersandslashers:hns_mace_walk"
                 onSprint = "hackersandslashers:hns_mace_sprint"
@@ -33,8 +29,8 @@
                         {
                             attack = "hackersandslashers:hnsattack_dual_handed_smash_rightswing"
                             hitType = "SLASH"
-                            attack_crit = "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit"
-                            damage_multiplier = "1"
+                            attackCrit = "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit"
+                            damageMultiplier = "1"
                             haste = "1.75"
                             weaponVfx = trail_smash
                             events {
@@ -45,6 +41,9 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:mace_impact"
@@ -57,8 +56,8 @@
                         {
                             attack = "hackersandslashers:hnsattack_dual_handed_smash_leftswing"
                             hitType = "SLASH"
-                            attack_crit = "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit"
-                            damage_multiplier = "1"
+                            attackCrit = "hackersandslashers:hnsattack_dual_handed_smash_thrust_crit"
+                            damageMultiplier = "1"
                             haste = "1.75"
                             weaponVfx = trail_smash
                             events {
@@ -69,6 +68,9 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:mace_impact"
@@ -86,7 +88,7 @@
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             haste = "0.8"
                             weaponVfx = trail_slash
                             events {
@@ -97,6 +99,9 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"

@@ -4,6 +4,7 @@ public enum ItemCategory {
 
     WEAPON,
     WEAPON_TOOL,
-    TOOL
+    TOOL,
+    UNARMED
 
 }

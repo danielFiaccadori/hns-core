@@ -22,14 +22,9 @@ public @interface HnsProperty {
     String value() default "";
 
     /**
-     * Alternative property keys accepted in priority order.
+     * Scope where this property is searched ({@link PropertyScope#ROOT_ONLY} by default).
      */
-    String[] aliases() default {};
-
-    /**
-     * Scope where this property is searched ({@link PropertyScope#SETUP_THEN_ROOT} by default).
-     */
-    PropertyScope scope() default PropertyScope.SETUP_THEN_ROOT;
+    PropertyScope scope() default PropertyScope.ROOT_ONLY;
 
     /**
      * When {@code true}, parsing fails with a descriptive error if the property is missing or null.

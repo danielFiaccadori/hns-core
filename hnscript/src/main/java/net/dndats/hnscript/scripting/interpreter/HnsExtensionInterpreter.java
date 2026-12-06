@@ -2,8 +2,9 @@ package net.dndats.hnscript.scripting.interpreter;
 
 import com.google.gson.JsonObject;
 import net.dndats.hnscript.HnScriptMod;
+import net.dndats.hnscript.exception.ErrorCodeEnum;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
-import net.dndats.hnscript.scripting.parser.HnsExtensionParser.HnsParseException;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hnscript.utils.helper.HnsParserHelper;
@@ -102,24 +103,12 @@ public final class HnsExtensionInterpreter {
         try {
             return HnsExtensionParser.parseScript(rawContent, sourceName);
         } catch (HnsParseException e) {
-            String msg = e.getMessage();
-            String errorMsg = HnsParserHelper.formatParseError(sourceName, e.getLine(), e.getColumn(), msg);
+            ErrorCodeEnum errorCode = e.getErrorCode();
+            String errorMsg = HnsParserHelper.formatParseError(sourceName, e.getLine(), e.getColumn(), e.getRawMessage());
 
-            if (msg.contains("No scriptable root object block declared")) {
-                FancyLogger.recordDatapackError("HNS_MISSING_ROOT_OBJECT", sourceName, errorMsg,
-                        "Wrap your script in an explicit root object block (e.g. 'combat_script { ... }', 'augment { ... }', 'fightstyle { ... }').");
-            } else if (msg.contains("multiple root object blocks")) {
-                FancyLogger.recordDatapackError("HNS_MULTIPLE_ROOT_OBJECTS", sourceName, errorMsg,
-                        "Only one root object declaration is permitted per .hns file.");
-            } else if (msg.contains("Unknown root object type")) {
-                FancyLogger.recordDatapackError("HNS_UNKNOWN_ROOT_TYPE", sourceName, errorMsg,
-                        "Declare a supported root object type: combat_script, augment, fightstyle, move, mob_modifiers, envelopment, trail.");
-            } else {
-                FancyLogger.recordDatapackError("HNS_SYNTAX_ERROR", sourceName, errorMsg,
-                        "Check .hns syntax, unmatched braces, or unclosed quotes.");
-            }
+            FancyLogger.recordDatapackError(errorCode.getCode(), sourceName, errorMsg, errorCode.getSolutionSuggestion());
 
-            HnScriptMod.LOGGER.error("Failed to parse .hns script {}: {}", sourceName, errorMsg);
+            HnScriptMod.LOGGER.error("Failed to parse .hns script {} [{}]: {}", sourceName, errorCode.getCode(), errorMsg);
             return null;
         } catch (Exception e) {
             FancyLogger.recordDatapackError("HNS_INTERPRETER_ERROR", sourceName,

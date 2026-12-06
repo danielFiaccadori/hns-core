@@ -60,6 +60,7 @@ public final class CombatHudKeybindHelper {
             Map.entry("ultimate", () -> ModKeybinds.ULTIMATE),
             Map.entry("defense", () -> ModKeybinds.DEFENSE),
             Map.entry("parry", () -> ModKeybinds.DEFENSE),
+            Map.entry("use", () -> Minecraft.getInstance().options.keyUse),
             Map.entry("power_attack", () -> Minecraft.getInstance().options.keyAttack),
             Map.entry("attack", () -> Minecraft.getInstance().options.keyAttack),
             Map.entry("roll", () -> ModKeybinds.ROLL),

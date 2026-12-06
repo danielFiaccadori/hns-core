@@ -18,7 +18,7 @@ public class CrosshairClientManager {
      * Sets the active custom crosshair profile to be tracked and rendered.
      *
      * @param texture     Resource location path to the crosshair icon.
-     * @param trackSource Cooldown identifier to query dynamically (e.g. $bash_cooldown).
+     * @param trackSource Cooldown identifier to query dynamically (e.g. $parry_cooldown).
      */
     public static void setActiveProfile(String texture, String trackSource) {
         activeProfile = new CrosshairProfile(texture, trackSource);
@@ -52,9 +52,6 @@ public class CrosshairClientManager {
         }
 
         String source = activeProfile.trackSource();
-        if ("$bash_cooldown".equalsIgnoreCase(source)) {
-            return ComboManager.getBashCooldownPercent(player);
-        }
         if ("$parry_cooldown".equalsIgnoreCase(source)) {
             return DefenseKeybindHandler.getCurrentParryCooldownPercent();
         }

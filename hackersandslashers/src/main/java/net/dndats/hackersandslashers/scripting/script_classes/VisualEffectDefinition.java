@@ -16,7 +16,7 @@ import java.util.Map;
 /**
  * Unified abstract base {@link ScriptableObject} for all visual effect definitions in HnScript
  * ({@code weapon_vfx}, {@code player_vfx}, and {@code world_vfx}).
- * Enforces {@link ScriptEventCapability#VISUAL_ONLY} and provides shared {@code param var} support
+ * Enforces {@link ScriptEventCapability#CLIENT_SIDE} and provides shared {@code param var} support
  * along with configuration JSON extraction helpers.
  */
 public abstract class VisualEffectDefinition extends ScriptableObject {
@@ -57,11 +57,11 @@ public abstract class VisualEffectDefinition extends ScriptableObject {
     /**
      * Enforces strictly visual-only script event and action capability for all VFX definitions.
      *
-     * @return {@link ScriptEventCapability#VISUAL_ONLY}.
+     * @return {@link ScriptEventCapability#CLIENT_SIDE}.
      */
     @Override
     public ScriptEventCapability getEventCapability() {
-        return ScriptEventCapability.VISUAL_ONLY;
+        return ScriptEventCapability.CLIENT_SIDE;
     }
 
     /**

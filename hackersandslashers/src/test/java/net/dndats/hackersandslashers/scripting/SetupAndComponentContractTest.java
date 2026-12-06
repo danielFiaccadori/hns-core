@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.scripting;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
-import net.dndats.hackersandslashers.scripting.components.AbilityPropertiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.AugmentVisualsComponent;
 import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
@@ -13,7 +12,6 @@ import net.dndats.hackersandslashers.scripting.components.MobStancesComponent;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
-import net.dndats.hackersandslashers.scripting.components.WeaponAttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponent;
 import net.dndats.hackersandslashers.scripting.enums.AugmentType;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
@@ -115,7 +113,7 @@ public class SetupAndComponentContractTest {
                 augment {
                     setup {
                         name = "No Type"
-                        color_modifier = "#FF0000"
+                        colorModifier = "#FF0000"
                     }
                 }
                 """, "no_type_augment.hns");
@@ -127,6 +125,7 @@ public class SetupAndComponentContractTest {
                     setup {
                         applyTo { byKeywords = ["sword"] }
                         itemCategory = "WEAPON"
+                        weaponCategory = "MELEE"
                         handedness = "ONE_HANDED"
                     }
                 }
@@ -139,6 +138,7 @@ public class SetupAndComponentContractTest {
                     setup {
                         applyTo { byKeywords = ["pickaxe"] }
                         itemCategory = "TOOL"
+                        weaponCategory = "MELEE"
                         handedness = "ONE_HANDED"
                     }
                 }
@@ -151,14 +151,11 @@ public class SetupAndComponentContractTest {
         JsonObject styleNullable = HnsExtensionInterpreter.interpret("""
                 fightstyle {
                     setup {
-                        weaponCategory = "MELEE"
-                        weaponStyle = "SWORD"
-                        handedness = "ONE_HANDED"
                         stances {
                             onIdle = null
                             onWalk {
-                                third_person = null
-                                first_person = null
+                                thirdPerson = null
+                                firstPerson = null
                             }
                         }
                         moveset {}
@@ -166,9 +163,6 @@ public class SetupAndComponentContractTest {
                 }
                 """, "style_nullable.hns");
         FightStyle validNullableStyle = HnsObjectSchema.of(FightStyle.class).fromJson(styleNullable);
-        Assertions.assertEquals(WeaponCategory.MELEE, validNullableStyle.weaponCategory);
-        Assertions.assertEquals("SWORD", validNullableStyle.weaponStyle);
-        Assertions.assertEquals(WeaponHandedness.ONE_HANDED, validNullableStyle.handedness);
         Assertions.assertNotNull(validNullableStyle.stances);
         Assertions.assertNull(validNullableStyle.stances.onIdle);
         Assertions.assertNull(validNullableStyle.stances.onWalk);
@@ -183,6 +177,7 @@ public class SetupAndComponentContractTest {
                     setup {
                         applyTo { byKeywords = ["katana"] }
                         itemCategory = "WEAPON"
+                        weaponCategory = "MELEE"
                         handedness = "TWO_HANDED"
                         weaponStyle = "KATANA"
                         fightstyle = "hackersandslashers:katana"
@@ -193,10 +188,10 @@ public class SetupAndComponentContractTest {
                             amount = 2.0
                             operation = "set"
                         }
-                    }
-                    weaponAttributes {
-                        criticalMultiplier = 1.8
-                        attackRange = 0.5
+                        "hackersandslashers:critical_multiplier" {
+                            amount = 1.8
+                            operation = "add_value"
+                        }
                     }
                     handling {
                         weight = 0.6
@@ -206,33 +201,37 @@ public class SetupAndComponentContractTest {
                         hitboxEnd = [0.0, 1.5, 0.0]
                     }
                     attackSound = "minecraft:entity.player.attack.sweep"
-                    scale_override = 1.4
-                    offset_y = 0.25
-                    tooltipItemCategory = "&eAgile Blade"
+                    scale = 1.4
+                    offset = [0.0, 0.25, 0.0]
+                    tooltip {
+                        category = "&eAgile Blade"
+                        description = "&7Fast sweeping strikes."
+                    }
                 }
                 """, "loose_item.hns");
         CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(itemJson);
         Assertions.assertTrue(item.hasComponent(AttributesComponent.class));
-        Assertions.assertTrue(item.hasComponent(WeaponAttributesComponent.class));
         Assertions.assertTrue(item.hasComponent(WeaponHandlingComponent.class));
         Assertions.assertTrue(item.hasComponent(HitboxComponent.class));
         Assertions.assertTrue(item.hasComponent(CombatSoundComponent.class));
         Assertions.assertTrue(item.hasComponent(VisualTransformComponent.class));
         Assertions.assertTrue(item.hasComponent(TooltipComponent.class));
-        Assertions.assertEquals(1.8f, item.getComponent(WeaponAttributesComponent.class).getWeaponAttributes().criticalMultiplier);
-        Assertions.assertEquals(0.25f, item.getComponent(VisualTransformComponent.class).getOffsetY());
+        Assertions.assertEquals(1.4f, item.getComponent(VisualTransformComponent.class).getScale().get(0), 0.001f);
+        Assertions.assertEquals(0.25f, item.getComponent(VisualTransformComponent.class).getOffset().get(1), 0.001f);
+        Assertions.assertEquals("&eAgile Blade", item.tooltipData.tooltipItemCategory);
+        Assertions.assertEquals("&7Fast sweeping strikes.", item.tooltipData.tooltipItemDescription);
 
         // Rebuild after clearing transient components simulates Gson network sync
         CombatItem copy = new CombatItem();
         copy.attributes = item.attributes;
-        copy.weaponAttributes = item.weaponAttributes;
         copy.handling = item.handling;
         copy.hitboxData = item.hitboxData;
         copy.tooltipData = item.tooltipData;
-        copy.scale_override = item.scale_override;
-        copy.offset_y = item.offset_y;
+        copy.scale = item.scale;
+        copy.offset = item.offset;
         copy.rebuildComponents();
         Assertions.assertTrue(copy.hasComponent(WeaponHandlingComponent.class));
+        Assertions.assertTrue(copy.hasComponent(VisualTransformComponent.class));
         Assertions.assertTrue(copy.hasComponent(TooltipComponent.class));
 
         // 2. Augment with loose visuals/tooltip/attributes and toJson/fromJson round-trip
@@ -246,31 +245,30 @@ public class SetupAndComponentContractTest {
         Assertions.assertTrue(fury.hasComponent(AttributesComponent.class));
         Assertions.assertTrue(fury.hasComponent(TooltipComponent.class));
         Assertions.assertTrue(fury.hasComponent(AugmentVisualsComponent.class));
+        Assertions.assertFalse(fury.tooltipAbilities().isEmpty());
 
         RuneDefinition syncedFury = HnsObjectSchema.of(RuneDefinition.class).fromJson(fury.toJson(), fury.getId());
         Assertions.assertEquals(fury.getName(), syncedFury.getName());
         Assertions.assertEquals(fury.getAugmentType(), syncedFury.getAugmentType());
         Assertions.assertEquals(fury.getColorModifier(), syncedFury.getColorModifier());
 
-        // 3. Ultimate ability with loose AbilityActivationComponent + AbilityPropertiesComponent
+        // 3. Ultimate ability with loose AbilityActivationComponent
         ParsedHnsScript parsedUlt = HnsExtensionParser.parseScript("""
                 ability {
                     setup {
                         id = "hackersandslashers:test_ult"
                         type = "ULTIMATE"
                         icon = "hackersandslashers:textures/gui/icons/test.png"
-                        duration = 40
+                        durationTicks = 40
                     }
-                    requiredStylePoints = 90
-                    consumeAllStyle = false
-                    customPower = 12
+                    cost {
+                        requiredStylePoints = 90
+                    }
                 }
                 """, "test_ult.hns");
         Ability ult = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedUlt);
         Assertions.assertTrue(ult.hasComponent(AbilityActivationComponent.class));
-        Assertions.assertTrue(ult.hasComponent(AbilityPropertiesComponent.class));
         Assertions.assertEquals(90, ult.getComponent(AbilityActivationComponent.class).getRequiredStylePoints());
-        Assertions.assertEquals(12, ((Number) ult.getComponent(AbilityPropertiesComponent.class).getProperties().get("customPower")).intValue());
 
         // 4. weapon_vfx with loose impactParticle array (trail_slash.hns) and toJson/fromJson round-trip
         String slashTrailRaw = Files.readString(
@@ -297,7 +295,7 @@ public class SetupAndComponentContractTest {
                         visionRange = 24
                     }
                     combat {
-                        windup_ticks = 8
+                        attackRange = 3.5
                     }
                 }
                 """, "test_mob.hns");
@@ -308,7 +306,145 @@ public class SetupAndComponentContractTest {
         Assertions.assertTrue(mob.hasComponent(MobPerceptionComponent.class));
         Assertions.assertTrue(mob.hasComponent(MobCombatComponent.class));
         Assertions.assertEquals(24, mob.perception.visionRange);
-        Assertions.assertEquals(8, mob.combat.windupTicks);
+        Assertions.assertEquals(3.5f, mob.combat.attackRange);
+    }
+
+    @Test
+    @DisplayName("Strict literal mode rejects removed aliases, mis-scoped properties, and cross-domain leaks")
+    public void testStrictLiteralModeRejectsRemovedAliasesAndLeakyDomains() {
+        ResourceLocation dummyId = ResourceLocation.parse("hackersandslashers:strict_test");
+
+        // 1. duration alias removed on Ability (must be durationTicks)
+        JsonObject abilityWithDurationAlias = HnsExtensionInterpreter.interpret("""
+                ability {
+                    setup {
+                        id = "hackersandslashers:bad_dur"
+                        type = "ACTIVE"
+                        duration = 40
+                    }
+                }
+                """, "bad_dur.hns");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> HnsObjectSchema.of(Ability.class).fromJson(abilityWithDurationAlias, dummyId));
+
+        // 2. color_modifier snake_case alias removed on RuneDefinition (must be colorModifier)
+        JsonObject runeWithSnakeColor = HnsExtensionInterpreter.interpret("""
+                augment {
+                    setup {
+                        type = "RUNE"
+                        name = "Bad Color"
+                        color_modifier = "#FFFFFF"
+                    }
+                }
+                """, "bad_color.hns");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> HnsObjectSchema.of(RuneDefinition.class).fromJson(runeWithSnakeColor, dummyId));
+
+        // 3. damage_multiplier alias removed on WeaponComboStep inside FightStyle moveset (must be damageMultiplier)
+        JsonObject styleWithSnakeStep = HnsExtensionInterpreter.interpret("""
+                fightstyle {
+                    setup {
+                        stances {}
+                        moveset {
+                            "hackersandslashers:hns_weapon_attack_event" {
+                                oneHanded = [
+                                    {
+                                        attack = "hackersandslashers:sword_1"
+                                        damage_multiplier = 1.5
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+                """, "bad_step.hns");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> HnsObjectSchema.of(FightStyle.class).fromJson(styleWithSnakeStep, dummyId));
+
+        // 4. abilities and triggerItems rejected on FightStyle (domain isolation)
+        JsonObject styleWithAbilities = HnsExtensionInterpreter.interpret("""
+                fightstyle {
+                    setup {
+                        stances {}
+                        moveset {}
+                    }
+                    abilities = ["hackersandslashers:parry"]
+                }
+                """, "leaky_style.hns");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> HnsObjectSchema.of(FightStyle.class).fromJson(styleWithAbilities, dummyId));
+
+        // 5. critAttack removed from CombatItem
+        JsonObject itemWithCritAttack = HnsExtensionInterpreter.interpret("""
+                combat_item {
+                    setup {
+                        applyTo { byKeywords = ["sword"] }
+                        weaponCategory = "MELEE"
+                        handedness = "ONE_HANDED"
+                    }
+                    critAttack = "hackersandslashers:hnsattack_crit_rh"
+                }
+                """, "bad_crit.hns");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> HnsObjectSchema.of(CombatItem.class).fromJson(itemWithCritAttack, dummyId));
+
+        // 6. weaponCategory missing on CombatItem rejected
+        JsonObject itemWithoutWeaponCategory = HnsExtensionInterpreter.interpret("""
+                combat_item {
+                    setup {
+                        applyTo { byKeywords = ["sword"] }
+                        handedness = "ONE_HANDED"
+                    }
+                }
+                """, "no_category.hns");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> HnsObjectSchema.of(CombatItem.class).fromJson(itemWithoutWeaponCategory, dummyId));
+
+        // 7. Non-object entries directly inside moveset {} rejected (strict MovesetData)
+        JsonObject badMoveset = HnsExtensionInterpreter.interpret("""
+                fightstyle {
+                    setup {
+                        stances {}
+                        moveset {
+                            lightAttack = [
+                                {
+                                    attack = "hackersandslashers:sword_1"
+                                }
+                            ]
+                        }
+                    }
+                }
+                """, "bad_moveset.hns");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> HnsObjectSchema.of(FightStyle.class).fromJson(badMoveset, dummyId));
+
+        // 8. Unknown keys inside literal sound layer objects rejected
+        JsonObject badSoundLayer = HnsExtensionInterpreter.interpret("""
+                fightstyle {
+                    setup {
+                        stances {}
+                        moveset {
+                            "hackersandslashers:hns_weapon_attack_event" {
+                                oneHanded = [
+                                    {
+                                        attack = "hackersandslashers:sword_1"
+                                        sounds {
+                                            swing = [
+                                                {
+                                                    sound = "hackersandslashers:metal_medium_swing"
+                                                    bogusKey = true
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+                """, "bad_sound_layer.hns");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> HnsObjectSchema.of(FightStyle.class).fromJson(badSoundLayer, dummyId));
     }
 }
 

@@ -38,7 +38,7 @@ public class AbilityLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, Ability> abilities = new ConcurrentHashMap<>();
 
     public AbilityLoader() {
-        super("scripts/abilities", "ability", "scripts/ultimates");
+        super("scripts/abilities", "ability");
         loadBuiltinFallbackAbilities(this.abilities);
         PublicScriptRegistry.replaceCategory("ability", this.abilities.values());
     }
@@ -55,15 +55,13 @@ public class AbilityLoader extends HnsScriptReloadListener {
         preloadBuiltinEntry("ignition_strike", "ignition_strike", target);
         preloadBuiltinEntry("double_strike", "double_strike", target);
         preloadBuiltinEntry("parry", "parry", target);
+        preloadBuiltinEntry("bash", "bash", target);
         preloadBuiltinEntry("jump_attack", "jump_attack", target);
         preloadBuiltinEntry("power_attack", "power_attack", target);
     }
 
     private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, Ability> target) {
         InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/abilities/" + subPath + ".hns");
-        if (rawStream == null) {
-            rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/abilities/" + subPath + ".json");
-        }
         if (rawStream == null) {
             return;
         }

@@ -11,16 +11,16 @@ import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
  * Component holding optional visual presentation overrides for an augment ({@link RuneDefinition}).
  */
 @HnsComponent(
-        value = "augment_visuals",
+        value = "augmentVisuals",
         targets = {RuneDefinition.class},
         rootLevel = true,
         scope = PropertyScope.ROOT_ONLY
 )
 public class AugmentVisualsComponent implements ScriptComponent {
 
-    @HnsProperty("item_texture")
+    @HnsProperty("itemTexture")
     private String itemTexture;
-    @HnsProperty("rune_tooltip_name_decorator")
+    @HnsProperty("runeTooltipNameDecorator")
     private String runeTooltipNameDecorator;
 
     public AugmentVisualsComponent() {
@@ -33,7 +33,7 @@ public class AugmentVisualsComponent implements ScriptComponent {
 
     @Override
     public String getComponentId() {
-        return "augment_visuals";
+        return "augmentVisuals";
     }
 
     public String getItemTexture() {

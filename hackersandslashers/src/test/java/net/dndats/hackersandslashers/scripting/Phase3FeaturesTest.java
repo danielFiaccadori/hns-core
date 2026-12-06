@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
@@ -11,7 +12,6 @@ import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
-import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.loaders.EventEmitterLoader;
 import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
@@ -126,7 +126,7 @@ public class Phase3FeaturesTest {
 
         // Verify DamageModificationHelper works directly with ActionParams without constructing JsonObject upfront
         DamageModificationHelper.DamageModifierState modState = new DamageModificationHelper.DamageModifierState();
-        DamageModificationHelper.applyParamsToState(modState, ActionParams.of(Map.of("add", 5.0, "multiplier", 2.0)));
+        DamageModificationHelper.applyParamsToState(modState, ActionParams.of(Map.of("add", 5.0, "damageMultiplier", 2.0)));
         Assertions.assertEquals(30.0f, modState.applyTo(10.0f), 0.001f);
     }
 
@@ -230,7 +230,7 @@ public class Phase3FeaturesTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(badCompoundStatic, "bad_comp.hns"));
     }
 
@@ -293,7 +293,7 @@ public class Phase3FeaturesTest {
         Assertions.assertEquals(5.0, ((Number) ctx.getVariable("vRandInt")).doubleValue(), 0.001);
         Assertions.assertEquals(Boolean.TRUE, ctx.getVariable("vChance"));
 
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript("""
                         ability {
                             setup { id = "testpack:bad_fn" }
@@ -304,7 +304,7 @@ public class Phase3FeaturesTest {
     }
 
     @Test
-    @DisplayName("Spatial selectors parse into SpatialScopeStatement and respect VISUAL_ONLY guard")
+    @DisplayName("Spatial selectors parse into SpatialScopeStatement and respect CLIENT_SIDE guard")
     public void testSpatialSelectorsParsingAndCapabilityGuard() throws Exception {
         String validSpatial = """
                 ability {
@@ -343,7 +343,7 @@ public class Phase3FeaturesTest {
         ScriptExecutionContext nullCtx = new ScriptExecutionContext(null, null, null, null);
         Assertions.assertDoesNotThrow(() -> parsed.eventBlocks().get("onAbilityCast").execute(nullCtx));
 
-        // VISUAL_ONLY capability must still block gameplay actions nested inside spatial selector
+        // CLIENT_SIDE capability must still block gameplay actions nested inside spatial selector
         String visualViolation = """
                 weapon_vfx {
                     setup { id = "testpack:bad_spatial_vfx", layers = [] }
@@ -356,7 +356,7 @@ public class Phase3FeaturesTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(visualViolation, "bad_spatial_vfx.hns"));
     }
 
@@ -409,14 +409,14 @@ public class Phase3FeaturesTest {
         Assertions.assertEquals(2, ordered.size());
         Assertions.assertEquals("high_priority", ordered.get(0).getId().getPath());
         Assertions.assertEquals("low_priority", ordered.get(1).getId().getPath());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, ordered.get(0).getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.BIDIRECTIONAL, ordered.get(0).getEventCapability());
 
         // Verify ScriptSyncHelper round-trip and live EventEmitterLoader dispatch
         ScriptSyncHelper.SyncBundle bundle = new ScriptSyncHelper.SyncBundle();
         Map<String, String> hnsSources = new HashMap<>();
         loader.getRawHnsSourcesSnapshot().forEach((id, src) -> hnsSources.put(id.toString(), src));
         bundle.categories.put(ScriptSyncHelper.CATEGORY_EVENT_EMITTERS,
-                new ScriptSyncHelper.CategorySyncData(hnsSources, Map.of()));
+                new ScriptSyncHelper.CategorySyncData(hnsSources));
 
         ScriptSyncHelper.SyncBundle decoded = ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle));
         ScriptSyncHelper.applySyncedBundle(decoded);

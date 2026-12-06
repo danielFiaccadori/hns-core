@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
@@ -42,7 +43,7 @@ public class PhaseBAbilityUnificationTest {
     public void testLegacyAbilityRootTypesRemoved() {
         for (String legacyType : List.of("ultimate", "basic_ability", "passive_ability")) {
             String script = legacyType + " { setup { id = \"test:legacy\" } }";
-            Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+            Assertions.assertThrows(HnsParseException.class,
                     () -> HnsExtensionParser.parseScript(script, legacyType + ".hns"));
         }
     }
@@ -57,13 +58,12 @@ public class PhaseBAbilityUnificationTest {
                         type = "ACTIVE"
                         icon = "testpack:textures/gui/style_dash.png"
                         keybind = "ability_1"
-                        duration = 15
+                        durationTicks = 15
                     }
                     cost {
-                        stylePoints = 20
-                        consumeAllStyle = false
+                        requiredStylePoints = 20
                         energy = 12.5
-                        cooldown = 60
+                        cooldownTicks = 60
                     }
                 }
                 """;
@@ -73,7 +73,6 @@ public class PhaseBAbilityUnificationTest {
         Assertions.assertEquals(AbilityType.ACTIVE, active.getType());
         Assertions.assertEquals(Ability.AbilityHudFrame.ABILITY, active.getHudFrame());
         Assertions.assertEquals(20, active.getRequiredStylePoints());
-        Assertions.assertFalse(active.isConsumeAllStyle());
         Assertions.assertEquals(12.5, active.getEnergyCost(), 0.001);
         Assertions.assertEquals(60, active.getCooldownTicks());
         Assertions.assertTrue(active.hasComponent(AbilityActivationComponent.class));
@@ -84,13 +83,11 @@ public class PhaseBAbilityUnificationTest {
                         id = "testpack:param_ult"
                         type = "ULTIMATE"
                         icon = "testpack:textures/gui/param_ult.png"
-                        duration = 80
+                        durationTicks = 80
                         param var maxBonusDamage = 80.0
                     }
                     cost {
-                        stylePoints = 90
-                        consumeAllStyle = true
-                        freezeEnergyDecay = true
+                        requiredStylePoints = 90
                     }
                 }
                 """;
@@ -101,33 +98,21 @@ public class PhaseBAbilityUnificationTest {
         Assertions.assertEquals(Ability.AbilityHudFrame.ULTIMATE, ult.getHudFrame());
         Assertions.assertEquals("ultimate", ult.getKeybind());
         Assertions.assertEquals(90, ult.getRequiredStylePoints());
-        Assertions.assertTrue(ult.isConsumeAllStyle());
-        Assertions.assertTrue(ult.isFreezeEnergyDecay());
         Assertions.assertEquals(80.0, ((Number) ult.getDeclaredParameters().get("maxBonusDamage")).doubleValue(), 0.001);
     }
 
     @Test
-    @DisplayName("AbilityType inference handles omitted type cleanly from cost/cooldown/events")
-    public void testAbilityTypeInferenceWhenOmitted() throws Exception {
-        Ability inferredPassive = HnsObjectSchema.of(Ability.class).fromParsedScript(HnsExtensionParser.parseScript("""
-                ability { setup { id = "test:inferred_passive" } }
-                """, "inferred_passive.hns"));
-        Assertions.assertTrue(inferredPassive.isPassive());
+    @DisplayName("Ability requires explicit type inside setup (zero implicit type inference fallback)")
+    public void testAbilityRequiresExplicitType() {
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                HnsObjectSchema.of(Ability.class).fromParsedScript(HnsExtensionParser.parseScript("""
+                        ability { setup { id = "test:missing_type" } }
+                        """, "missing_type.hns")));
 
-        Ability inferredActive = HnsObjectSchema.of(Ability.class).fromParsedScript(HnsExtensionParser.parseScript("""
-                ability { setup { id = "test:inferred_active" cooldown = 25 } }
-                """, "inferred_active.hns"));
-        Assertions.assertTrue(inferredActive.isActive());
-        Assertions.assertEquals(25, inferredActive.getCooldownTicks());
-
-        Ability inferredUlt = HnsObjectSchema.of(Ability.class).fromParsedScript(HnsExtensionParser.parseScript("""
-                ability {
-                    setup { id = "test:inferred_ult" duration = 40 }
-                    cost { stylePoints = 100 }
-                }
-                """, "inferred_ult.hns"));
-        Assertions.assertTrue(inferredUlt.isUltimate());
-        Assertions.assertEquals("ultimate", inferredUlt.getKeybind());
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                HnsObjectSchema.of(Ability.class).fromParsedScript(HnsExtensionParser.parseScript("""
+                        ability { setup { id = "test:missing_type_cooldown" cooldownTicks = 25 } }
+                        """, "missing_type_cooldown.hns")));
     }
 
     @Test
@@ -149,9 +134,9 @@ public class PhaseBAbilityUnificationTest {
                         id = "custompack:tempest_cut"
                         type = "ULTIMATE"
                         icon = "custompack:textures/gui/tempest.png"
-                        duration = 50
+                        durationTicks = 50
                     }
-                    cost { stylePoints = 100 }
+                    cost { requiredStylePoints = 100 }
                 }
                 """, StandardCharsets.UTF_8);
 

@@ -24,10 +24,9 @@ public record ResourceCostSpec(
     public static final ResourceCostSpec EMPTY = new ResourceCostSpec(List.of(), false);
 
     private static final Set<String> NON_RESOURCE_KEYS = Set.of(
-            "cooldown", "cooldownticks", "cooldown_ticks",
-            "consumeallstyle", "consume_all_style",
-            "freezeenergydecay", "freeze_energy_decay",
-            "requireresource", "require_resource"
+            "cooldownTicks",
+            "requiredStylePoints",
+            "requireResource"
     );
 
     /**
@@ -81,15 +80,14 @@ public record ResourceCostSpec(
         if (costObj == null) {
             return EMPTY;
         }
-        boolean requireResource = readBoolean(costObj, "requireResource", "require_resource", false);
+        boolean requireResource = readBoolean(costObj, "requireResource", false);
         List<CostClause> parsedClauses = new ArrayList<>();
 
         for (String rawKey : costObj.keySet()) {
             if (rawKey == null || rawKey.isBlank()) {
                 continue;
             }
-            String lowerKey = rawKey.trim().toLowerCase(Locale.ROOT);
-            if (NON_RESOURCE_KEYS.contains(lowerKey)) {
+            if (NON_RESOURCE_KEYS.contains(rawKey.trim())) {
                 continue;
             }
             JsonElement val = costObj.get(rawKey);
@@ -114,23 +112,7 @@ public record ResourceCostSpec(
     }
 
     /**
-     * Returns a spec containing an energy clause if {@code legacyEnergyCost > 0} and {@code baseSpec} is empty.
-     */
-    public static ResourceCostSpec combineWithLegacyEnergy(@Nullable ResourceCostSpec baseSpec, double legacyEnergyCost) {
-        if (baseSpec != null && !baseSpec.isEmpty()) {
-            return baseSpec;
-        }
-        if (legacyEnergyCost > 0.0) {
-            return new ResourceCostSpec(
-                    List.of(new CostClause(List.of("hackersandslashers:energy"), List.of(legacyEnergyCost))),
-                    false
-            );
-        }
-        return baseSpec != null ? baseSpec : EMPTY;
-    }
-
-    /**
-     * Extracts the direct or first-candidate energy cost for legacy HUD or step inspection.
+     * Extracts the direct or first-candidate energy cost for HUD or step inspection.
      */
     public double extractEnergyCost() {
         for (CostClause clause : this.clauses) {
@@ -157,6 +139,31 @@ public record ResourceCostSpec(
         return 0;
     }
 
+    /**
+     * Returns a copy of this cost specification with direct {@code hackersandslashers:style} clauses
+     * excluded so timed ultimates can drain Style Points gradually over their duration while still
+     * paying secondary resources (such as energy or mana) upfront.
+     */
+    public ResourceCostSpec withoutPrimaryStyleClauses() {
+        if (this.clauses.isEmpty()) {
+            return this;
+        }
+        List<CostClause> filtered = new ArrayList<>();
+        for (CostClause clause : this.clauses) {
+            boolean isDirectStyleOnly = clause.resourceChain().size() == 1
+                    && clause.matchesResource("hackersandslashers:style");
+            if (!isDirectStyleOnly) {
+                filtered.add(clause);
+            }
+        }
+        if (filtered.size() == this.clauses.size()) {
+            return this;
+        }
+        return filtered.isEmpty() && !this.requireResource
+                ? EMPTY
+                : new ResourceCostSpec(filtered, this.requireResource);
+    }
+
     private static List<String> parseResourceChain(String rawKey) {
         String[] parts = rawKey.split("\\|");
         List<String> chain = new ArrayList<>(parts.length);
@@ -172,9 +179,8 @@ public record ResourceCostSpec(
     private static String normalizeKey(String key) {
         String trimmed = key.trim();
         return switch (trimmed.toLowerCase(Locale.ROOT)) {
-            case "energy", "stamina", "energycost", "energy_cost", "hackersandslashers:energy" -> "hackersandslashers:energy";
-            case "style", "stylepoints", "style_points", "requiredstylepoints", "required_style_points", "hackersandslashers:style" ->
-                    "hackersandslashers:style";
+            case "energy", "hackersandslashers:energy" -> "hackersandslashers:energy";
+            case "style", "hackersandslashers:style" -> "hackersandslashers:style";
             default -> trimmed;
         };
     }
@@ -194,8 +200,8 @@ public record ResourceCostSpec(
         return amounts;
     }
 
-    private static boolean readBoolean(JsonObject obj, String keyA, String keyB, boolean fallback) {
-        JsonElement el = obj.has(keyA) ? obj.get(keyA) : obj.get(keyB);
+    private static boolean readBoolean(JsonObject obj, String key, boolean fallback) {
+        JsonElement el = obj.get(key);
         if (el != null && el.isJsonPrimitive() && el.getAsJsonPrimitive().isBoolean()) {
             return el.getAsBoolean();
         }

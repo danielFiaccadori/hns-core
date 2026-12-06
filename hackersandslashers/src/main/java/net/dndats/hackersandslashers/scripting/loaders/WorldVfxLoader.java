@@ -21,8 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading reusable world-spawned VFX definitions ({@code world_vfx})
- * from {@code .hns} scripts or {@code .json} files.
- * Scans {@code world_vfx/}, {@code scripts/world_vfx/}, {@code vfx/world/}, and {@code scripting/world_vfx/}.
+ * from {@code .hns} scripts.
+ * Scans {@code scripts/world_vfx/}.
  */
 public class WorldVfxLoader extends HnsScriptReloadListener {
 

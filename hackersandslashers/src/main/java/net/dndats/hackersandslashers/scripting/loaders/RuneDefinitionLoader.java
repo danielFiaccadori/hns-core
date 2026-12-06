@@ -53,9 +53,6 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
 
     private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, RuneDefinition> target) {
         InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/augments/" + subPath + ".hns");
-        if (rawStream == null) {
-            rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/augments/" + subPath + ".json");
-        }
 
         if (rawStream != null) {
             try (InputStream stream = rawStream) {

@@ -24,21 +24,21 @@ import java.util.Map;
  */
 @HnsObject(
         value = "augment",
-        aliases = {"rune", "fragment", "soul_gem", "augments"},
         directory = "scripts/augments",
-        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        capability = ScriptEventCapability.BIDIRECTIONAL,
         syncOrder = 100,
         requireSetupBlock = true,
         requireSetupId = false
 )
 public class RuneDefinition extends ItemScriptableObject {
 
+    @HnsProperty(value = "type", scope = PropertyScope.SETUP_ONLY, required = true)
     private AugmentType augmentType = AugmentType.RUNE;
 
     @HnsProperty(value = "name", scope = PropertyScope.SETUP_ONLY, required = true)
     private String name;
 
-    @HnsProperty(value = "color_modifier", scope = PropertyScope.SETUP_ONLY, required = true)
+    @HnsProperty(value = "colorModifier", scope = PropertyScope.SETUP_ONLY, required = true)
     private int colorModifier = 0xFFFFFFFF;
 
     private String itemTexture;
@@ -267,17 +267,12 @@ public class RuneDefinition extends ItemScriptableObject {
 
     @HnsPostLoad
     private void validateAndResolveAugment(JsonObject json) {
-        JsonObject setup = (json != null && json.has("setup") && json.get("setup").isJsonObject())
-                ? json.getAsJsonObject("setup")
-                : new JsonObject();
-        String rawType = SetupValidator.requireAnyNonBlankString(setup, "augment", "type", "augment_type");
-        this.augmentType = AugmentType.fromString(rawType);
-
+        if (this.augmentType == null) {
+            throw new IllegalArgumentException("Missing required property 'type' inside 'setup' of augment.");
+        }
         if (this.name == null || this.name.isBlank()) {
             throw new IllegalArgumentException("Missing required non-blank property 'name' in augment.");
         }
-        String rawColor = SetupValidator.requireNonBlankString(setup, "color_modifier", "augment");
-        this.colorModifier = parseColor(rawColor);
     }
 
     /**
@@ -290,24 +285,26 @@ public class RuneDefinition extends ItemScriptableObject {
         JsonObject setup = new JsonObject();
         setup.addProperty("type", this.augmentType != null ? this.augmentType.name() : AugmentType.RUNE.name());
         setup.addProperty("name", this.name);
-        setup.addProperty("color_modifier", String.format("#%06X", (0xFFFFFF & this.colorModifier)));
+        setup.addProperty("colorModifier", String.format("#%06X", (0xFFFFFF & this.colorModifier)));
         json.add("setup", setup);
 
         if (this.itemTexture != null) {
-            json.addProperty("item_texture", this.itemTexture);
+            json.addProperty("itemTexture", this.itemTexture);
         }
 
         if (this.runeTooltipNameDecorator != null) {
-            json.addProperty("rune_tooltip_name_decorator", this.runeTooltipNameDecorator);
+            json.addProperty("runeTooltipNameDecorator", this.runeTooltipNameDecorator);
         }
 
         List<TooltipEntry> abilities = tooltipAbilities();
         if (!abilities.isEmpty()) {
+            JsonObject tooltipObj = new JsonObject();
             JsonArray abilitiesArr = new JsonArray();
             for (TooltipEntry entry : abilities) {
                 abilitiesArr.add(entry.toJson());
             }
-            json.add("tooltipItemAbilities", abilitiesArr);
+            tooltipObj.add("abilities", abilitiesArr);
+            json.add("tooltip", tooltipObj);
         }
 
         if (!this.attributes.isEmpty()) {

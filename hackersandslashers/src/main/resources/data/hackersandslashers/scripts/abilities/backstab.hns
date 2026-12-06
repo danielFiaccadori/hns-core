@@ -20,7 +20,7 @@ ability {
         onAttackHit {
             if entity.isBehind(event.target, event.player, angle) {
                 modifyComboStep {
-                    damage_multiplier = crit_multiplier
+                    damageMultiplier = crit_multiplier
                     isCrit = true
                 }
             }

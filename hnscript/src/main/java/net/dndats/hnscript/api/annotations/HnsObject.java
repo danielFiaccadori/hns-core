@@ -24,25 +24,16 @@ public @interface HnsObject {
     String value();
 
     /**
-     * Optional root keyword aliases accepted by the parser (e.g. {@code {"bounties"}}).
-     */
-    String[] aliases() default {};
-
-    /**
-     * Primary datapack folder scanned under {@code data/<namespace>/<directory>/}.
+     * Primary datapack folder used as the multiplayer sync category.
+     * All {@code .hns} scripts are scanned under {@code data/<namespace>/scripts/}.
      * Defaults to {@code "scripts/" + plural(value())} when left blank.
      */
     String directory() default "";
 
     /**
-     * Optional alternate or legacy directories scanned for fallback definitions.
-     */
-    String[] alternateDirectories() default {};
-
-    /**
      * Event and action security capability enforced when compiling {@code events { ... }} inside this object.
      */
-    ScriptEventCapability capability() default ScriptEventCapability.COMBAT_AND_VISUAL;
+    ScriptEventCapability capability() default ScriptEventCapability.BIDIRECTIONAL;
 
     /**
      * Deterministic ascending sort weight for datapack reload and multiplayer sync ordering.
@@ -64,4 +55,10 @@ public @interface HnsObject {
      * When {@code false}, falls back to the script file's datapack {@code ResourceLocation} when omitted.
      */
     boolean requireSetupId() default false;
+
+    /**
+     * When {@code true}, permits arbitrary author-defined payload keys in {@code setup} and root
+     * (used by pass-through VFX templates). Defaults to {@code false} (strict schema validation).
+     */
+    boolean allowDynamicKeys() default false;
 }

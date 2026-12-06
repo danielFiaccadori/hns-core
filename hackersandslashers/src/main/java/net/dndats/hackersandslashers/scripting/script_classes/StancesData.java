@@ -18,9 +18,9 @@ import java.util.Map;
 public class StancesData {
 
         public static class StanceAnimation {
-            @HnsProperty("third_person")
+            @HnsProperty("thirdPerson")
             public String thirdPerson;
-            @HnsProperty("first_person")
+            @HnsProperty("firstPerson")
             public String firstPerson;
 
             public StanceAnimation() {
@@ -363,6 +363,18 @@ public class StancesData {
             String anim = getContextualAnim(player, isFirstPerson, "onItemUse", onItemUse);
             if (anim == null && isFirstPerson) return getOnIdle(player, true);
             return anim;
+        }
+
+        /**
+         * Returns the explicitly defined item-use animation for the given perspective,
+         * without falling back to idle. Returns {@code null} if no animation was configured.
+         *
+         * @param player        the player currently using the item
+         * @param isFirstPerson true if requesting the first-person variant
+         * @return the item-use animation identifier, or null if not explicitly defined
+         */
+        public String getExplicitOnItemUse(Player player, boolean isFirstPerson) {
+            return getContextualAnim(player, isFirstPerson, "onItemUse", onItemUse);
         }
 
         public String getOnItemRelease(Player player) {

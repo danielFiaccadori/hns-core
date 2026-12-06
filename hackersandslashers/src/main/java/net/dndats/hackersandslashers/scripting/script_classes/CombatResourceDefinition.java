@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
@@ -24,9 +25,8 @@ import java.util.List;
  */
 @HnsObject(
         value = "resource",
-        aliases = {"resources", "combat_resource", "combat_resources"},
         directory = "scripts/resources",
-        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        capability = ScriptEventCapability.BIDIRECTIONAL,
         syncOrder = 20,
         requireSetupBlock = true,
         requireSetupId = true
@@ -51,37 +51,45 @@ public class CombatResourceDefinition extends ScriptableObject {
         }
     }
 
-    @HnsProperty("aliases")
+    @HnsProperty(value = "aliases", scope = PropertyScope.SETUP_ONLY)
     private List<String> aliases = new ArrayList<>();
 
-    @HnsProperty("enabled")
+    @HnsProperty(value = "enabled", scope = PropertyScope.SETUP_ONLY)
     private boolean enabled = true;
 
-    @HnsProperty(value = "max", aliases = {"maxValue"}, defaultDouble = 10.0)
+    @HnsProperty(value = "max", scope = PropertyScope.SETUP_ONLY, defaultDouble = 10.0)
     private double max = 10.0;
 
-    @HnsProperty(value = "initial", aliases = {"initialValue"})
+    @HnsProperty(value = "initial", scope = PropertyScope.SETUP_ONLY)
     private double initial = Double.NaN;
 
-    @HnsProperty(value = "decayPerSecond", aliases = {"decay_per_second"})
+    @HnsProperty(value = "decayPerSecond", scope = PropertyScope.SETUP_ONLY)
     private double decayPerSecond = 0.0;
 
-    @HnsProperty(value = "decayDelayTicks", aliases = {"decay_delay_ticks"})
+    @HnsProperty(value = "decayDelayTicks", scope = PropertyScope.SETUP_ONLY)
     private int decayDelayTicks = 0;
 
     @Nullable
-    @HnsProperty(value = "redirectTo", aliases = {"redirect_to"})
+    @HnsProperty(value = "redirectTo", scope = PropertyScope.SETUP_ONLY)
     private String redirectTo = null;
 
     @Nullable
-    @HnsProperty(value = "mirrorOf", aliases = {"mirror_of"})
+    @HnsProperty(value = "mirrorOf", scope = PropertyScope.SETUP_ONLY)
     private String mirrorOf = null;
 
-    @HnsProperty(value = "conversionScale", aliases = {"conversion_scale"})
+    @HnsProperty(value = "conversionScale", scope = PropertyScope.SETUP_ONLY)
     private double conversionScale = 1.0;
 
-    @HnsProperty(value = "hideDefaultHud", aliases = {"hide_default_hud"})
+    @HnsProperty(value = "hideDefaultHud", scope = PropertyScope.SETUP_ONLY)
     private boolean hideDefaultHud = false;
+
+    @Nullable
+    @HnsProperty("regeneration")
+    private JsonObject regenerationBlock = null;
+
+    @Nullable
+    @HnsProperty("hud")
+    private JsonObject hudBlock = null;
 
     private RegenerationConfig regeneration = RegenerationConfig.disabled();
     private JsonObject hudConfig = new JsonObject();
@@ -97,7 +105,7 @@ public class CombatResourceDefinition extends ScriptableObject {
 
     @Override
     public ScriptEventCapability getEventCapability() {
-        return ScriptEventCapability.COMBAT_AND_VISUAL;
+        return ScriptEventCapability.BIDIRECTIONAL;
     }
 
     public List<String> getAliases() {
@@ -177,15 +185,20 @@ public class CombatResourceDefinition extends ScriptableObject {
             this.conversionScale = 1.0;
         }
 
-        if (rootObj != null && rootObj.has("regeneration") && rootObj.get("regeneration").isJsonObject()) {
+        if (this.regenerationBlock != null) {
+            this.regeneration = parseRegeneration(this.regenerationBlock);
+        } else if (rootObj != null && rootObj.has("regeneration") && rootObj.get("regeneration").isJsonObject()) {
             this.regeneration = parseRegeneration(rootObj.getAsJsonObject("regeneration"));
         }
 
         boolean isEnergy = this.id != null && "hackersandslashers:energy".equalsIgnoreCase(this.id.toString());
         ResourceHudType fallbackHudType = isEnergy ? ResourceHudType.PILLS : ResourceHudType.NONE;
         int defaultOrder = isEnergy ? 0 : 10;
-        if (rootObj != null && rootObj.has("hud") && rootObj.get("hud").isJsonObject()) {
-            this.hudConfig = rootObj.getAsJsonObject("hud").deepCopy();
+        JsonObject resolvedHud = this.hudBlock != null
+                ? this.hudBlock
+                : (rootObj != null && rootObj.has("hud") && rootObj.get("hud").isJsonObject() ? rootObj.getAsJsonObject("hud") : null);
+        if (resolvedHud != null) {
+            this.hudConfig = resolvedHud.deepCopy();
             this.hudSpec = ResourceHudConfig.fromHudObject(
                     this.hudConfig,
                     isEnergy ? ResourceHudType.PILLS : ResourceHudType.BAR,
@@ -210,17 +223,16 @@ public class CombatResourceDefinition extends ScriptableObject {
 
     private static RegenerationConfig parseRegeneration(JsonObject regen) {
         double amount = Math.max(0.0, readDouble(0.0, regen, null, "amount"));
-        String attrStr = readOptionalString(regen, null, "intervalAttribute", "interval_attribute");
+        String attrStr = readOptionalString(regen, null, "intervalAttribute");
         ResourceLocation attrId = (attrStr != null && !attrStr.isBlank()) ? ResourceLocation.tryParse(attrStr.trim()) : null;
-        int intervalTicks = Math.max(1, readInt(20, regen, null, "defaultIntervalTicks", "default_interval_ticks", "intervalTicks"));
-        int delayAfterUse = Math.max(0, readInt(0, regen, null, "delayAfterUseTicks", "delay_after_use_ticks"));
-        int minFood = Math.max(0, readInt(0, regen, null, "minFoodLevel", "min_food_level"));
-        boolean pauseDefend = readBoolean(false, regen, null, "pauseWhileDefending", "pause_while_defending");
-        boolean pauseCharge = readBoolean(false, regen, null, "pauseWhileCharging", "pause_while_charging");
+        int intervalTicks = Math.max(1, readInt(20, regen, null, "defaultIntervalTicks"));
+        int delayAfterUse = Math.max(0, readInt(0, regen, null, "delayAfterUseTicks"));
+        int minFood = Math.max(0, readInt(0, regen, null, "minFoodLevel"));
+        boolean pauseDefend = readBoolean(false, regen, null, "pauseWhileDefending");
+        boolean pauseCharge = readBoolean(false, regen, null, "pauseWhileCharging");
 
         List<ResourceLocation> effects = new ArrayList<>();
-        JsonElement effectsElem = regen.has("pauseOnEffects") ? regen.get("pauseOnEffects")
-                : (regen.has("pause_on_effects") ? regen.get("pause_on_effects") : null);
+        JsonElement effectsElem = regen.has("pauseOnEffects") ? regen.get("pauseOnEffects") : null;
         if (effectsElem != null && effectsElem.isJsonArray()) {
             for (JsonElement el : effectsElem.getAsJsonArray()) {
                 if (el != null && el.isJsonPrimitive()) {

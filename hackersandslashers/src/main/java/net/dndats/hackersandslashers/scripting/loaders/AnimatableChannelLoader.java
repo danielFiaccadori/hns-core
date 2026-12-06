@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener loading reusable {@link AnimatableChannelProfile} presets from datapacks
- * under {@code data/<namespace>/vfx_channels/*.hns} (or legacy {@code .json}).
+ * under {@code data/<namespace>/scripts/vfx_channels/*.hns}.
  * Also preloads standard built-in presets (e.g. {@code fade_out}, {@code bright_fade_out})
  * so references resolve cleanly both in-game and in unit tests.
  */

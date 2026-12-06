@@ -6,8 +6,10 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
+import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.events.CombatEventTrigger;
@@ -15,7 +17,6 @@ import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
 import net.dndats.hnscript.scripting.parser.ScriptSymbolTable;
-import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
 
 import java.util.ArrayList;
@@ -47,39 +48,58 @@ import java.util.Map;
  */
 public class WeaponComboStep {
 
-    @HnsProperty("required_level")
+    @HnsProperty("requiredLevel")
     public Integer requiredLevel = 0;
 
     @HnsProperty("attack")
     public String moveId;
 
-    @HnsProperty("attack_crit")
+    @HnsProperty("attackCrit")
     public String moveCritId;
 
+    @HnsProperty("hitType")
     public HitType hitType = null;
     public Map<String, List<SoundLayer>> sounds = new HashMap<>();
 
-    @HnsProperty(value = "damage_multiplier", aliases = {"damageMultiplier"})
+    @HnsProperty("sounds")
+    private transient JsonElement soundsElement = null;
+
+    @HnsProperty("swingSound")
+    private transient JsonElement swingSound = null;
+
+    @HnsProperty("impactSound")
+    private transient JsonElement impactSound = null;
+
+    @HnsProperty("chargeSound")
+    private transient JsonElement chargeSound = null;
+
+    @HnsProperty("releaseSound")
+    private transient JsonElement releaseSound = null;
+
+    @HnsProperty("damageMultiplier")
     public Float damageMultiplier;
 
-    @HnsProperty("knockback_multiplier")
+    @HnsProperty("knockbackMultiplier")
     public Float knockbackMultiplier;
 
     @HnsProperty("haste")
     public Float haste;
 
-    @HnsProperty("used_hand")
+    @HnsProperty("usedHand")
     public UsedHand usedHand;
 
     @HnsProperty("weaponVfx")
     public WeaponTrailOverride weaponVfx;
 
-    @HnsProperty(value = "attack_range", aliases = {"mobAttackRange"})
+    @HnsProperty("attackRange")
     public Float mobAttackRange;
 
     public String chargeAnimation;
 
-    @HnsProperty("charge_animation_fp")
+    @HnsProperty("chargeAnimation")
+    private transient JsonElement rawChargeAnimation = null;
+
+    @HnsProperty("chargeAnimationFp")
     public String chargeAnimationFp;
 
     /**
@@ -103,7 +123,7 @@ public class WeaponComboStep {
     @HnsProperty("jumpImpulseStrength")
     public Float jumpImpulseStrength;
 
-    @HnsProperty(value = "isRootMotion", aliases = {"rootMotion", "root_motion"})
+    @HnsProperty("isRootMotion")
     public Boolean isRootMotion = null;
 
     public static class MovespeedReductionData {
@@ -136,24 +156,27 @@ public class WeaponComboStep {
     @HnsProperty("autoKickoff")
     public Boolean autoKickoff;
 
-    @HnsProperty("energyCost")
-    public Float energyCost;
-
     public ResourceCostSpec costSpec = ResourceCostSpec.EMPTY;
+
+    @HnsProperty("cost")
+    private transient JsonObject rawCostJson = null;
 
     @HnsProperty("tag")
     public String tag;
 
-    @HnsProperty(value = "respectCooldown", aliases = {"respect_cooldown"})
+    @HnsProperty("respectCooldown")
     public Boolean respectCooldown;
 
-    @HnsProperty(value = "isCrit", aliases = {"is_crit", "crit"})
+    @HnsProperty("isCrit")
     public Boolean isCrit = null;
 
-    @HnsProperty(value = "isPowerAttack", aliases = {"is_power_attack", "power"})
+    @HnsProperty("isPowerAttack")
     public Boolean isPowerAttack = null;
 
     public Map<String, Map<String, JsonObject>> events = new HashMap<>();
+
+    @HnsProperty("events")
+    private transient JsonObject rawEventsJson = null;
     public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
 
     @HnsProperty("onPowerAttack")
@@ -181,8 +204,7 @@ public class WeaponComboStep {
     }
 
     public ResourceCostSpec resolveEffectiveCostSpec() {
-        double legacy = this.energyCost != null ? this.energyCost : 0.0;
-        return ResourceCostSpec.combineWithLegacyEnergy(this.costSpec, legacy);
+        return this.costSpec != null ? this.costSpec : ResourceCostSpec.EMPTY;
     }
 
     /**
@@ -215,7 +237,6 @@ public class WeaponComboStep {
         resolved.isRootMotion = this.isRootMotion != null ? this.isRootMotion : move.isRootMotion;
         resolved.attackMovespeedReduction = this.attackMovespeedReduction;
         resolved.autoKickoff = this.autoKickoff;
-        resolved.energyCost = this.energyCost;
         resolved.costSpec = this.costSpec;
         resolved.tag = this.tag;
         resolved.respectCooldown = this.respectCooldown;
@@ -264,7 +285,6 @@ public class WeaponComboStep {
         copy.isRootMotion = this.isRootMotion;
         copy.attackMovespeedReduction = this.attackMovespeedReduction;
         copy.autoKickoff = this.autoKickoff;
-        copy.energyCost = this.energyCost;
         copy.costSpec = this.costSpec;
         copy.tag = this.tag;
         copy.respectCooldown = this.respectCooldown;
@@ -290,68 +310,80 @@ public class WeaponComboStep {
         if (params == null) {
             return;
         }
-        String attack = params.getFirstString(null, "attack", "moveId", "move_id");
+        String attack = params.getString("attack", null);
         if (attack != null && !attack.isBlank()) {
             this.moveId = attack;
         }
-        String attackCrit = params.getFirstString(null, "attack_crit", "attackCrit", "moveCritId", "move_crit_id");
+        String attackCrit = params.getString("attackCrit", null);
         if (attackCrit != null && !attackCrit.isBlank()) {
             this.moveCritId = attackCrit;
         }
-        String rawHitType = params.getFirstString(null, "hitType", "hit_type");
+        String rawHitType = params.getString("hitType", null);
         if (rawHitType != null && !rawHitType.isBlank()) {
             this.hitType = HitType.fromString(rawHitType);
         }
-        Double dmgMult = params.getFirstDouble("damage_multiplier", "damageMultiplier", "multiplier", "scale", "factor");
-        if (dmgMult != null && Double.isFinite(dmgMult)) {
-            this.damageMultiplier = dmgMult.floatValue();
+        if (params.has("damageMultiplier")) {
+            double dmgMult = params.getDouble("damageMultiplier", Double.NaN);
+            if (Double.isFinite(dmgMult)) {
+                this.damageMultiplier = (float) dmgMult;
+            }
         }
-        Double kbMult = params.getFirstDouble("knockback_multiplier", "knockbackMultiplier");
-        if (kbMult != null && Double.isFinite(kbMult)) {
-            this.knockbackMultiplier = kbMult.floatValue();
+        if (params.has("knockbackMultiplier")) {
+            double kbMult = params.getDouble("knockbackMultiplier", Double.NaN);
+            if (Double.isFinite(kbMult)) {
+                this.knockbackMultiplier = (float) kbMult;
+            }
         }
-        Double hasteVal = params.getFirstDouble("haste");
-        if (hasteVal != null && Double.isFinite(hasteVal)) {
-            this.haste = hasteVal.floatValue();
+        if (params.has("haste")) {
+            double hasteVal = params.getDouble("haste", Double.NaN);
+            if (Double.isFinite(hasteVal)) {
+                this.haste = (float) hasteVal;
+            }
         }
-        String rawHand = params.getFirstString(null, "used_hand", "usedHand");
+        String rawHand = params.getString("usedHand", null);
         if (rawHand != null && !rawHand.isBlank()) {
             this.usedHand = UsedHand.valueOf(rawHand.trim().toUpperCase(Locale.ROOT));
         }
-        Double range = params.getFirstDouble("attack_range", "mobAttackRange");
-        if (range != null && Double.isFinite(range) && range > 0.0) {
-            this.mobAttackRange = range.floatValue();
+        if (params.has("attackRange")) {
+            double range = params.getDouble("attackRange", Double.NaN);
+            if (Double.isFinite(range) && range > 0.0) {
+                this.mobAttackRange = (float) range;
+            }
         }
-        Double dash = params.getFirstDouble("dashImpulseStrength", "dash_impulse_strength");
-        if (dash != null && Double.isFinite(dash)) {
-            this.dashImpulseStrength = dash.floatValue();
+        if (params.has("dashImpulseStrength")) {
+            double dash = params.getDouble("dashImpulseStrength", Double.NaN);
+            if (Double.isFinite(dash)) {
+                this.dashImpulseStrength = (float) dash;
+            }
         }
-        Double jump = params.getFirstDouble("jumpImpulseStrength", "jump_impulse_strength");
-        if (jump != null && Double.isFinite(jump)) {
-            this.jumpImpulseStrength = jump.floatValue();
+        if (params.has("jumpImpulseStrength")) {
+            double jump = params.getDouble("jumpImpulseStrength", Double.NaN);
+            if (Double.isFinite(jump)) {
+                this.jumpImpulseStrength = (float) jump;
+            }
         }
-        if (params.has("isRootMotion") || params.has("rootMotion") || params.has("root_motion")) {
-            this.isRootMotion = params.getFirstBoolean(false, "isRootMotion", "rootMotion", "root_motion");
+        if (params.has("isRootMotion")) {
+            this.isRootMotion = params.getBoolean("isRootMotion", false);
         }
-        if (params.has("autoKickoff") || params.has("auto_kickoff")) {
-            this.autoKickoff = params.getFirstBoolean(false, "autoKickoff", "auto_kickoff");
+        if (params.has("autoKickoff")) {
+            this.autoKickoff = params.getBoolean("autoKickoff", false);
         }
-        Double energy = params.getFirstDouble("energyCost", "energy_cost");
-        if (energy != null && Double.isFinite(energy)) {
-            this.energyCost = energy.floatValue();
+        ActionParams costParams = params.getObject("cost");
+        if (costParams != null) {
+            this.costSpec = ResourceCostSpec.fromCostJson(costParams.toJsonObject());
         }
-        String stepTag = params.getFirstString(null, "tag");
+        String stepTag = params.getString("tag", null);
         if (stepTag != null) {
             this.tag = stepTag;
         }
-        if (params.has("respectCooldown") || params.has("respect_cooldown")) {
-            this.respectCooldown = params.getFirstBoolean(true, "respectCooldown", "respect_cooldown");
+        if (params.has("respectCooldown")) {
+            this.respectCooldown = params.getBoolean("respectCooldown", true);
         }
-        if (params.has("isCrit") || params.has("is_crit") || params.has("crit") || params.has("critical")) {
-            this.isCrit = params.getFirstBoolean(false, "isCrit", "is_crit", "crit", "critical");
+        if (params.has("isCrit")) {
+            this.isCrit = params.getBoolean("isCrit", false);
         }
-        if (params.has("isPowerAttack") || params.has("is_power_attack") || params.has("power")) {
-            this.isPowerAttack = params.getFirstBoolean(false, "isPowerAttack", "is_power_attack", "power");
+        if (params.has("isPowerAttack")) {
+            this.isPowerAttack = params.getBoolean("isPowerAttack", false);
         }
     }
 
@@ -360,53 +392,29 @@ public class WeaponComboStep {
         if (obj == null) {
             return;
         }
-        if (obj.has("hitType") && obj.get("hitType").isJsonPrimitive()) {
-            this.hitType = HitType.fromString(obj.get("hitType").getAsString());
-        } else if (obj.has("hit_type") && obj.get("hit_type").isJsonPrimitive()) {
-            this.hitType = HitType.fromString(obj.get("hit_type").getAsString());
-        }
 
-        SoundLayer.populateSoundLayers(obj, this.sounds);
+        CombatSoundHelper.populateCombatSoundLayers(obj, this.sounds);
 
-        if (obj.has("charge_animation")) {
-            JsonElement chargeElem = obj.get("charge_animation");
-            if (chargeElem.isJsonPrimitive()) {
-                this.chargeAnimation = chargeElem.getAsString();
-            } else if (chargeElem.isJsonObject()) {
-                JsonObject chargeObj = chargeElem.getAsJsonObject();
-                if (chargeObj.has("third_person")) this.chargeAnimation = chargeObj.get("third_person").getAsString();
-                if (chargeObj.has("first_person")) this.chargeAnimationFp = chargeObj.get("first_person").getAsString();
-            }
-        }
-        if (obj.has("charge_animation_fp") && obj.get("charge_animation_fp").isJsonPrimitive()) {
-            this.chargeAnimationFp = obj.get("charge_animation_fp").getAsString();
-        }
-
-        if (obj.has("cost") && obj.get("cost").isJsonObject()) {
-            this.costSpec = ResourceCostSpec.fromCostJson(obj.getAsJsonObject("cost"));
-            if (this.energyCost == null) {
-                double extracted = this.costSpec.extractEnergyCost();
-                if (extracted > 0.0) {
-                    this.energyCost = (float) extracted;
-                }
+        if (this.rawChargeAnimation != null && !this.rawChargeAnimation.isJsonNull()) {
+            if (this.rawChargeAnimation.isJsonPrimitive()) {
+                this.chargeAnimation = this.rawChargeAnimation.getAsString();
+            } else if (this.rawChargeAnimation.isJsonObject()) {
+                JsonObject chargeObj = this.rawChargeAnimation.getAsJsonObject();
+                if (chargeObj.has("thirdPerson")) this.chargeAnimation = chargeObj.get("thirdPerson").getAsString();
+                if (chargeObj.has("firstPerson")) this.chargeAnimationFp = chargeObj.get("firstPerson").getAsString();
             }
         }
 
-        if (obj.has("events") && obj.get("events").isJsonObject()) {
-            parseStepEvents(obj.getAsJsonObject("events"));
+        if (this.rawCostJson != null) {
+            this.costSpec = ResourceCostSpec.fromCostJson(this.rawCostJson);
+        }
+
+        if (this.rawEventsJson != null) {
+            parseStepEvents(this.rawEventsJson);
         }
 
         if (this.hitType == null && this.moveId != null) {
             this.hitType = HitType.inferFromMoveId(this.moveId);
-        }
-        if (this.isPowerAttack == null) {
-            if (obj.has("isPowerAttack") && obj.get("isPowerAttack").isJsonPrimitive()) {
-                this.isPowerAttack = obj.get("isPowerAttack").getAsBoolean();
-            } else if (obj.has("is_power_attack") && obj.get("is_power_attack").isJsonPrimitive()) {
-                this.isPowerAttack = obj.get("is_power_attack").getAsBoolean();
-            } else if (obj.has("power") && obj.get("power").isJsonPrimitive()) {
-                this.isPowerAttack = obj.get("power").getAsBoolean();
-            }
         }
     }
 
@@ -447,9 +455,9 @@ public class WeaponComboStep {
                     CombatEventTrigger trigger = CombatEventParser.parse(eventName);
                     ScriptSymbolTable symbolTable = ScriptSymbolTable.fromSerializedKinds(serializedSymbols);
                     ScriptEventBlock compiled = ScriptStatementParser.parseEventBlock(
-                            hnsSource, hnsLine, hnsCol, trigger, ScriptEventCapability.COMBAT_AND_VISUAL, symbolTable);
+                            hnsSource, hnsLine, hnsCol, trigger, ScriptEventCapability.BIDIRECTIONAL, symbolTable);
                     getEventBlocks().put(eventName, compiled);
-                } catch (HnsExtensionParser.HnsParseException e) {
+                } catch (HnsParseException e) {
                     HackersAndSlashers.LOGGER.error("Failed to compile step event '{}': {}", eventName, e.getMessage());
                 }
             }

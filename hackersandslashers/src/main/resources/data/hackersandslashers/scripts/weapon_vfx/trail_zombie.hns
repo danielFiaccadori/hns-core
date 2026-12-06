@@ -19,7 +19,7 @@ weapon_vfx {
         ]
     }
 
-    impactParticle {
+    impactParticles {
         id = "impact"
         textures = [
             "hackersandslashers:textures/vfx/scratch_impact.png"

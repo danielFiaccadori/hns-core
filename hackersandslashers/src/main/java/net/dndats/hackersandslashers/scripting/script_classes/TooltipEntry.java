@@ -1,6 +1,8 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,14 +13,17 @@ import org.jetbrains.annotations.Nullable;
 public class TooltipEntry {
 
     @Nullable
-    @HnsProperty(value = "icon", aliases = {"abilityIcon"})
+    @HnsProperty("icon")
     public String icon;
     @Nullable
-    @HnsProperty(value = "title", aliases = {"abilityTitle", "tooltipTitle"})
+    @HnsProperty("title")
     public String title;
     @Nullable
-    @HnsProperty(value = "description", aliases = {"abilityDescription", "text", "tooltipDescription"})
+    @HnsProperty("description")
     public String description;
+    @Nullable
+    @HnsProperty("showInTooltip")
+    public Boolean showInTooltip;
 
     public TooltipEntry() {
     }
@@ -31,6 +36,13 @@ public class TooltipEntry {
         this.icon = icon;
         this.title = title;
         this.description = description;
+    }
+
+    @HnsPostLoad
+    private void bindPrimitiveDescription(@Nullable JsonElement raw) {
+        if (raw != null && raw.isJsonPrimitive() && raw.getAsJsonPrimitive().isString()) {
+            this.description = raw.getAsString();
+        }
     }
 
     /**

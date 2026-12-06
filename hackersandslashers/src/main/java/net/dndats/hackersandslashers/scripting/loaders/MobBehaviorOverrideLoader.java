@@ -19,8 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and resolving prioritized mob behavior overrides from datapacks.
- * Supports {@code .hns} scripts ({@code mob_modifiers { ... }}) and legacy {@code .json} files under
- * {@code mob_behavior_override/} and {@code mob_modifiers/}.
+ * Loads {@code .hns} scripts ({@code mob_modifiers { ... }}) under {@code scripts/mob_modifiers/}.
  */
 public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
 
@@ -28,7 +27,7 @@ public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
     private final Map<ResourceLocation, MobModifiersOverride> finalOverrides = new ConcurrentHashMap<>();
 
     public MobBehaviorOverrideLoader() {
-        super("mob_behavior_override", "mob_modifiers", "scripts/mob_behavior_override", "scripts/mob_modifiers", "mob_modifiers");
+        super("scripts/mob_modifiers", "mob_modifiers");
     }
 
     @Override

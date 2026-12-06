@@ -106,7 +106,7 @@ public class Phase1StabilityTest {
                     }
                     events {
                         onKill {
-                            healPlayer { amount = 4.0 }
+                            heal { amount = 4.0 }
                         }
                     }
                 }
@@ -118,7 +118,7 @@ public class Phase1StabilityTest {
                     setup {
                         id = "custompack:quick_step"
                         type = "ACTIVE"
-                        cooldown = 30
+                        cooldownTicks = 30
                     }
                     events {
                         onAbilityCast {
@@ -163,10 +163,6 @@ public class Phase1StabilityTest {
         String fightStyleHns = """
                 fightstyle {
                     setup {
-                        weaponCategory = "MELEE"
-                        weaponStyle = "GREATSWORD"
-                        handedness = "TWO_HANDED"
-                        ultimate = null
                         stances {}
                         moveset {
                             "hackersandslashers:hns_weapon_attack_event" {
@@ -324,11 +320,11 @@ public class Phase1StabilityTest {
                 """;
 
         bundle.categories.put(HnsCombatDomainSync.CATEGORY_WEAPON_VFX,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_vfx", vfxHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_vfx", vfxHns)));
         bundle.categories.put(HnsCombatDomainSync.CATEGORY_MOVES,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:mobs/remote_move", moveHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:mobs/remote_move", moveHns)));
         bundle.categories.put(HnsCombatDomainSync.CATEGORY_MOB_MODIFIERS,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_mob", mobHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_mob", mobHns)));
 
         ScriptSyncHelper.SyncBundle decoded = ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle));
         TrailDefinitionLoader.INSTANCE.trails.clear();
@@ -360,7 +356,7 @@ public class Phase1StabilityTest {
                         id = "testpack:delay_test"
                         type = "ULTIMATE"
                         icon = "testpack:icon.png"
-                        duration = 20
+                        durationTicks = 20
                     }
                     local var delayedFlag = false
                     events {

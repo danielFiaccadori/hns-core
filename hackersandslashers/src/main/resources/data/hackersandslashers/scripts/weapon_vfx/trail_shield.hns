@@ -3,7 +3,7 @@ weapon_vfx {
         layers = []
     }
 
-    impactParticle = [
+    impactParticles = [
         {
             id = "impact1"
             textures = [

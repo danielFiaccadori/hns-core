@@ -30,11 +30,6 @@ public @interface HnsComponent {
     String value() default "";
 
     /**
-     * Alternative sub-block keys accepted for backwards compatibility or shorthand usage.
-     */
-    String[] aliases() default {};
-
-    /**
      * Target {@link ScriptableObject} types eligible to receive this component when registered globally
      * in {@code ScriptComponentRegistry}. An empty array allows attachment to any {@link ScriptableObject}.
      */
@@ -52,7 +47,7 @@ public @interface HnsComponent {
 
     /**
      * When {@code true}, reads the component's properties directly from the owning object's root / {@code setup}
-     * block when no explicit sub-block matching {@link #value()} / {@link #aliases()} is present.
+     * block when no explicit sub-block matching {@link #value()} is present.
      * The component is only instantiated if at least one of its properties or {@link #presenceKeys()} is present.
      */
     boolean rootLevel() default false;
@@ -62,4 +57,11 @@ public @interface HnsComponent {
      * parsed inside a {@code @HnsPostLoad} hook instead of direct {@link HnsProperty} fields.
      */
     String[] presenceKeys() default {};
+
+    /**
+     * When {@code true}, permits arbitrary map-style keys inside this component's sub-block
+     * (e.g., attribute IDs, resource IDs, layer overrides, or abilities).
+     * When {@code false} (default), any unrecognized key inside the component sub-block is rejected.
+     */
+    boolean allowDynamicKeys() default false;
 }

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hackersandslashers.scripting.loaders.PlayerVfxLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
@@ -28,7 +29,7 @@ import java.util.Map;
 /**
  * Tests covering Phase A tripartite VFX architecture:
  * unified {@code weapon_vfx} (trails + envelopments), {@code player_vfx}, {@code world_vfx},
- * {@code param var} overrides, and strict {@code VISUAL_ONLY} safety enforcement.
+ * {@code param var} overrides, and strict {@code CLIENT_SIDE} safety enforcement.
  */
 public class PhaseAVisualUnificationTest {
 
@@ -61,7 +62,7 @@ public class PhaseAVisualUnificationTest {
                     setup { layers = [] }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(legacyEnv, "legacy_env.hns"));
     }
 
@@ -100,11 +101,9 @@ public class PhaseAVisualUnificationTest {
         Assertions.assertEquals("flame_coat", def.getEffectiveEnvelopmentLayers().get(0).getId());
         Assertions.assertEquals(0.75, ((Number) def.getDeclaredParameters().get("intensity")).doubleValue(), 0.001);
 
-        // Fallback still resolves charge_glint even when trails map is empty
+        // Zero hardcoded VFX fallback when trails map is empty
         TrailDefinitionLoader.INSTANCE.trails.clear();
-        TrailDefinition glintFallback = TrailDefinitionLoader.getWeaponVfxOrFallback("hackersandslashers:charge_glint");
-        Assertions.assertNotNull(glintFallback);
-        Assertions.assertEquals(1, glintFallback.getEffectiveEnvelopmentLayers().size());
+        Assertions.assertNull(TrailDefinitionLoader.INSTANCE.getTrail(ResourceLocation.parse("hackersandslashers:charge_glint")));
     }
 
     @Test
@@ -140,7 +139,7 @@ public class PhaseAVisualUnificationTest {
 
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(playerVfxHns, "aura_vfx.hns");
         Assertions.assertTrue(parsed.isType("player_vfx"));
-        Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, ScriptEventCapability.forRootType(parsed.rootType()));
+        Assertions.assertEquals(ScriptEventCapability.CLIENT_SIDE, ScriptEventCapability.forRootType(parsed.rootType()));
 
         ResourceLocation id = ResourceLocation.parse("testpack:aura_vfx");
         PlayerVfxDefinition def = HnsObjectSchema.of(PlayerVfxDefinition.class).fromJson(parsed.rootObject(), id);
@@ -149,7 +148,7 @@ public class PhaseAVisualUnificationTest {
         PlayerVfxLoader.INSTANCE.playerVfx.put(id, def);
 
         Assertions.assertInstanceOf(VisualEffectDefinition.class, def);
-        Assertions.assertEquals(ScriptEventCapability.VISUAL_ONLY, def.getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.CLIENT_SIDE, def.getEventCapability());
         Assertions.assertTrue(def.hasEventBlocks());
 
         JsonObject callerParams = new JsonObject();
@@ -169,7 +168,7 @@ public class PhaseAVisualUnificationTest {
     }
 
     @Test
-    @DisplayName("world_vfx parses reusable definitions, supports param overrides, and aliases spawnWorldVfx/applyWeaponVfx")
+    @DisplayName("world_vfx parses reusable definitions, supports param overrides, and registers canonical visual actions")
     public void testWorldVfxDefinitionAndActionAliases() throws Exception {
         String worldVfxHns = """
                 world_vfx {
@@ -206,15 +205,17 @@ public class PhaseAVisualUnificationTest {
         Assertions.assertEquals(3.5, merged.get("scale").getAsDouble(), 0.001);
         Assertions.assertEquals(15.0, merged.get("pitch").getAsDouble(), 0.001);
 
-        Assertions.assertTrue(ActionExecutor.isRegistered("spawnWorldVfx"));
-        Assertions.assertTrue(ActionExecutor.isVisualSafeAction("spawnWorldVfx"));
-        Assertions.assertTrue(ActionExecutor.supportsAudience("spawnWorldVfx"));
-        Assertions.assertTrue(ActionExecutor.isRegistered("applyWeaponVfx"));
-        Assertions.assertTrue(ActionExecutor.isVisualSafeAction("applyWeaponVfx"));
+        Assertions.assertTrue(ActionExecutor.isRegistered("spawnVfxEntity"));
+        Assertions.assertTrue(ActionExecutor.isVisualSafeAction("spawnVfxEntity"));
+        Assertions.assertTrue(ActionExecutor.supportsAudience("spawnVfxEntity"));
+        Assertions.assertTrue(ActionExecutor.isRegistered("applyEnvelopment"));
+        Assertions.assertTrue(ActionExecutor.isVisualSafeAction("applyEnvelopment"));
+        Assertions.assertFalse(ActionExecutor.isRegistered("spawnWorldVfx"));
+        Assertions.assertFalse(ActionExecutor.isRegistered("applyWeaponVfx"));
     }
 
     @Test
-    @DisplayName("player_vfx and world_vfx reject combat-mutating actions under VISUAL_ONLY enforcement")
+    @DisplayName("player_vfx and world_vfx reject combat-mutating actions under CLIENT_SIDE enforcement")
     public void testVisualOnlyRejectsCombatActionsInPlayerAndWorldVfx() {
         String unsafePlayerVfx = """
                 player_vfx {
@@ -226,7 +227,7 @@ public class PhaseAVisualUnificationTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(unsafePlayerVfx, "unsafe_player_vfx.hns"));
 
         String unsafeWorldVfx = """
@@ -239,7 +240,7 @@ public class PhaseAVisualUnificationTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(unsafeWorldVfx, "unsafe_world_vfx.hns"));
     }
 }

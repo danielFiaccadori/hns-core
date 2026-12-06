@@ -77,7 +77,7 @@ public class EventDomain {
     }
 
     /**
-     * Marks this domain as a visual-oriented event permitted inside {@link ScriptEventCapability#VISUAL_ONLY}
+     * Marks this domain as a visual-oriented event permitted inside {@link ScriptEventCapability#CLIENT_SIDE}
      * definitions such as weapon trails.
      */
     public EventDomain visualEvent() {

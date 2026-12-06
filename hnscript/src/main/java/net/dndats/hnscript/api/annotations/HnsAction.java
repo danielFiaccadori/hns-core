@@ -19,11 +19,6 @@ public @interface HnsAction {
     String value() default "";
 
     /**
-     * Alternative action identifiers registered alongside the primary name.
-     */
-    String[] aliases() default {};
-
-    /**
      * Optional namespace prefix prepended when {@link #value()} contains no {@code ':'}.
      */
     String namespace() default "";
@@ -34,7 +29,7 @@ public @interface HnsAction {
     boolean supportsAudience() default false;
 
     /**
-     * Whether this action is strictly audiovisual and permitted inside {@code VISUAL_ONLY} VFX scripts.
+     * Whether this action is strictly audiovisual and permitted inside {@code CLIENT_SIDE} VFX scripts.
      */
     boolean visualSafe() default false;
 

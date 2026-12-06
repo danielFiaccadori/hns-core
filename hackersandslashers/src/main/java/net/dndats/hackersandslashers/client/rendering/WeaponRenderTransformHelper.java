@@ -28,12 +28,13 @@ public class WeaponRenderTransformHelper {
         if (override == null) return;
 
         // 1. Positional Offsets
-        float offsetX = override.offset_x != null ? override.offset_x : 0.0f;
-        float offsetY = override.offset_y != null ? override.offset_y : 0.0f;
-        float offsetZ = override.offset_z != null ? override.offset_z : 0.0f;
-
-        if (offsetX != 0.0f || offsetY != 0.0f || offsetZ != 0.0f) {
-            poseStack.translate(offsetX, offsetY, offsetZ);
+        if (override.offset != null && !override.offset.isEmpty()) {
+            float offsetX = override.offset.get(0);
+            float offsetY = override.offset.size() > 1 ? override.offset.get(1) : 0.0f;
+            float offsetZ = override.offset.size() > 2 ? override.offset.get(2) : 0.0f;
+            if (offsetX != 0.0f || offsetY != 0.0f || offsetZ != 0.0f) {
+                poseStack.translate(offsetX, offsetY, offsetZ);
+            }
         }
 
         // 2. Weapon Inertia Tilt (First-Person, Local Player)
@@ -77,27 +78,27 @@ public class WeaponRenderTransformHelper {
         }
 
         // 3. Scale Override
-        if (override.scale_override != null) {
+        if (override.scale != null) {
             var analysis = WeaponAnalyzerCache.getAnalysis(stack);
             if (analysis != null) {
-                if (override.scale_override.size() >= 3) {
+                if (override.scale.size() >= 3) {
                     float dx = analysis.modelBounds[0] * analysis.modelScale;
                     float dy = analysis.modelBounds[1] * analysis.modelScale;
                     float dz = analysis.modelBounds[2] * analysis.modelScale;
 
-                    float scaleX = dx > 0.001f ? override.scale_override.get(0) / dx : 1.0f;
-                    float scaleY = dy > 0.001f ? override.scale_override.get(1) / dy : 1.0f;
-                    float scaleZ = dz > 0.001f ? override.scale_override.get(2) / dz : 1.0f;
+                    float scaleX = dx > 0.001f ? override.scale.get(0) / dx : 1.0f;
+                    float scaleY = dy > 0.001f ? override.scale.get(1) / dy : 1.0f;
+                    float scaleZ = dz > 0.001f ? override.scale.get(2) / dz : 1.0f;
 
                     scaleX = Math.min(scaleX, MAX_SCALE);
                     scaleY = Math.min(scaleY, MAX_SCALE);
                     scaleZ = Math.min(scaleZ, MAX_SCALE);
 
                     poseStack.scale(scaleX, scaleY, scaleZ);
-                } else if (override.scale_override.size() == 1) {
+                } else if (override.scale.size() == 1) {
                     float baseLength = analysis.modelLength * analysis.modelScale;
                     if (baseLength > 0.001f) {
-                        float s = override.scale_override.get(0) / baseLength;
+                        float s = override.scale.get(0) / baseLength;
                         s = Math.min(s, MAX_SCALE);
                         poseStack.scale(s, s, s);
                     }

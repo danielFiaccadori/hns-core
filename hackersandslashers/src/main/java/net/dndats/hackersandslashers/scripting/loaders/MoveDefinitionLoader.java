@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and registering custom move definitions from datapacks.
- * Supports both {@code .hns} scripts ({@code move { ... }}) and legacy {@code .json} files under {@code moves/}.
+ * Loads {@code .hns} scripts ({@code move { ... }}) under {@code scripts/moves/}.
  */
 public class MoveDefinitionLoader extends HnsScriptReloadListener {
 
@@ -30,7 +30,7 @@ public class MoveDefinitionLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, MoveDefinition> moves = new ConcurrentHashMap<>();
 
     public MoveDefinitionLoader() {
-        super("moves", "move", "scripts/moves");
+        super("scripts/moves", "move");
     }
 
     @Override

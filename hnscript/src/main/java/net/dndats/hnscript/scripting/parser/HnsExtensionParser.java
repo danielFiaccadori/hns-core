@@ -6,6 +6,8 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import net.dndats.hnscript.api.HnsBootstrapManager;
+import net.dndats.hnscript.exception.ErrorCodeEnum;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.ast.ScriptExpression;
@@ -23,35 +25,15 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Dedicated pure-Java recursive descent parser for the .hns and .json script formats.
+ * Dedicated pure-Java recursive descent parser for the .hns script format.
  * Enforces mandatory single top-level root object declarations, variable scoping qualifiers
  * (static, local, persistent), and procedural event blocks.
  */
 public final class HnsExtensionParser {
-
-    public static class HnsParseException extends Exception {
-        private final int line;
-        private final int column;
-
-        public HnsParseException(String message, int line, int column) {
-            super(message);
-            this.line = line;
-            this.column = column;
-        }
-
-        public int getLine() {
-            return line;
-        }
-
-        public int getColumn() {
-            return column;
-        }
-    }
 
     private record ParsedKey(String name, boolean isQuoted) {}
 
@@ -63,6 +45,7 @@ public final class HnsExtensionParser {
     public static final String HNS_EVENT_SYMBOLS_KEY = "__hns_symbols";
 
     private final String input;
+    private final String sourceName;
     private final int length;
     private int pos = 0;
     private int line = 1;
@@ -76,11 +59,11 @@ public final class HnsExtensionParser {
     private final Set<String> publicVariables = new LinkedHashSet<>();
     private String currentRootType = null;
     private boolean insideAbilitySetup = false;
-    private boolean inRawJson = false;
     private int objectDepth = 0;
 
-    private HnsExtensionParser(String input) {
+    private HnsExtensionParser(String input, @Nullable String sourceName) {
         this.input = input != null ? input : "";
+        this.sourceName = (sourceName != null && !sourceName.isBlank()) ? sourceName : "anonymous";
         this.length = this.input.length();
     }
 
@@ -95,7 +78,7 @@ public final class HnsExtensionParser {
     }
 
     /**
-     * Parses raw .hns or .json content into a structured ParsedHnsScript object.
+     * Parses raw .hns content into a structured ParsedHnsScript object.
      * Enforces exactly one declared root object block and registers file-level static variables.
      *
      * @param rawContent The script string to parse.
@@ -106,10 +89,17 @@ public final class HnsExtensionParser {
     public static ParsedHnsScript parseScript(String rawContent, String sourceName) throws HnsParseException {
         HnsBootstrapManager.ensureBootstrapped();
         if (rawContent == null || rawContent.isBlank()) {
-            throw new HnsParseException("Script file is empty", 1, 1);
+            throw new HnsParseException("Script file is empty", ErrorCodeEnum.EMPTY_SCRIPT, sourceName, 1, 1);
         }
-        HnsExtensionParser parser = new HnsExtensionParser(rawContent);
-        return parser.parseScriptRoot(sourceName);
+        HnsExtensionParser parser = new HnsExtensionParser(rawContent, sourceName);
+        try {
+            return parser.parseScriptRoot(sourceName);
+        } catch (HnsParseException e) {
+            if (e.getSourceName() != null) {
+                throw e;
+            }
+            throw new HnsParseException(e.getRawMessage(), e.getCause(), e.getErrorCode(), parser.sourceName, e.getLine(), e.getColumn());
+        }
     }
 
     /**
@@ -123,31 +113,20 @@ public final class HnsExtensionParser {
         if (rawContent == null || rawContent.isBlank()) {
             return new JsonObject();
         }
-        HnsExtensionParser parser = new HnsExtensionParser(rawContent);
+        HnsExtensionParser parser = new HnsExtensionParser(rawContent, "anonymous");
         return parser.parseScriptRoot("anonymous").rootObject();
     }
 
     private ParsedHnsScript parseScriptRoot(String sourceName) throws HnsParseException {
         skipWhitespaceAndComments(true);
         if (pos >= length) {
-            throw new HnsParseException("Script file is empty", 1, 1);
+            throw error(ErrorCodeEnum.EMPTY_SCRIPT, "Script file is empty", 1, 1);
         }
 
         // Skip UTF-8 BOM if present
         if (peek() == '\uFEFF') {
             advance();
             skipWhitespaceAndComments(true);
-        }
-
-        // Backward compatibility: If the file begins directly with '{', it is raw standard JSON
-        if (peek() == '{') {
-            this.inRawJson = true;
-            JsonObject root = readObjectBlock();
-            skipWhitespaceAndComments(true);
-            if (pos < length) {
-                throw error("Unexpected character '" + peek() + "' after root '}'");
-            }
-            return new ParsedHnsScript("json", root, sourceName, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap(), Collections.emptyMap());
         }
 
         String declaredRootType = null;
@@ -172,12 +151,12 @@ public final class HnsExtensionParser {
                 parseVariableInto(this.staticVariables, true, Boolean.TRUE.equals(rootPublic));
                 continue;
             } else if (isKeyword("local") || isKeyword("persistent") || isKeyword("param")) {
-                throw error("Cannot declare 'local var', 'persistent var', or 'param var' in file root scope. Only 'static var' or 'var' are allowed outside root objects.");
+                throw error(ErrorCodeEnum.INVALID_VARIABLE_SCOPE, "Cannot declare 'local var', 'persistent var', or 'param var' in file root scope. Only 'static var' or 'var' are allowed outside root objects.");
             }
 
             // If not a var statement and we already have a root object, disallow multiple declarations
             if (declaredRootObject != null) {
-                throw error("Script contains multiple root object blocks. Only exactly one root object block is allowed per file.");
+                throw error(ErrorCodeEnum.MULTIPLE_ROOT_OBJECTS, "Script contains multiple root object blocks. Only exactly one root object block is allowed per file.");
             }
 
             int declLine = line;
@@ -187,7 +166,7 @@ public final class HnsExtensionParser {
             String canonicalType = canonicalizeRootType(rawType);
 
             if (canonicalType == null) {
-                throw new HnsParseException("Unknown root object type '" + rawType + "'. Supported types: " + ScriptDomainRegistry.formatSupportedRootTypes() + ".", declLine, declCol);
+                throw error(ErrorCodeEnum.UNKNOWN_ROOT_TYPE, "Unknown root object type '" + rawType + "'. Supported types: " + ScriptDomainRegistry.formatSupportedRootTypes() + ".", declLine, declCol);
             }
 
             skipWhitespaceAndComments(false);
@@ -197,7 +176,7 @@ public final class HnsExtensionParser {
             }
 
             if (pos >= length || peek() != '{') {
-                throw error("Expected '{' block following root object declaration '" + rawType + "', but found '" + (pos < length ? peek() : "EOF") + "'");
+                throw error(ErrorCodeEnum.EXPECTED_OPENING_BRACE, "Expected '{' block following root object declaration '" + rawType + "', but found '" + (pos < length ? peek() : "EOF") + "'");
             }
 
             this.currentRootType = canonicalType;
@@ -207,12 +186,12 @@ public final class HnsExtensionParser {
             skipWhitespaceAndComments(true);
             if (pos < length) {
                 // Peek if another block or token exists
-                throw error("Script contains multiple root object blocks or unexpected content after closing brace of '" + rawType + "'");
+                throw error(ErrorCodeEnum.MULTIPLE_ROOT_OBJECTS, "Script contains multiple root object blocks or unexpected content after closing brace of '" + rawType + "'");
             }
         }
 
         if (declaredRootObject == null) {
-            throw new HnsParseException("No scriptable root object block declared in script (expected one of: " + ScriptDomainRegistry.formatSupportedRootTypes() + ")", 1, 1);
+            throw error(ErrorCodeEnum.MISSING_OBJECT, "No scriptable root object block declared in script (expected one of: " + ScriptDomainRegistry.formatSupportedRootTypes() + ")", 1, 1);
         }
 
         return new ParsedHnsScript(
@@ -230,9 +209,7 @@ public final class HnsExtensionParser {
 
     private static boolean isParameterizedSetupRootType(@Nullable String canonicalType) {
         return "ability".equals(canonicalType)
-                || "weapon_vfx".equals(canonicalType)
-                || "player_vfx".equals(canonicalType)
-                || "world_vfx".equals(canonicalType);
+                || ScriptEventCapability.forRootType(canonicalType) == ScriptEventCapability.CLIENT_SIDE;
     }
 
     private JsonObject readObjectBlock() throws HnsParseException {
@@ -254,7 +231,7 @@ public final class HnsExtensionParser {
                 skipWhitespaceAndComments(true);
                 if (pos >= length) {
                     if (expectClosingBrace) {
-                        throw new HnsParseException("Unclosed '{' object block; expected '}'", openLine, openCol);
+                        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' object block; expected '}'", openLine, openCol);
                     }
                     break;
                 }
@@ -262,7 +239,7 @@ public final class HnsExtensionParser {
                 char c = peek();
                 if (c == '}') {
                     if (!expectClosingBrace) {
-                        throw error("Unexpected '}' without matching '{'");
+                        throw error(ErrorCodeEnum.UNEXPECTED_CLOSING_BRACE, "Unexpected '}' without matching '{'");
                     }
                     advance(); // consume '}'
                     return obj;
@@ -273,7 +250,7 @@ public final class HnsExtensionParser {
                 boolean isPublic = Boolean.TRUE.equals(memberPublic);
                 if (isKeyword("static") && isFollowedByKeyword(6, "var")) {
                     if (this.objectDepth > 1) {
-                        throw error("'static var' must be declared at the top level of the file or root object, not inside nested blocks");
+                        throw error(ErrorCodeEnum.INVALID_VARIABLE_SCOPE, "'static var' must be declared at the top level of the file or root object, not inside nested blocks");
                     }
                     advance(6);
                     skipWhitespaceAndComments(false);
@@ -283,7 +260,7 @@ public final class HnsExtensionParser {
                 }
                 if (isKeyword("local") && isFollowedByKeyword(5, "var")) {
                     if (isPublic && this.objectDepth > 1 && !this.insideAbilitySetup) {
-                        throw error("'public' variables can only be declared at file root or top-level object scope");
+                        throw error(ErrorCodeEnum.INVALID_VISIBILITY_SCOPE, "'public' variables can only be declared at file root or top-level object scope");
                     }
                     advance(5);
                     skipWhitespaceAndComments(false);
@@ -293,7 +270,7 @@ public final class HnsExtensionParser {
                 }
                 if (isKeyword("persistent") && isFollowedByKeyword(10, "var")) {
                     if (isPublic && this.objectDepth > 1 && !this.insideAbilitySetup) {
-                        throw error("'public' variables can only be declared at file root or top-level object scope");
+                        throw error(ErrorCodeEnum.INVALID_VISIBILITY_SCOPE, "'public' variables can only be declared at file root or top-level object scope");
                     }
                     advance(10);
                     skipWhitespaceAndComments(false);
@@ -303,7 +280,7 @@ public final class HnsExtensionParser {
                 }
                 if (isKeyword("var")) {
                     if (isPublic && this.objectDepth > 1 && !this.insideAbilitySetup) {
-                        throw error("'public' variables can only be declared at file root or top-level object scope");
+                        throw error(ErrorCodeEnum.INVALID_VISIBILITY_SCOPE, "'public' variables can only be declared at file root or top-level object scope");
                     }
                     advance(3);
                     // Inside object scope, 'var' is inferred as local var
@@ -312,12 +289,12 @@ public final class HnsExtensionParser {
                 }
                 if (isKeyword("param")) {
                     if (!this.insideAbilitySetup) {
-                        throw error("'param var' is only allowed inside an ability 'setup' block");
+                        throw error(ErrorCodeEnum.INVALID_VARIABLE_SCOPE, "'param var' is only allowed inside an ability 'setup' block");
                     }
                     advance(5);
                     skipWhitespaceAndComments(false);
                     if (!isKeyword("var")) {
-                        throw error("Expected 'var' after 'param'");
+                        throw error(ErrorCodeEnum.EXPECTED_VAR_KEYWORD, "Expected 'var' after 'param'");
                     }
                     advance(3);
                     parseAbilityParamInto(isPublic);
@@ -327,10 +304,10 @@ public final class HnsExtensionParser {
                 ParsedKey key = readKey();
                 skipWhitespaceAndComments(false);
 
-                if (!this.inRawJson && key.name().equalsIgnoreCase("events")) {
+                if (key.name().equalsIgnoreCase("events")) {
                     ScriptEventCapability rootCapability = ScriptEventCapability.forRootType(this.currentRootType);
                     if (this.objectDepth == 1 && !rootCapability.supportsEvents()) {
-                        throw error("'events' blocks are not allowed inside '" + this.currentRootType + "' definitions");
+                        throw error(ErrorCodeEnum.EVENTS_NOT_ALLOWED, "'events' blocks are not allowed inside '" + this.currentRootType + "' definitions");
                     }
                     skipWhitespaceAndComments(false);
                     if (pos < length && (peek() == '=' || peek() == ':')) {
@@ -338,19 +315,19 @@ public final class HnsExtensionParser {
                         skipWhitespaceAndComments(false);
                     }
                     if (pos >= length || peek() != '{') {
-                        throw error("Expected '{' block following 'events'");
+                        throw error(ErrorCodeEnum.EXPECTED_OPENING_BRACE, "Expected '{' block following 'events'");
                     }
                     // Only register top-level script events onto the root ScriptableObject;
                     // nested combo step / power-attack events remain scoped to their step JSON.
                     boolean registerRootBlocks = (this.objectDepth == 1);
-                    ScriptEventCapability blockCapability = this.objectDepth == 1 ? rootCapability : ScriptEventCapability.COMBAT_AND_VISUAL;
+                    ScriptEventCapability blockCapability = this.objectDepth == 1 ? rootCapability : ScriptEventCapability.BIDIRECTIONAL;
                     JsonObject eventsObj = parseEventsBlock(registerRootBlocks, blockCapability);
                     obj.add("events", eventsObj);
                     continue;
                 }
 
                 if (pos >= length) {
-                    throw error("Unexpected end of file after key '" + key.name() + "'");
+                    throw error(ErrorCodeEnum.UNEXPECTED_EOF, "Unexpected end of file after key '" + key.name() + "'");
                 }
 
                 char next = peek();
@@ -360,8 +337,7 @@ public final class HnsExtensionParser {
                     skipWhitespaceAndComments(false);
                     value = readValue();
                 } else if (next == '{') {
-                    boolean enteringAbilitySetup = !this.inRawJson
-                            && this.objectDepth == 1
+                    boolean enteringAbilitySetup = this.objectDepth == 1
                             && isParameterizedSetupRootType(this.currentRootType)
                             && "setup".equalsIgnoreCase(key.name());
                     boolean previousAbilitySetup = this.insideAbilitySetup;
@@ -376,7 +352,7 @@ public final class HnsExtensionParser {
                 } else if (next == '[') {
                     value = readArrayBlock();
                 } else {
-                    throw error("Expected '=', ':', or '{' after key '" + key.name() + "', but found '" + next + "'");
+                    throw error(ErrorCodeEnum.EXPECTED_ASSIGNMENT_OR_BLOCK, "Expected '=', ':', or '{' after key '" + key.name() + "', but found '" + next + "'");
                 }
 
                 // Consume optional trailing semicolon or comma
@@ -389,7 +365,7 @@ public final class HnsExtensionParser {
             }
 
             if (expectClosingBrace) {
-                throw new HnsParseException("Unclosed '{' object block; expected '}'", openLine, openCol);
+                throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' object block; expected '}'", openLine, openCol);
             }
 
             return obj;
@@ -403,11 +379,11 @@ public final class HnsExtensionParser {
         ParsedKey varKey = readKey();
         String varName = varKey.name();
         if ("event".equals(varName) || varName.startsWith("event.")) {
-            throw error("Reserved identifier '" + varName + "' cannot be declared as a variable");
+            throw error(ErrorCodeEnum.RESERVED_IDENTIFIER, "Reserved identifier '" + varName + "' cannot be declared as a variable");
         }
         skipWhitespaceAndComments(false);
         if (pos >= length || (peek() != '=' && peek() != ':')) {
-            throw error("Expected '=' after variable name '" + varName + "'");
+            throw error(ErrorCodeEnum.EXPECTED_ASSIGNMENT_OR_BLOCK, "Expected '=' after variable name '" + varName + "'");
         }
         advance(); // consume '=' or ':'
         skipWhitespaceAndComments(false);
@@ -416,7 +392,7 @@ public final class HnsExtensionParser {
         int exprCol = this.col;
         String exprSource = readExpressionSource();
         if (exprSource.isEmpty()) {
-            throw error("Expected initializer expression for variable '" + varName + "'");
+            throw error(ErrorCodeEnum.EXPECTED_INITIALIZER, "Expected initializer expression for variable '" + varName + "'");
         }
 
         ScriptSymbolTable symTable = staticOnly
@@ -440,13 +416,13 @@ public final class HnsExtensionParser {
         ParsedKey paramKey = readKey();
         String paramName = paramKey.name();
         if ("id".equals(paramName) || "event".equals(paramName) || paramName.startsWith("event.")) {
-            throw error("Reserved identifier '" + paramName + "' cannot be declared as 'param var'");
+            throw error(ErrorCodeEnum.RESERVED_IDENTIFIER, "Reserved identifier '" + paramName + "' cannot be declared as 'param var'");
         }
         if (paramName.contains(".") || paramName.contains(":")) {
-            throw error("Ability parameter name '" + paramName + "' cannot contain '.' or ':'");
+            throw error(ErrorCodeEnum.INVALID_VARIABLE_NAME, "Ability parameter name '" + paramName + "' cannot contain '.' or ':'");
         }
         if (this.abilityParameters.containsKey(paramName)) {
-            throw error("Duplicate ability parameter '" + paramName + "'");
+            throw error(ErrorCodeEnum.DUPLICATE_VARIABLE, "Duplicate ability parameter '" + paramName + "'");
         }
 
         skipWhitespaceAndComments(false);
@@ -458,7 +434,7 @@ public final class HnsExtensionParser {
             int exprCol = this.col;
             String exprSource = readExpressionSource();
             if (exprSource.isEmpty()) {
-                throw error("Expected default expression after '=' for parameter '" + paramName + "'");
+                throw error(ErrorCodeEnum.EXPECTED_INITIALIZER, "Expected default expression after '=' for parameter '" + paramName + "'");
             }
             ScriptExpression expr = ScriptStatementParser.parseExpression(
                     exprSource, exprLine, exprCol, null, buildCurrentSymbolTable(), paramName
@@ -499,14 +475,14 @@ public final class HnsExtensionParser {
             }
 
             if (pos >= length || peek() != '{') {
-                throw error("Expected '{' block after event name '" + eventKey.name() + "'");
+                throw error(ErrorCodeEnum.EXPECTED_OPENING_BRACE, "Expected '{' block after event name '" + eventKey.name() + "'");
             }
 
             ExtractedBlock eventBlock = extractBalancedBracesContent();
             CombatEventTrigger eventTrigger = CombatEventParser.parse(eventKey.name());
-            if (capability == ScriptEventCapability.VISUAL_ONLY
+            if (capability == ScriptEventCapability.CLIENT_SIDE
                     && (eventTrigger == null || !capability.allowsDomain(eventTrigger.domain()))) {
-                throw error("Event '" + eventKey.name() + "' is not allowed inside visual-only '" + this.currentRootType + "' definitions");
+                throw error(ErrorCodeEnum.EVENT_NOT_ALLOWED_IN_VISUAL, "Event '" + eventKey.name() + "' is not allowed inside visual-only '" + this.currentRootType + "' definitions");
             }
 
             ScriptSymbolTable symbolTable = buildCurrentSymbolTable();
@@ -561,7 +537,7 @@ public final class HnsExtensionParser {
             }
         }
 
-        throw new HnsParseException("Unclosed '{' in 'events' block; expected '}'", openLine, openCol);
+        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'events' block; expected '}'", openLine, openCol);
     }
 
     private JsonElement evaluateStaticExpression(ScriptExpression expression) {
@@ -607,7 +583,7 @@ public final class HnsExtensionParser {
     private ExtractedBlock extractBalancedBracesContent() throws HnsParseException {
         skipWhitespaceAndComments(true);
         if (pos >= length || peek() != '{') {
-            throw error("Expected '{' to start block, found '" + (pos < length ? peek() : "EOF") + "'");
+            throw error(ErrorCodeEnum.EXPECTED_OPENING_BRACE, "Expected '{' to start block, found '" + (pos < length ? peek() : "EOF") + "'");
         }
         advance(); // consume opening '{'
         int startPos = pos;
@@ -644,7 +620,7 @@ public final class HnsExtensionParser {
             }
         }
 
-        throw new HnsParseException("Unclosed '{' block; expected '}'", openLine, openCol);
+        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' block; expected '}'", openLine, openCol);
     }
 
     private JsonArray readArrayBlock() throws HnsParseException {
@@ -656,7 +632,7 @@ public final class HnsExtensionParser {
         while (pos < length) {
             skipWhitespaceAndComments(true);
             if (pos >= length) {
-                throw new HnsParseException("Unclosed '[' array block; expected ']'", openLine, openCol);
+                throw error(ErrorCodeEnum.UNCLOSED_ARRAY, "Unclosed '[' array block; expected ']'", openLine, openCol);
             }
 
             if (peek() == ']') {
@@ -673,13 +649,13 @@ public final class HnsExtensionParser {
             }
         }
 
-        throw new HnsParseException("Unclosed '[' array block; expected ']'", openLine, openCol);
+        throw error(ErrorCodeEnum.UNCLOSED_ARRAY, "Unclosed '[' array block; expected ']'", openLine, openCol);
     }
 
     private JsonElement readValue() throws HnsParseException {
         skipWhitespaceAndComments(false);
         if (pos >= length) {
-            throw error("Unexpected end of file while expecting a value");
+            throw error(ErrorCodeEnum.UNEXPECTED_EOF, "Unexpected end of file while expecting a value");
         }
 
         char c = peek();
@@ -694,14 +670,14 @@ public final class HnsExtensionParser {
             int strCol = this.col;
             String strVal = interpolateString(readQuotedString(), strLine, strCol);
             skipWhitespaceAndComments(false);
-            if (!this.inRawJson && pos < length && peek() == '|' && peek(1) != '|') {
+            if (pos < length && peek() == '|' && peek(1) != '|') {
                 strVal = readFallbackChain(strVal);
                 skipWhitespaceAndComments(false);
             }
-            if (!this.inRawJson && pos < length && peek() == '{') {
+            if (pos < length && peek() == '{') {
                 JsonObject prefixedObj = readObjectBlock();
                 if (prefixedObj.has("id")) {
-                    throw error("Cannot redeclare 'id' inside parameterized block for '" + strVal + "'");
+                    throw error(ErrorCodeEnum.REDECLARED_ID_IN_BLOCK, "Cannot redeclare 'id' inside parameterized block for '" + strVal + "'");
                 }
                 prefixedObj.addProperty("id", strVal);
                 return prefixedObj;
@@ -711,18 +687,18 @@ public final class HnsExtensionParser {
 
         String raw = readUnquotedValue();
         if (raw.isEmpty()) {
-            throw error("Expected value but found '" + c + "'");
+            throw error(ErrorCodeEnum.EXPECTED_VALUE, "Expected value but found '" + c + "'");
         }
 
         skipWhitespaceAndComments(false);
-        if (!this.inRawJson && pos < length && peek() == '|' && peek(1) != '|') {
+        if (pos < length && peek() == '|' && peek(1) != '|') {
             raw = readFallbackChain(raw);
             skipWhitespaceAndComments(false);
         }
-        if (!this.inRawJson && pos < length && peek() == '{') {
+        if (pos < length && peek() == '{') {
             JsonObject prefixedObj = readObjectBlock();
             if (prefixedObj.has("id")) {
-                throw error("Cannot redeclare 'id' inside parameterized block for '" + raw + "'");
+                throw error(ErrorCodeEnum.REDECLARED_ID_IN_BLOCK, "Cannot redeclare 'id' inside parameterized block for '" + raw + "'");
             }
             prefixedObj.addProperty("id", raw);
             return prefixedObj;
@@ -742,7 +718,7 @@ public final class HnsExtensionParser {
             advance(); // consume '|'
             skipWhitespaceAndComments(false);
             if (pos >= length) {
-                throw error("Expected fallback identifier after '|'");
+                throw error(ErrorCodeEnum.EXPECTED_FALLBACK_IDENTIFIER, "Expected fallback identifier after '|'");
             }
             String segment;
             if (peek() == '"' || peek() == '\'') {
@@ -753,7 +729,7 @@ public final class HnsExtensionParser {
                 segment = readUnquotedValue();
             }
             if (segment.isBlank()) {
-                throw error("Expected fallback identifier after '|'");
+                throw error(ErrorCodeEnum.EXPECTED_FALLBACK_IDENTIFIER, "Expected fallback identifier after '|'");
             }
             chain.append(" | ").append(segment.trim());
             skipWhitespaceAndComments(false);
@@ -766,10 +742,10 @@ public final class HnsExtensionParser {
         if (c == '"' || c == '\'') {
             String quoted = readQuotedString();
             if (quoted.isEmpty()) {
-                throw error("Object key cannot be empty");
+                throw error(ErrorCodeEnum.EMPTY_PROPERTY_KEY, "Object key cannot be empty");
             }
             skipWhitespaceAndComments(false);
-            if (!this.inRawJson && pos < length && peek() == '|' && peek(1) != '|') {
+            if (pos < length && peek() == '|' && peek(1) != '|') {
                 quoted = readFallbackKeyChain(quoted);
             }
             return new ParsedKey(quoted, true);
@@ -790,7 +766,7 @@ public final class HnsExtensionParser {
 
         String key = sb.toString().trim();
         if (key.isEmpty()) {
-            throw new HnsParseException("Expected property key but found '" + peek() + "'", startLine, startCol);
+            throw error(ErrorCodeEnum.EXPECTED_PROPERTY_KEY, "Expected property key but found '" + peek() + "'", startLine, startCol);
         }
         return new ParsedKey(key, false);
     }
@@ -801,7 +777,7 @@ public final class HnsExtensionParser {
             advance(); // consume '|'
             skipWhitespaceAndComments(false);
             if (pos >= length) {
-                throw error("Expected fallback key identifier after '|'");
+                throw error(ErrorCodeEnum.EXPECTED_FALLBACK_IDENTIFIER, "Expected fallback key identifier after '|'");
             }
             String segment;
             if (peek() == '"' || peek() == '\'') {
@@ -821,7 +797,7 @@ public final class HnsExtensionParser {
                 segment = segBuf.toString().trim();
             }
             if (segment.isBlank()) {
-                throw error("Expected fallback key identifier after '|'");
+                throw error(ErrorCodeEnum.EXPECTED_FALLBACK_IDENTIFIER, "Expected fallback key identifier after '|'");
             }
             chain.append(" | ").append(segment.trim());
             skipWhitespaceAndComments(false);
@@ -1001,7 +977,7 @@ public final class HnsExtensionParser {
             advance();
         }
 
-        throw new HnsParseException("Unclosed multi-line comment '/*'", startLine, startCol);
+        throw error(ErrorCodeEnum.UNCLOSED_COMMENT, "Unclosed multi-line comment '/*'", startLine, startCol);
     }
 
     private boolean isKeyword(String kw) {
@@ -1082,7 +1058,11 @@ public final class HnsExtensionParser {
         }
     }
 
-    private HnsParseException error(String message) {
-        return new HnsParseException(message, line, col);
+    private HnsParseException error(ErrorCodeEnum errorCode, String message) {
+        return error(errorCode, message, this.line, this.col);
+    }
+
+    private HnsParseException error(ErrorCodeEnum errorCode, String message, int errLine, int errCol) {
+        return new HnsParseException(message, errorCode, this.sourceName, errLine, errCol);
     }
 }

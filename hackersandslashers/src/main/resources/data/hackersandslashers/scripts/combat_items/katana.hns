@@ -1,6 +1,7 @@
-combat_item {
+﻿combat_item {
     setup {
         fightstyle = katana
+        weaponCategory = "MELEE"
         weaponStyle = "KATANA"
         applyTo {
             byKeywords = ["katana", "wakizashi", "tanto"]
@@ -19,7 +20,7 @@ combat_item {
             chargeAnimationFp = "hackersandslashers:hns_katana_power_attack_charge_fp"
             usedHand = "BOTH"
             damageMultiplier = 2.0
-            weaponVfx = "trail_slash"
+            weaponVfx = trail_katana
             movespeedPre = 0.9
             movespeedDuring = 0.0
             knockback = [0.0, -0.65, 0.05]
@@ -32,7 +33,7 @@ combat_item {
         "hackersandslashers:critical_multiplier" = 1.8
 
         "generic.attack_speed" {
-            amount = 2.2
+            amount = 2.5
             operation = "set"
         }
     }
@@ -40,15 +41,15 @@ combat_item {
 
     handling {
         weight = 0.5
-        weapon_inertia_tilt = 2
-        hand_inertia_tilt = 0.1
-        momentum_speed = 0.5
-        sway_amplitude = 0.2
-        sway_speed = 1
-        crouch_drop = -2.0
+        weaponInertiaTilt = 2
+        handInertiaTilt = 0.1
+        momentumSpeed = 0.5
+        swayAmplitude = 0.2
+        swaySpeed = 1
+        crouchDrop = -2.0
     }
 
-    scale_override = 1.4
+    scale = 1.4
 
     hitboxData {
         hitboxStart = [0.0, 0.0, 0.0]

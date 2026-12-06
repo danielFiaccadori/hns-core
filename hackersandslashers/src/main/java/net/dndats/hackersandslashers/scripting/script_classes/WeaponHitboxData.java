@@ -99,14 +99,6 @@ public class WeaponHitboxData {
         return new Vector3f(list.get(0), list.get(1), list.get(2));
     }
 
-    @HnsPostLoad
-    private void resolveLegacyFlatVisuals(JsonObject obj) {
-        if (this.visuals == null && obj != null
-                && (obj.has("trailStart") || obj.has("trailEnd") || obj.has("trailRotation") || obj.has("trailThickness"))) {
-            this.visuals = HnsComponentSchema.of(TrailVisualData.class).instantiateAndPopulate(obj, null);
-        }
-    }
-
     // --- Inner class ---
 
     /**

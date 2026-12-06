@@ -1,16 +1,17 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import net.dndats.hackersandslashers.scripting.enums.TrailUvMode;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
-import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.minecraft.util.ExtraCodecs;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,13 +26,17 @@ import java.util.Locale;
 @HnsObject(
         value = "weapon_vfx",
         directory = "scripts/weapon_vfx",
-        capability = ScriptEventCapability.VISUAL_ONLY,
+        capability = ScriptEventCapability.CLIENT_SIDE,
         syncOrder = 70,
         requireSetupBlock = true,
         requireSetupId = false
 )
 public class TrailDefinition extends WeaponVisualEffect {
 
+    @HnsProperty(value = "layers", scope = PropertyScope.SETUP_ONLY)
+    private List<TrailLayer> setupTrailLayers = new ArrayList<>();
+
+    @HnsProperty(value = "envelopmentLayers", scope = PropertyScope.SETUP_ONLY)
     private List<TrailLayer> envelopmentLayers = List.of();
     private List<TrailLayer> thicknessLayers = List.of();
     private List<TrailLayer> impactParticles = List.of();
@@ -136,22 +141,14 @@ public class TrailDefinition extends WeaponVisualEffect {
             obj.add("thicknessLayers", arr);
         }
         if (impactParticles != null && !impactParticles.isEmpty()) {
-            if (impactParticles.size() == 1) {
-                obj.add("impactParticle", impactParticles.get(0).toJson());
-            } else {
-                JsonArray arr = new JsonArray();
-                for (TrailLayer l : impactParticles) arr.add(l.toJson());
-                obj.add("impactParticles", arr);
-            }
+            JsonArray arr = new JsonArray();
+            for (TrailLayer l : impactParticles) arr.add(l.toJson());
+            obj.add("impactParticles", arr);
         }
         if (terrainSliceParticles != null && !terrainSliceParticles.isEmpty()) {
-            if (terrainSliceParticles.size() == 1) {
-                obj.add("terrainSliceParticle", terrainSliceParticles.get(0).toJson());
-            } else {
-                JsonArray arr = new JsonArray();
-                for (TrailLayer l : terrainSliceParticles) arr.add(l.toJson());
-                obj.add("terrainSliceParticles", arr);
-            }
+            JsonArray arr = new JsonArray();
+            for (TrailLayer l : terrainSliceParticles) arr.add(l.toJson());
+            obj.add("terrainSliceParticles", arr);
         }
         if (uvMode != null) {
             obj.addProperty("uvMode", uvMode.name().toLowerCase(Locale.ROOT));
@@ -250,42 +247,25 @@ public class TrailDefinition extends WeaponVisualEffect {
     }
 
     @HnsPostLoad
-    private void bindAndValidateLayers(JsonObject obj) {
-        if (obj == null) {
-            return;
-        }
-        JsonObject setup = obj.has("setup") && obj.get("setup").isJsonObject()
+    private void bindAndValidateLayers(@Nullable JsonObject obj) {
+        JsonObject setup = (obj != null && obj.has("setup") && obj.get("setup").isJsonObject())
                 ? obj.getAsJsonObject("setup")
-                : new JsonObject();
-        boolean hasTrailLayers = setup.has("layers") && setup.get("layers").isJsonArray();
-        boolean hasSetupEnvLayers = setup.has("envelopmentLayers") && setup.get("envelopmentLayers").isJsonArray();
-        boolean hasRootEnvLayers = obj.has("envelopmentLayers") && obj.get("envelopmentLayers").isJsonArray();
+                : null;
+        boolean hasLayersKey = setup != null && setup.has("layers") && setup.get("layers").isJsonArray();
+        boolean hasEnvKey = setup != null && setup.has("envelopmentLayers") && setup.get("envelopmentLayers").isJsonArray();
 
-        if (!hasTrailLayers && !hasSetupEnvLayers && !hasRootEnvLayers) {
+        if (!hasLayersKey && !hasEnvKey) {
             throw new IllegalArgumentException(
                     "Missing required setup array 'layers' or 'envelopmentLayers' in weapon_vfx."
             );
         }
 
-        this.layers = hasTrailLayers ? parseLayerArray(setup.getAsJsonArray("layers")) : new ArrayList<>();
-        this.envelopmentLayers = hasSetupEnvLayers
-                ? List.copyOf(parseLayerArray(setup.getAsJsonArray("envelopmentLayers")))
-                : (hasRootEnvLayers ? List.copyOf(parseLayerArray(obj.getAsJsonArray("envelopmentLayers"))) : List.of());
-    }
-
-    private static List<TrailLayer> parseLayerArray(JsonArray array) {
-        List<TrailLayer> result = new ArrayList<>();
-        HnsComponentSchema<TrailLayer> layerSchema = HnsComponentSchema.of(TrailLayer.class);
-        for (JsonElement element : array) {
-            if (element != null && element.isJsonObject()) {
-                result.add(layerSchema.instantiateAndPopulate(element.getAsJsonObject(), null));
-            }
-        }
-        return result;
+        this.layers = this.setupTrailLayers != null ? new ArrayList<>(this.setupTrailLayers) : new ArrayList<>();
+        this.envelopmentLayers = this.envelopmentLayers != null ? List.copyOf(this.envelopmentLayers) : List.of();
     }
 
     @Override
     public ScriptEventCapability getEventCapability() {
-        return ScriptEventCapability.VISUAL_ONLY;
+        return ScriptEventCapability.CLIENT_SIDE;
     }
 }

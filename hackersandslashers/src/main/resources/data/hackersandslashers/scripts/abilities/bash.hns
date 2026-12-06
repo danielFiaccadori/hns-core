@@ -26,6 +26,7 @@ ability {
         param var flinchDuration = 20
         param var knockback = [0.0, 0.1, 0.65]
         param var swingSound = "minecraft:entity.player.attack.sweep"
+        param var swingBaseSound = ""
         param var impactSound = "hackersandslashers:impact"
     }
 
@@ -57,9 +58,9 @@ ability {
                     performAttack {
                         attack = attack
                         hitType = hitType
-                        used_hand = resolvedHand
-                        damage_multiplier = damageMultiplier
-                        knockback_multiplier = knockbackMultiplier
+                        usedHand = resolvedHand
+                        damageMultiplier = damageMultiplier
+                        knockbackMultiplier = knockbackMultiplier
                         haste = haste
                         cost {
                             energy = energy_cost
@@ -67,8 +68,11 @@ ability {
                         respectCooldown = false
                         attackMovespeedReduction = attackMovespeedReduction
                         weaponVfx = weaponVfx
-                        attack_sound = swingSound
-                        impact_sound = impactSound
+                        swingSound = swing {
+                            customSound = swingSound
+                            baseSound = swingBaseSound
+                        }
+                        impactSound = impactSound
                         tag = "bash"
                     }
                 }

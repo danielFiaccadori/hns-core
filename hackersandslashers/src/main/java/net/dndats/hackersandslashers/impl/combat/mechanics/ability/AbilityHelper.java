@@ -10,7 +10,9 @@ import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHe
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.components.AbilityHudComponent;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
+import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
@@ -53,6 +55,26 @@ public final class AbilityHelper {
         public ResourceLocation id() {
             return this.ability != null ? this.ability.getId() : null;
         }
+
+        /**
+         * Resolves an integer parameter value from attachment overrides first,
+         * then the ability's declared {@code param var} defaults, returning {@code fallback} if absent.
+         *
+         * @param paramName Optional parameter key name.
+         * @param fallback  Default fallback integer.
+         * @return Resolved integer parameter value.
+         */
+        public int resolveEffectiveIntParam(@Nullable String paramName, int fallback) {
+            if (paramName != null && !paramName.isBlank()) {
+                if (this.paramOverrides != null && this.paramOverrides.get(paramName) instanceof Number num) {
+                    return num.intValue();
+                }
+                if (this.ability != null && this.ability.getDeclaredParameters().get(paramName) instanceof Number num) {
+                    return num.intValue();
+                }
+            }
+            return fallback;
+        }
     }
 
     private AbilityHelper() {
@@ -63,6 +85,27 @@ public final class AbilityHelper {
      * active fightstyle, and socketed runes (deduplicated by ability ID).
      */
     public static List<ResolvedAbility> resolveTriggerableAbilities(@Nullable Player player) {
+        return collectPlayerAbilities(player, false, false);
+    }
+
+    /**
+     * Resolves all abilities eligible for Combat HUD display across main-hand weapon/style,
+     * multi-handed offhand equipment (such as shields), and socketed runes.
+     * Includes active/ultimate abilities, abilities declaring an {@link AbilityHudComponent},
+     * and passive abilities defining a positive cooldown and an icon.
+     *
+     * @param player The player to inspect.
+     * @return Deduplicated ordered list of HUD-eligible {@link ResolvedAbility} entries.
+     */
+    public static List<ResolvedAbility> resolveHudAbilities(@Nullable Player player) {
+        return collectPlayerAbilities(player, true, true);
+    }
+
+    private static List<ResolvedAbility> collectPlayerAbilities(
+            @Nullable Player player,
+            boolean includeMultiHandedOffhand,
+            boolean includeHudPassives
+    ) {
         if (player == null) {
             return List.of();
         }
@@ -73,16 +116,15 @@ public final class AbilityHelper {
         ItemStack mainHand = player.getMainHandItem();
         CombatItem combatItem = ItemHelper.resolveScriptStats(mainHand, player);
         if (combatItem != null) {
-            nextAutoSlotIdx = collectFromOwner(combatItem, true, seenIds, resolved, nextAutoSlotIdx);
+            nextAutoSlotIdx = collectFromOwnerWithStyle(player, combatItem, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
+        }
 
-            ResourceLocation styleId = FightStyleManager.getRedirectedStyle(player);
-            if (styleId == null && combatItem.fightstyle != null && !combatItem.fightstyle.isBlank()) {
-                styleId = parseId(combatItem.fightstyle);
-            }
-            if (styleId != null) {
-                FightStyle fightStyle = FightStyleLoader.INSTANCE.getStyle(styleId);
-                if (fightStyle != null) {
-                    nextAutoSlotIdx = collectFromOwner(fightStyle, true, seenIds, resolved, nextAutoSlotIdx);
+        if (includeMultiHandedOffhand) {
+            ItemStack offHand = player.getOffhandItem();
+            if (!offHand.isEmpty()) {
+                CombatItem offItem = ItemHelper.resolveScriptStats(offHand, player);
+                if (offItem != null && offItem.handedness == WeaponHandedness.MULTI_HANDED) {
+                    nextAutoSlotIdx = collectFromOwnerWithStyle(player, offItem, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
                 }
             }
         }
@@ -95,12 +137,35 @@ public final class AbilityHelper {
                 }
                 RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
                 if (rune != null) {
-                    nextAutoSlotIdx = collectFromOwner(rune, false, seenIds, resolved, nextAutoSlotIdx);
+                    nextAutoSlotIdx = collectFromOwner(rune, false, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
                 }
             }
         }
 
         return resolved;
+    }
+
+    private static int collectFromOwnerWithStyle(
+            Player player,
+            CombatItem combatItem,
+            Set<ResourceLocation> seenIds,
+            List<ResolvedAbility> resolved,
+            int nextAutoSlotIdx,
+            boolean includeHudPassives
+    ) {
+        nextAutoSlotIdx = collectFromOwner(combatItem, true, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
+
+        ResourceLocation styleId = FightStyleManager.getRedirectedStyle(player);
+        if (styleId == null && combatItem.fightstyle != null && !combatItem.fightstyle.isBlank()) {
+            styleId = parseId(combatItem.fightstyle);
+        }
+        if (styleId != null) {
+            FightStyle fightStyle = FightStyleLoader.INSTANCE.getStyle(styleId);
+            if (fightStyle != null) {
+                nextAutoSlotIdx = collectFromOwner(fightStyle, true, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
+            }
+        }
+        return nextAutoSlotIdx;
     }
 
     /**
@@ -158,6 +223,7 @@ public final class AbilityHelper {
 
     /**
      * Atomically validates and deducts Style Points and polymorphic {@link ResourceCostSpec} clauses for {@code ability}.
+     * Timed ultimates validate their Style requirement and secondary costs upfront, deferring Style deduction to gradual tick drain.
      *
      * @return {@code true} if all costs were satisfied and consumed.
      */
@@ -170,19 +236,32 @@ public final class AbilityHelper {
         if (requiredStyle > 0 && StyleResourceHelper.getStylePoints(player) < requiredStyle) {
             return false;
         }
-        if (!CombatResourceHelper.consumeCostSpec(player, costSpec, false, false)) {
+        if (!CombatResourceHelper.canAffordCostSpec(player, costSpec)) {
             return false;
         }
+
+        boolean timedUltimateDrain = ability.isUltimate() && ability.getDurationTicks() > 0 && requiredStyle > 0;
+        ResourceCostSpec upfrontSpec = timedUltimateDrain ? costSpec.withoutPrimaryStyleClauses() : costSpec;
+        if (!upfrontSpec.isEmpty() && !CombatResourceHelper.consumeCostSpec(player, upfrontSpec, false, false)) {
+            return false;
+        }
+
         boolean styleActive = CombatResourceRegistry.isResourceActive(VanillaResourceProviders.STYLE_ID);
-        if (styleActive) {
-            if (ability.isConsumeAllStyle()) {
-                StyleResourceHelper.setStylePoints(player, (byte) 0);
-            } else if (requiredStyle > 0 && !hasExplicitStyleClause(costSpec)) {
-                StyleResourceHelper.setStylePoints(player,
-                        (byte) Math.max(0, StyleResourceHelper.getStylePoints(player) - requiredStyle));
-            }
+        if (styleActive && !timedUltimateDrain && requiredStyle > 0 && !hasExplicitStyleClause(costSpec)) {
+            StyleResourceHelper.setStylePoints(player,
+                    (byte) Math.max(0, StyleResourceHelper.getStylePoints(player) - requiredStyle));
         }
         return true;
+    }
+
+    /**
+     * Resolves the effective Style Points cost/requirement for {@code ability}, returning {@code 0} when Style is disabled.
+     */
+    public static int resolveEffectiveRequiredStyle(@Nullable Ability ability) {
+        if (ability == null) {
+            return 0;
+        }
+        return resolveEffectiveRequiredStyle(ability, ability.getCostSpec());
     }
 
     /**
@@ -297,28 +376,56 @@ public final class AbilityHelper {
             boolean weaponBound,
             Set<ResourceLocation> seenIds,
             List<ResolvedAbility> out,
-            int nextAutoSlotIdx
+            int nextAutoSlotIdx,
+            boolean includeHudPassives
     ) {
         for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
             Ability ability = entry.resolveActiveAbility();
-            if (ability == null || !ability.isActiveTriggerable()) {
+            if (ability == null || !isEligibleForCollection(ability, includeHudPassives)) {
                 continue;
             }
             ResourceLocation id = ability.getId() != null ? ability.getId() : entry.abilityId();
             if (id == null || !seenIds.add(id)) {
                 continue;
             }
-            String bind = ability.getKeybind();
-            if (bind == null || bind.isBlank()) {
-                if (ability.isUltimate()) {
-                    bind = "ultimate";
-                } else if (nextAutoSlotIdx < AUTO_SLOT_KEYBINDS.size()) {
-                    bind = AUTO_SLOT_KEYBINDS.get(nextAutoSlotIdx++);
-                }
+            String bind = resolveEffectiveKeybind(ability, nextAutoSlotIdx);
+            if (!ability.isPassive() && ability.getKeybind() == null && !ability.isUltimate()
+                    && nextAutoSlotIdx < AUTO_SLOT_KEYBINDS.size()) {
+                nextAutoSlotIdx++;
             }
             out.add(new ResolvedAbility(ability, entry.parameters(), weaponBound, bind));
         }
         return nextAutoSlotIdx;
+    }
+
+    private static boolean isEligibleForCollection(Ability ability, boolean includeHudPassives) {
+        if (ability.isActiveTriggerable()) {
+            return true;
+        }
+        if (!includeHudPassives) {
+            return false;
+        }
+        AbilityHudComponent hudComp = ability.getComponent(AbilityHudComponent.class);
+        if (hudComp != null) {
+            return hudComp.isShowInHud();
+        }
+        String icon = ability.getIcon();
+        return ability.getCooldownTicks() > 0 && icon != null && !icon.isBlank();
+    }
+
+    @Nullable
+    private static String resolveEffectiveKeybind(Ability ability, int nextAutoSlotIdx) {
+        if (ability.isPassive()) {
+            return null;
+        }
+        String bind = ability.getKeybind();
+        if (bind != null && !bind.isBlank()) {
+            return bind;
+        }
+        if (ability.isUltimate()) {
+            return "ultimate";
+        }
+        return nextAutoSlotIdx < AUTO_SLOT_KEYBINDS.size() ? AUTO_SLOT_KEYBINDS.get(nextAutoSlotIdx) : null;
     }
 
     private static int resolveEffectiveRequiredStyle(Ability ability, ResourceCostSpec costSpec) {

@@ -75,7 +75,7 @@ public class AnnotationBridgeTest {
         @HnsFunction
         public static double scale(
                 @HnsParam("value") double value,
-                @HnsParam(value = "factor", aliases = {"mult"}, defaultDouble = 2.0) double factor
+                @HnsParam(value = "factor", defaultDouble = 2.0) double factor
         ) {
             return value * factor;
         }
@@ -112,7 +112,7 @@ public class AnnotationBridgeTest {
 
         @HnsAction(value = "annoBurst", supportsAudience = true, visualSafe = true)
         public static void executeBurst(
-                @HnsParam(value = "power", aliases = {"strength"}, defaultDouble = 5.0) double power,
+                @HnsParam(value = "power", defaultDouble = 5.0) double power,
                 @HnsParam(value = "label", defaultString = "defaultTag") String label,
                 @HnsContext("weapon") Object weapon,
                 @HnsContext("subject") Entity subject
@@ -182,7 +182,7 @@ public class AnnotationBridgeTest {
                             a = anno_math.scale(10)
                             b = anno_math.scale {
                                 value = 10
-                                mult = 3.5
+                                factor = 3.5
                             }
                             c = anno_math.greet("Hero", true)
                             d = anno_math.pickLevelAndContext()
@@ -221,7 +221,7 @@ public class AnnotationBridgeTest {
         Assertions.assertTrue(ActionExecutor.supportsAudience("annoBurst"));
         Assertions.assertTrue(ActionExecutor.isVisualSafeAction("annoBurst"));
 
-        ActionExecutor.executeAction(new CombatContext(null, null), "annoBurst", ActionParams.of(Map.of("strength", 12.5)));
+        ActionExecutor.executeAction(new CombatContext(null, null), "annoBurst", ActionParams.of(Map.of("power", 12.5)));
         Map<String, Object> captured = SampleActions.CAPTURED.get();
         Assertions.assertNotNull(captured);
         Assertions.assertEquals(12.5, (Double) captured.get("power"), 0.001);

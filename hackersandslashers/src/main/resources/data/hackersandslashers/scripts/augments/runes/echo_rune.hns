@@ -6,19 +6,21 @@ augment {
     setup {
         type = "RUNE"
         name = "&bEcho Rune"
-        color_modifier = "#00FFFF"
+        colorModifier = "#00FFFF"
     }
 
-    rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
+    runeTooltipNameDecorator = "data/hackersandslashers/icons/rune_flourish.png"
 
     abilities = [
         double_strike
     ]
 
-    tooltipItemAbilities = [
-        {
-            title = "&bDouble Strike"
-            description = "&7Every 2th attack unleashes 2 rapid automatic echo strikes."
-        }
-    ]
+    tooltip {
+        abilities = [
+            {
+                title = "&bDouble Strike"
+                description = "&7Every 2th attack unleashes 2 rapid automatic echo strikes."
+            }
+        ]
+    }
 }

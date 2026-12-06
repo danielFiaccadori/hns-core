@@ -6,19 +6,21 @@ augment {
     setup {
         type = "RUNE"
         name = "&cFire Rune"
-        color_modifier = "#FF0000"
+        colorModifier = "#FF0000"
     }
 
-    rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
+    runeTooltipNameDecorator = "data/hackersandslashers/icons/rune_flourish.png"
 
     abilities = [
         ignition_strike
     ]
 
-    tooltipItemAbilities = [
-        {
-            title = "&cIgnition Strike"
-            description = "&7Every 3rd attack ignites target entities for 4 seconds."
-        }
-    ]
+    tooltip {
+        abilities = [
+            {
+                title = "&cIgnition Strike"
+                description = "&7Every 3rd attack ignites target entities for 4 seconds."
+            }
+        ]
+    }
 }

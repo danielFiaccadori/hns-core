@@ -22,14 +22,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading and caching combat item configurations from datapacks.
- * Scans data/[modid]/combat_items/ (and legacy data/[modid]/combat_scripts/) for .hns scripts (with .json fallback).
+ * Scans {@code data/[modid]/scripts/combat_items/} for {@code .hns} scripts.
  */
 public class CombatItemLoader extends HnsScriptReloadListener {
 
     public static final CombatItemLoader INSTANCE = new CombatItemLoader();
 
     public final Map<ResourceLocation, CombatItem> items = new ConcurrentHashMap<>();
-    public final Map<ResourceLocation, CombatItem> scripts = items;
     public final Map<ResourceLocation, CombatItem> overrides = items;
 
     public CombatItemLoader() {

@@ -137,8 +137,7 @@ public class CombatResourceSystemTest {
                         "hackersandslashers:energy", energySrc,
                         "hackersandslashers:style", styleSrc,
                         "mineterra:blood_charges", bloodHns
-                ),
-                Map.of()
+                )
         ));
         ScriptSyncHelper.SyncBundle decoded = ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle));
         CombatResourceDefinitionLoader.INSTANCE.replaceAll(Map.of());
@@ -337,7 +336,7 @@ public class CombatResourceSystemTest {
                 null
         );
         Assertions.assertTrue(step.resolveEffectiveCostSpec().requireResource());
-        Assertions.assertEquals(2.0f, step.energyCost, 0.001f);
+        Assertions.assertEquals(2.0, step.resolveEffectiveCostSpec().extractEnergyCost(), 0.001);
     }
 
     @HnsResource

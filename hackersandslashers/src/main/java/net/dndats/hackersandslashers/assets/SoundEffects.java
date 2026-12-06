@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.assets;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.setup.ModSounds;
+import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -16,7 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
-import net.dndats.hnscript.scripting.execution.HnsSoundManager;
 
 
 public class SoundEffects {
@@ -51,30 +51,22 @@ public class SoundEffects {
 
         if (impactSounds != null) {
             float basePitch = 1.0f + (ThreadLocalRandom.current().nextFloat() - 0.5f) * 0.2f;
-            for (SoundLayer layer : impactSounds) {
-                if (layer.sound != null && !layer.sound.isEmpty()) {
-                    HnsSoundManager.playSoundAt(
-                            entity,
-                            pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                            layer.sound,
-                            layer.volume * 0.5F,
-                            basePitch * layer.pitch
-                    );
-                }
-            }
+            CombatSoundHelper.playSoundLayersAt(
+                    entity,
+                    pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                    impactSounds,
+                    0.5F,
+                    basePitch
+            );
         }
     }
 
     public static void playDamageImpactSound(LivingEntity entity) {
         List<SoundLayer> impactSounds = AttackContext.getCurrentImpactSounds();
-        
+
         if (impactSounds != null) {
             float basePitch = 1.0f + (ThreadLocalRandom.current().nextFloat() - 0.5f) * 0.2f;
-            for (SoundLayer layer : impactSounds) {
-                if (layer.sound != null && !layer.sound.isEmpty()) {
-                    HnsSoundManager.playSound(entity, layer.sound, layer.volume * 0.5F, basePitch * layer.pitch, false);
-                }
-            }
+            CombatSoundHelper.playSoundLayers(entity, impactSounds, 0.5F, basePitch, false);
         }
     }
 

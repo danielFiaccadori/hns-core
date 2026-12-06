@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -129,46 +130,20 @@ public abstract class ItemScriptableObject extends CombatScriptableObject {
     }
 
     /**
-     * @deprecated Legacy alias for {@link ScriptAttributeModifier}.
-     */
-    @Deprecated
-    public static class PresetAttributeModifier extends ScriptAttributeModifier {
-        public PresetAttributeModifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
-            super(attribute, amount, operation, slot);
-        }
-    }
-
-    /**
-     * @deprecated Use top-level {@link TooltipEntry} with {@code icon}, {@code title}, and {@code description} fields.
-     */
-    @Deprecated
-    public static class TooltipAbility extends TooltipEntry {
-        public TooltipAbility() {
-        }
-
-        public TooltipAbility(String title, String description) {
-            super(null, title, description);
-        }
-
-        public TooltipAbility(String icon, String title, String description) {
-            super(icon, title, description);
-        }
-    }
-
-    /**
      * Custom tooltip metadata, lore, category titles, and attachable tooltip entries for item tooltips.
      */
     public static class TooltipData {
-        @HnsProperty("tooltipItemCategory")
+        @HnsProperty("category")
         public String tooltipItemCategory = null;
-        @HnsProperty("tooltipItemDescription")
+        @HnsProperty("description")
         public String tooltipItemDescription = null;
-        @HnsProperty("tooltipItemLore")
+        @HnsProperty("lore")
         public String tooltipItemLore = null;
-        @HnsProperty(value = "tooltipItemAbilities", aliases = {"tooltipAbilities", "descriptions"})
+        @HnsProperty("abilities")
         public List<TooltipEntry> tooltipItemAbilities = new ArrayList<>();
     }
 
+    @HnsProperty(value = "itemCategory", scope = PropertyScope.SETUP_ONLY)
     public ItemCategory itemCategory = ItemCategory.WEAPON;
     public List<ScriptAttributeModifier> attributes = new ArrayList<>();
     public TooltipData tooltipData = null;

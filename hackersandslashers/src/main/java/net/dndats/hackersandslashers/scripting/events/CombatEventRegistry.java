@@ -32,7 +32,6 @@ public class CombatEventRegistry {
             .alias("onAttackInput", EventPhase.INPUT)
             .alias("onAttackRelease", EventPhase.POST)
             .alias("onAttackHit", EventPhase.HIT)
-            .alias("onHit", EventPhase.HIT)
             .alias("onCrit", EventPhase.CRIT)
             .phaseParam(EventPhase.INPUT, "isJumping", Boolean.class, "Whether the player jumped from the ground and is currently airborne")
             .phaseParam(EventPhase.INPUT, "onGround", Boolean.class, "Whether the player is standing on solid ground")
@@ -43,6 +42,7 @@ public class CombatEventRegistry {
             .phaseParam(EventPhase.INPUT, "isInWater", Boolean.class, "Whether the player is submerged in water")
             .phaseParam(EventPhase.INPUT, "isGrappling", Boolean.class, "Whether the player is currently grappling a target")
             .phaseParam(EventPhase.INPUT, "isDualWielding", Boolean.class, "Whether both hands hold compatible combat items")
+            .phaseParam(EventPhase.INPUT, "isOffhand", Boolean.class, "Whether the attack input listener belongs to the off-hand item")
             .phaseParam(EventPhase.INPUT, "weaponStyle", String.class, "Active weapon style name (e.g. 'SWORD', 'MACE')")
             .phaseParam(EventPhase.INPUT, "handedness", String.class, "Active weapon handedness ('ONE_HANDED', 'TWO_HANDED', etc.)")
             .phaseParam(EventPhase.INPUT, "energy", Double.class, "Current combat energy resource value")
@@ -99,9 +99,6 @@ public class CombatEventRegistry {
             .alias("onCharging", EventPhase.DURING)
             .alias("onChargeStart", EventPhase.PRE)
             .alias("onChargeRelease", EventPhase.POST)
-            .alias("onAttackHoldStart", EventPhase.PRE)
-            .alias("onAttackHolding", EventPhase.DURING)
-            .alias("onAttackHoldRelease", EventPhase.POST)
             .phaseParam(EventPhase.DURING, "chargeTicks", Integer.class, "Elapsed ticks spent holding attack input")
             .phaseParam(EventPhase.DURING, "holdTicks", Integer.class, "Elapsed ticks spent holding attack input")
             .phaseParam(EventPhase.POST, "holdTicks", Integer.class, "Total ticks spent holding attack input before release");
@@ -182,10 +179,7 @@ public class CombatEventRegistry {
             .supports(EventPhase.PRE, EventPhase.DURING, EventPhase.POST)
             .alias("onAbilityCast", EventPhase.PRE)
             .alias("onAbilityTick", EventPhase.DURING)
-            .alias("onAbilityEnd", EventPhase.POST)
-            .alias("onUltimateCast", EventPhase.PRE)
-            .alias("onUltimateTick", EventPhase.DURING)
-            .alias("onUltimateEnd", EventPhase.POST);
+            .alias("onAbilityEnd", EventPhase.POST);
 
     public static final EventDomain IMPACT = register("Impact")
             .side(ExecutionSide.SERVER)
@@ -196,7 +190,6 @@ public class CombatEventRegistry {
             .entityParam("target", "Struck entity when impactType is 'entity', or null for terrain")
             .supports(EventPhase.INSTANT)
             .alias("onImpact", EventPhase.INSTANT)
-            .alias("onTrailImpact", EventPhase.INSTANT)
             .param("impactType", String.class, "Impact kind: 'entity' or 'terrain'")
             .param("hitPos", List.class, "Exact [x, y, z] world coordinates of the impact")
             .param("tipPos", List.class, "Exact [x, y, z] world coordinates of the weapon tip")

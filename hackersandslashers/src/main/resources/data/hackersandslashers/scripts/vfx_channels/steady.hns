@@ -1,5 +1,7 @@
-vfx_channel {
-    id = "hackersandslashers:steady"
+animatable_channel {
+    setup {
+        id = "hackersandslashers:steady"
+    }
 
     channels {
         alpha = 1.0

@@ -1,0 +1,24 @@
+# ==============================================================================
+# Hackers 'n Slashers - Unified Weapon Swing Sound Effect
+# ==============================================================================
+# Centralizes swing audio playback for all weapons, styles, and combat moves.
+# Override `customSound` (and optionally `baseSound`) when referencing `swing { ... }`.
+#
+# TODO (Generic Sound Execution Events):
+#   Once generic sound execution events (e.g. `onSoundPlay`) are implemented,
+#   add the underwater swing rule directly in this script's `events { ... }` block
+#   (e.g. swap or attenuate swing layers when the attacker is submerged in water).
+
+sound_effect {
+    setup {
+        id = "hackersandslashers:swing"
+
+        param var baseSound = "hackersandslashers:base_whoosh"
+        param var customSound = "hackersandslashers:metal_light_swing"
+
+        layers = [
+            baseSound,
+            customSound
+        ]
+    }
+}

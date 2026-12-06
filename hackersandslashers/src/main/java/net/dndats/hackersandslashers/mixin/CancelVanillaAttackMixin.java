@@ -44,6 +44,9 @@ public abstract class CancelVanillaAttackMixin {
         }
 
         ItemCategory category = ItemHelper.getItemCategory(player.getMainHandItem());
+        if (category == null) {
+            return;
+        }
         boolean isLookingAtBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
         Entity lookingAtEntity = mc.hitResult instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;
         boolean isLookingAtDecorative = EntityHelper.isDecorativeOrNonCombatEntity(lookingAtEntity);

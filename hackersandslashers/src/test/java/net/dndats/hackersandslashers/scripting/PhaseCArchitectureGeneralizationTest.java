@@ -53,10 +53,10 @@ public class PhaseCArchitectureGeneralizationTest {
     }
 
     @Test
-    @DisplayName("ScriptDomainRegistry unifies all 12 HnScript domains, loaders, capabilities, and sync order")
+    @DisplayName("ScriptDomainRegistry unifies all 13 HnScript domains, loaders, capabilities, and sync order")
     public void testScriptDomainRegistryCoverageAndOrder() {
         List<ScriptDomainDescriptor> descriptors = ScriptDomainRegistry.getAllDescriptors();
-        Assertions.assertEquals(12, descriptors.size());
+        Assertions.assertEquals(13, descriptors.size());
         Assertions.assertEquals("animatable_channel", descriptors.get(0).canonicalRootType());
         Assertions.assertEquals("resource", descriptors.get(1).canonicalRootType());
 
@@ -77,8 +77,8 @@ public class PhaseCArchitectureGeneralizationTest {
                     animation = "testpack:custom_thrust"
                     hitType = "THRUST"
                     isRootMotion = true
-                    impact_sound = "testpack:thrust_hit"
-                    attack_sound = "testpack:thrust_swing"
+                    impactSound = "testpack:thrust_hit"
+                    swingSound = "testpack:thrust_swing"
                     weaponVfx = "hackersandslashers:trail_slash"
                     events {
                         onAttackHit {
@@ -127,7 +127,7 @@ public class PhaseCArchitectureGeneralizationTest {
         // Sync round-trip preserves MoveDefinition events
         ScriptSyncHelper.SyncBundle bundle = new ScriptSyncHelper.SyncBundle();
         bundle.categories.put(HnsCombatDomainSync.CATEGORY_MOVES,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:custom_thrust", moveHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:custom_thrust", moveHns)));
         ScriptSyncHelper.SyncBundle decoded = ScriptSyncHelper.decompressBundle(ScriptSyncHelper.compressBundle(bundle));
         MoveDefinitionLoader.INSTANCE.moves.clear();
         HnsCombatDomainSync.applyMoves(decoded.categories.get(HnsCombatDomainSync.CATEGORY_MOVES));
@@ -140,9 +140,10 @@ public class PhaseCArchitectureGeneralizationTest {
     @Test
     @DisplayName("Entity-agnostic actions and TemporaryAttributeManager handle null/non-player safety cleanly")
     public void testEntityAgnosticActionsAndSafeNullSubjectHandling() {
-        Assertions.assertTrue(ActionExecutor.isRegistered("attachEntityVfx"));
-        Assertions.assertTrue(ActionExecutor.isVisualSafeAction("attachEntityVfx"));
-        Assertions.assertTrue(ActionExecutor.supportsAudience("attachEntityVfx"));
+        Assertions.assertTrue(ActionExecutor.isRegistered("attachPlayerVfx"));
+        Assertions.assertTrue(ActionExecutor.isVisualSafeAction("attachPlayerVfx"));
+        Assertions.assertTrue(ActionExecutor.supportsAudience("attachPlayerVfx"));
+        Assertions.assertFalse(ActionExecutor.isRegistered("attachEntityVfx"));
         Assertions.assertFalse(TemporaryAttributeManager.hasActiveModifiers(null));
 
         // Executing applyImpulse / applyAttributeModifier / heal without a player must safely no-op without throwing
@@ -151,12 +152,12 @@ public class PhaseCArchitectureGeneralizationTest {
             ActionExecutor.executeAction(emptyCtx, "applyImpulse", ActionParams.of(Map.of("xyz", List.of(0.0, 0.2, 0.5))));
             ActionExecutor.executeAction(emptyCtx, "applyAttributeModifier", ActionParams.of(Map.of("attribute", "generic.attack_damage", "amount", 2.0)));
             ActionExecutor.executeAction(emptyCtx, "heal", ActionParams.of(Map.of("amount", 4.0)));
-            ActionExecutor.executeAction(emptyCtx, "attachEntityVfx", ActionParams.of(Map.of("model", "test:none")));
+            ActionExecutor.executeAction(emptyCtx, "attachPlayerVfx", ActionParams.of(Map.of("model", "test:none")));
         });
 
         Assertions.assertEquals(Set.of(
                 "animatable_channel", "resource", "combat_item", "mob_modifiers",
-                "move", "fightstyle", "weapon_vfx", "player_vfx", "world_vfx",
+                "move", "fightstyle", "weapon_vfx", "sound_effect", "player_vfx", "world_vfx",
                 "augment", "ability", "event_emitter"
         ), ScriptDomainRegistry.getAllDescriptors().stream()
                 .map(ScriptDomainDescriptor::canonicalRootType)

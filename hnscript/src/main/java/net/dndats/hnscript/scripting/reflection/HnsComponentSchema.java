@@ -17,6 +17,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +36,6 @@ public final class HnsComponentSchema<C> {
     @Nullable
     private final HnsComponent classAnnotation;
     private final String primaryKey;
-    private final List<String> allKeys;
     private final Set<Class<? extends ScriptableObject>> targetTypes;
     @Nullable
     private final Constructor<C> noArgConstructor;
@@ -53,9 +53,7 @@ public final class HnsComponentSchema<C> {
         String rawKey = (this.classAnnotation != null && !this.classAnnotation.value().trim().isEmpty())
                 ? this.classAnnotation.value().trim()
                 : componentClass.getSimpleName();
-        String[] aliases = this.classAnnotation != null ? this.classAnnotation.aliases() : new String[0];
         this.primaryKey = rawKey;
-        this.allKeys = HnsPropertyBinder.buildKeyList(rawKey, aliases);
         this.targetTypes = (this.classAnnotation != null && this.classAnnotation.targets().length > 0)
                 ? Set.of(this.classAnnotation.targets())
                 : Set.of();
@@ -104,7 +102,14 @@ public final class HnsComponentSchema<C> {
         if (componentClass == null) {
             throw new IllegalArgumentException("Component class cannot be null.");
         }
-        return (HnsComponentSchema<C>) CACHE.computeIfAbsent(componentClass, HnsComponentSchema::new);
+        HnsComponentSchema<C> existing = (HnsComponentSchema<C>) CACHE.get(componentClass);
+        if (existing != null) {
+            return existing;
+        }
+        // Construct outside computeIfAbsent so nested @HnsComponent lookups never hit ConcurrentHashMap bin locks.
+        HnsComponentSchema<C> created = new HnsComponentSchema<>(componentClass);
+        HnsComponentSchema<C> raced = (HnsComponentSchema<C>) CACHE.putIfAbsent(componentClass, created);
+        return raced != null ? raced : created;
     }
 
     public Class<C> getComponentClass() {
@@ -118,10 +123,6 @@ public final class HnsComponentSchema<C> {
 
     public String getPrimaryKey() {
         return this.primaryKey;
-    }
-
-    public List<String> getAllKeys() {
-        return this.allKeys;
     }
 
     public Set<Class<? extends ScriptableObject>> getTargetTypes() {
@@ -164,7 +165,7 @@ public final class HnsComponentSchema<C> {
         JsonObject setupObj = (rootJson.has("setup") && rootJson.get("setup").isJsonObject())
                 ? rootJson.getAsJsonObject("setup")
                 : null;
-        JsonElement found = HnsPropertyBinder.findElement(this.allKeys, scope, setupObj, rootJson);
+        JsonElement found = HnsPropertyBinder.findElement(this.primaryKey, scope, setupObj, rootJson);
         String defaultNs = (owner.getId() != null && !owner.getId().getNamespace().isBlank())
                 ? owner.getId().getNamespace()
                 : HnScriptMod.defaultNamespace();
@@ -287,9 +288,20 @@ public final class HnsComponentSchema<C> {
         }
 
         if (hasAnnotatedFields) {
-            JsonObject nestedSetup = (safeJson.has("setup") && safeJson.get("setup").isJsonObject())
-                    ? safeJson.getAsJsonObject("setup")
-                    : null;
+            JsonObject nestedSetup = null;
+            if (safeJson.has("setup") && !safeJson.get("setup").isJsonNull()) {
+                if (!safeJson.get("setup").isJsonObject()) {
+                    throw new IllegalArgumentException(
+                            "'setup' inside component '" + this.primaryKey + "' must be a block '{ ... }'."
+                    );
+                }
+                nestedSetup = safeJson.getAsJsonObject("setup");
+            }
+
+            boolean allowDynamic = this.classAnnotation != null && this.classAnnotation.allowDynamicKeys();
+            if (!allowDynamic) {
+                validateComponentBlockKeys(safeJson, nestedSetup);
+            }
 
             for (PropertyBinding binding : this.propertyBindings) {
                 HnsPropertyBinder.bindProperty(instance, binding, nestedSetup, safeJson, ownerName, defaultNamespace);
@@ -316,6 +328,14 @@ public final class HnsComponentSchema<C> {
             @Nullable String defaultNamespace
     ) {
         String ownerName = this.componentClass.getSimpleName();
+        boolean hasAnnotatedFields = !this.propertyBindings.isEmpty() || !this.nestedComponentBindings.isEmpty();
+        boolean allowDynamic = this.classAnnotation != null && this.classAnnotation.allowDynamicKeys();
+        if (dedicatedBlock != null && hasAnnotatedFields && !allowDynamic) {
+            JsonObject nestedSetup = (dedicatedBlock.has("setup") && dedicatedBlock.get("setup").isJsonObject())
+                    ? dedicatedBlock.getAsJsonObject("setup")
+                    : null;
+            validateComponentBlockKeys(dedicatedBlock, nestedSetup);
+        }
         C instance = instantiateDefault(ownerName);
 
         for (PropertyBinding binding : this.propertyBindings) {
@@ -354,11 +374,11 @@ public final class HnsComponentSchema<C> {
     ) {
         for (ComponentFieldBinding compBinding : this.nestedComponentBindings) {
             JsonElement found = primaryBlock != null
-                    ? HnsPropertyBinder.findInObject(primaryBlock, compBinding.allKeys())
+                    ? HnsPropertyBinder.findInObject(primaryBlock, compBinding.primaryKey())
                     : null;
             if (found == null || found.isJsonNull()) {
                 found = HnsPropertyBinder.findElement(
-                        compBinding.allKeys(), compBinding.annotation().scope(), setupObj, rootJson
+                        compBinding.primaryKey(), compBinding.annotation().scope(), setupObj, rootJson
                 );
             }
             if (found == null || found.isJsonNull()) {
@@ -374,21 +394,133 @@ public final class HnsComponentSchema<C> {
         }
     }
 
+    /**
+     * Collects allowed JSON keys contributed by this globally registered component to an owning
+     * {@link ScriptableObject}'s {@code setup} or {@code root} object for {@code targetScope}.
+     */
+    public void collectAllowedOwnerKeys(PropertyScope targetScope, Set<String> sink) {
+        PropertyScope compScope = this.classAnnotation != null ? this.classAnnotation.scope() : PropertyScope.ROOT_ONLY;
+        boolean isRootLevel = this.classAnnotation != null && this.classAnnotation.rootLevel();
+        String[] presence = this.classAnnotation != null ? this.classAnnotation.presenceKeys() : new String[0];
+        collectAllowedKeysInternal(targetScope, compScope, isRootLevel, this.primaryKey, presence, sink);
+    }
+
+    /**
+     * Collects allowed JSON keys contributed by a field-bound {@link HnsComponent} to its enclosing object
+     * for {@code targetScope}.
+     */
+    public void collectAllowedFieldComponentKeys(
+            PropertyScope targetScope,
+            @Nullable HnsComponent fieldAnnotation,
+            Set<String> sink
+    ) {
+        PropertyScope compScope = fieldAnnotation != null ? fieldAnnotation.scope()
+                : (this.classAnnotation != null ? this.classAnnotation.scope() : PropertyScope.ROOT_ONLY);
+        boolean isRootLevel = (fieldAnnotation != null && fieldAnnotation.rootLevel())
+                || (this.classAnnotation != null && this.classAnnotation.rootLevel());
+        String key = (fieldAnnotation != null && !fieldAnnotation.value().trim().isEmpty())
+                ? fieldAnnotation.value().trim()
+                : this.primaryKey;
+        String[] presence = (fieldAnnotation != null && fieldAnnotation.presenceKeys().length > 0)
+                ? fieldAnnotation.presenceKeys()
+                : (this.classAnnotation != null ? this.classAnnotation.presenceKeys() : new String[0]);
+        collectAllowedKeysInternal(targetScope, compScope, isRootLevel, key, presence, sink);
+    }
+
+    private void collectAllowedKeysInternal(
+            PropertyScope targetScope,
+            PropertyScope compScope,
+            boolean isRootLevel,
+            String componentKey,
+            String[] presenceKeys,
+            Set<String> sink
+    ) {
+        if (compScope == targetScope) {
+            sink.add(componentKey);
+        }
+        if (!isRootLevel) {
+            return;
+        }
+        for (PropertyBinding binding : this.propertyBindings) {
+            if (binding.annotation().scope() == targetScope) {
+                sink.add(binding.primaryKey());
+            }
+        }
+        for (ComponentFieldBinding nested : this.nestedComponentBindings) {
+            nested.componentSchema().collectAllowedFieldComponentKeys(targetScope, nested.annotation(), sink);
+        }
+        if (compScope == targetScope) {
+            for (String extraKey : presenceKeys) {
+                if (extraKey != null && !extraKey.isBlank()) {
+                    sink.add(extraKey.trim());
+                }
+            }
+        }
+    }
+
+    private void validateComponentBlockKeys(JsonObject blockRoot, @Nullable JsonObject nestedSetup) {
+        Set<String> allowedRoot = new LinkedHashSet<>();
+        Set<String> allowedSetup = new LinkedHashSet<>();
+
+        for (PropertyBinding binding : this.propertyBindings) {
+            if (binding.annotation().scope() == PropertyScope.SETUP_ONLY) {
+                allowedSetup.add(binding.primaryKey());
+            } else {
+                allowedRoot.add(binding.primaryKey());
+            }
+        }
+        for (ComponentFieldBinding nested : this.nestedComponentBindings) {
+            nested.componentSchema().collectAllowedFieldComponentKeys(PropertyScope.SETUP_ONLY, nested.annotation(), allowedSetup);
+            nested.componentSchema().collectAllowedFieldComponentKeys(PropertyScope.ROOT_ONLY, nested.annotation(), allowedRoot);
+        }
+        if (!allowedSetup.isEmpty()) {
+            allowedRoot.add("setup");
+        }
+
+        for (String key : blockRoot.keySet()) {
+            if (!allowedRoot.contains(key)) {
+                if (allowedSetup.contains(key)) {
+                    throw new IllegalArgumentException(
+                            "Property '" + key + "' in component '" + this.primaryKey
+                                    + "' must be declared inside its 'setup { ... }' block, not at block root."
+                    );
+                }
+                throw new IllegalArgumentException(
+                        "Unknown property or block '" + key + "' in component '" + this.primaryKey + "'."
+                );
+            }
+        }
+
+        if (nestedSetup != null) {
+            for (String key : nestedSetup.keySet()) {
+                if (!allowedSetup.contains(key)) {
+                    if (allowedRoot.contains(key)) {
+                        throw new IllegalArgumentException(
+                                "Property '" + key + "' in component '" + this.primaryKey
+                                        + "' must be declared at the component root, not inside 'setup { ... }'."
+                        );
+                    }
+                    throw new IllegalArgumentException(
+                            "Unknown property '" + key + "' inside '" + this.primaryKey + ".setup'."
+                    );
+                }
+            }
+        }
+    }
+
     private boolean hasAnyDeclaredKey(
             @Nullable JsonObject setupObj,
             @Nullable JsonObject rootJson,
             PropertyScope componentScope
     ) {
         for (PropertyBinding binding : this.propertyBindings) {
-            PropertyScope effectiveScope = binding.annotation().scope() != PropertyScope.SETUP_THEN_ROOT
-                    ? binding.annotation().scope()
-                    : componentScope;
-            if (HnsPropertyBinder.findElement(binding.allKeys(), effectiveScope, setupObj, rootJson) != null) {
+            PropertyScope effectiveScope = binding.annotation().scope();
+            if (HnsPropertyBinder.findElement(binding.primaryKey(), effectiveScope, setupObj, rootJson) != null) {
                 return true;
             }
         }
         for (ComponentFieldBinding nested : this.nestedComponentBindings) {
-            if (HnsPropertyBinder.findElement(nested.allKeys(), nested.annotation().scope(), setupObj, rootJson) != null) {
+            if (HnsPropertyBinder.findElement(nested.primaryKey(), nested.annotation().scope(), setupObj, rootJson) != null) {
                 return true;
             }
         }
@@ -397,7 +529,7 @@ public final class HnsComponentSchema<C> {
                 if (extraKey == null || extraKey.isBlank()) {
                     continue;
                 }
-                if (HnsPropertyBinder.findElement(List.of(extraKey.trim()), componentScope, setupObj, rootJson) != null) {
+                if (HnsPropertyBinder.findElement(extraKey.trim(), componentScope, setupObj, rootJson) != null) {
                     return true;
                 }
             }

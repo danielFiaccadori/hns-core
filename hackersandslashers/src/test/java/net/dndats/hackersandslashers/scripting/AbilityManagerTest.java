@@ -54,8 +54,8 @@ public class AbilityManagerTest {
                         id = "mineterra:arcane_step"
                         type = "ACTIVE"
                         keybind = "ability_1"
-                        duration = 40
-                        cooldown = 100
+                        durationTicks = 40
+                        cooldownTicks = 100
                         param var powerBonus = 2.0
                     }
                     cost {
@@ -108,8 +108,7 @@ public class AbilityManagerTest {
                         param var damageScale = 1.5
                     }
                     cost {
-                        stylePoints = 50
-                        consumeAllStyle = false
+                        style = 50
                         "mod_x:mana" | "energy" = [20.0, 1.0]
                     }
                 }
@@ -119,7 +118,18 @@ public class AbilityManagerTest {
         Assertions.assertNotNull(ult);
         Assertions.assertEquals(AbilityType.ULTIMATE, ult.getType());
         Assertions.assertEquals(50, ult.getRequiredStylePoints());
-        Assertions.assertFalse(ult.isConsumeAllStyle());
+        Assertions.assertEquals(50, ult.getCostSpec().extractStyleCost());
+        Assertions.assertEquals(0, ult.getCostSpec().withoutPrimaryStyleClauses().extractStyleCost());
+        Assertions.assertFalse(ult.getCostSpec().withoutPrimaryStyleClauses().isEmpty());
+
+        // Proportional Style drain model over duration
+        AbilityManager.ActiveAbilityInstance timedUlt = new AbilityManager.ActiveAbilityInstance(
+                ult.getId(), ult, null, true, 120, 100, 100
+        );
+        Assertions.assertEquals(100, timedUlt.computeTargetStylePoints());
+        Assertions.assertEquals(50, timedUlt.computeTargetStylePointsForRemaining(60));
+        Assertions.assertEquals(0, timedUlt.computeTargetStylePointsForRemaining(0));
+        Assertions.assertEquals(0, timedUlt.getStyleTargetAfterDrain());
 
         Map<String, Object> merged = AbilityHelper.mergeAbilityParameters(ult, Map.of("damageScale", 3.25));
         Assertions.assertNotNull(merged);

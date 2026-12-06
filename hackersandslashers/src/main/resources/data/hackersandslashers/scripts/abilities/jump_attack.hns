@@ -14,7 +14,8 @@ ability {
         param var haste = 1.0
         param var usedHand = "RIGHT"
         param var weaponVfx = trail_slash
-        param var swingSound = ""
+        param var swingSound = "hackersandslashers:metal_medium_swing"
+        param var swingBaseSound = "hackersandslashers:base_whoosh"
         param var impactSound = "hackersandslashers:impact"
         param var knockback = [0.0, -0.65, 0.05]
     }
@@ -30,12 +31,15 @@ ability {
                 performAttack {
                     attack = resolvedAttack
                     hitType = hitType
-                    damage_multiplier = damageMultiplier
+                    damageMultiplier = damageMultiplier
                     haste = haste
-                    used_hand = usedHand
+                    usedHand = usedHand
                     weaponVfx = weaponVfx
-                    attack_sound = swingSound
-                    impact_sound = impactSound
+                    swingSound = swing {
+                        customSound = swingSound
+                        baseSound = swingBaseSound
+                    }
+                    impactSound = impactSound
                     tag = "jump_attack"
                 }
             }

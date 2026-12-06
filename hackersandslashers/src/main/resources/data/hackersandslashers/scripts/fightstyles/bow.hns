@@ -1,17 +1,13 @@
-﻿fightstyle {
+fightstyle {
     setup {
-        weaponCategory = "RANGED"
-        weaponStyle = "BOW"
-        handedness = "TWO_HANDED"
-
         stances {
                 onIdle {
-                    third_person = "hackersandslashers:hns_bow_idle"
-                    first_person = "hackersandslashers:hns_bow_idle_fp"
+                    thirdPerson = "hackersandslashers:hns_bow_idle"
+                    firstPerson = "hackersandslashers:hns_bow_idle_fp"
                 }
                 onItemUse {
-                    third_person = "hackersandslashers:hns_bow_charge"
-                    first_person = "hackersandslashers:hns_bow_charge_fp"
+                    thirdPerson = "hackersandslashers:hns_bow_charge"
+                    firstPerson = "hackersandslashers:hns_bow_charge_fp"
                 }
                 onSprint = "hackersandslashers:hns_bow_sprint"
                 onWalk = "hackersandslashers:hns_bow_walk"

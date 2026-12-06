@@ -1,10 +1,10 @@
-﻿fightstyle {
+fightstyle {
     setup {
-        weaponCategory = "MELEE"
-        weaponStyle = "SHIELD"
-        handedness = "MULTI_HANDED"
-
         stances {
+                onItemUse {
+                    thirdPerson = "hackersandslashers:hns_shield_block"
+                    firstPerson = "hackersandslashers:hns_shield_block_fp"
+                }
                 onRoll = "hackersandslashers:roll_front"
                 mounted {
                     onIdle = "hackersandslashers:one_handed_mounted_idle"
@@ -15,140 +15,6 @@
             }
 
         moveset {
-                "hackersandslashers:hns_weapon_bash_event" {
-                    oneHanded = [
-                        {
-                            attack = "hackersandslashers:hnsattack_shield_bash"
-                            hitType = "ON_HIT"
-                            damage_multiplier = 1.0
-                            knockback_multiplier = 2.0
-                            haste = 1
-                            energyCost = 2.0
-                            attackMovespeedReduction = 0.8
-                            weaponVfx = trail_shield
-                            events {
-                                onHit {
-                                    applyFlinch {
-                                        duration = 20
-                                    }
-                                    knockback {
-                                        strength = [0.0, 0.1, 0.65]
-                                    }
-                                }
-                                onAttackStart {
-                                    replaceCrosshair {
-                                        texture = "hackersandslashers:textures/screens/bash/bash_cd_100.png"
-                                        track = "$bash_cooldown"
-                                    }
-                                }
-                            }
-                            sounds {
-                                swing = [
-                                    {
-                                        sound = "minecraft:entity.player.attack.sweep"
-                                        pitch = 0.8
-                                        volume = 1.0
-                                    }
-                                ]
-                                impact = [
-                                    {
-                                        sound = "hackersandslashers:impact"
-                                        pitch = 1.0
-                                        volume = 1.0
-                                    }
-                                ]
-                            }
-                        }
-                    ]
-                    dualHanded = [
-                        {
-                            attack = "hackersandslashers:hnsattack_shield_bash"
-                            hitType = "ON_HIT"
-                            damage_multiplier = 1.0
-                            knockback_multiplier = 2.0
-                            haste = 1
-                            used_hand = "RIGHT"
-                            energyCost = 2.0
-                            attackMovespeedReduction = 0.8
-                            weaponVfx = trail_shield
-                            events {
-                                onHit {
-                                    applyFlinch {
-                                        duration = 20
-                                    }
-                                    knockback {
-                                        strength = [0.0, 0.1, 0.65]
-                                    }
-                                }
-                                onAttackStart {
-                                    replaceCrosshair {
-                                        texture = "hackersandslashers:textures/screens/bash/bash_cd_100.png"
-                                        track = "$bash_cooldown"
-                                    }
-                                }
-                            }
-                            sounds {
-                                swing = [
-                                    {
-                                        sound = "minecraft:entity.player.attack.sweep"
-                                        pitch = 0.8
-                                        volume = 1.0
-                                    }
-                                ]
-                                impact = [
-                                    {
-                                        sound = "hackersandslashers:impact"
-                                        pitch = 1.0
-                                        volume = 1.0
-                                    }
-                                ]
-                            }
-                        }
-                        {
-                            attack = "hackersandslashers:hnsattack_shield_bash"
-                            hitType = "ON_HIT"
-                            damage_multiplier = 1.0
-                            knockback_multiplier = 2.0
-                            haste = 1
-                            used_hand = "LEFT"
-                            energyCost = 2.0
-                            attackMovespeedReduction = 0.8
-                            weaponVfx = trail_shield
-                            events {
-                                onHit {
-                                    applyFlinch {
-                                        duration = 20
-                                    }
-                                    knockback {
-                                        strength = [0.0, 0.1, 0.65]
-                                    }
-                                }
-                                onAttackStart {
-                                    replaceCrosshair {
-                                        texture = "hackersandslashers:textures/screens/bash/bash_cd_100.png"
-                                        track = "$bash_cooldown"
-                                    }
-                                }
-                            }
-                            sounds {
-                                swing = [
-                                    {
-                                        sound = "minecraft:entity.player.attack.sweep"
-                                        pitch = 0.8
-                                        volume = 1.0
-                                    }
-                                ]
-                                impact = [
-                                    {
-                                        sound = "hackersandslashers:impact"
-                                        pitch = 1.0
-                                        volume = 1.0
-                                    }
-                                ]
-                            }
-                        }
-                    ]
-                }
-            }
+        }
     }
 }

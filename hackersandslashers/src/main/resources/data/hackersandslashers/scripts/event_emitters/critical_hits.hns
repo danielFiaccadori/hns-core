@@ -14,7 +14,7 @@ event_emitter {
                 entity.removeEffect(event.target, "hackersandslashers:stagger")
                 modifyComboStep {
                     isCrit = true
-                    crit_bonus = entity.getAttribute(event.player, "hackersandslashers:riposte_power")
+                    critBonus = entity.getAttribute(event.player, "hackersandslashers:riposte_power")
                 }
                 hitstop {
                     ticks = 4
@@ -30,7 +30,7 @@ event_emitter {
                 combat.markSneakAttack(event.target)
                 modifyComboStep {
                     isCrit = true
-                    crit_bonus = entity.getAttribute(event.player, "hackersandslashers:sneaky_attack_power")
+                    critBonus = entity.getAttribute(event.player, "hackersandslashers:sneaky_attack_power")
                 }
                 at event.target {
                     playSound for all {

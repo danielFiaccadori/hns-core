@@ -12,10 +12,5 @@ public enum PropertyScope {
     /**
      * Looks up the key exclusively at the root level of the object (outside {@code setup}).
      */
-    ROOT_ONLY,
-
-    /**
-     * Looks up the key inside {@code setup { ... }} first, falling back to the root object if not found.
-     */
-    SETUP_THEN_ROOT
+    ROOT_ONLY
 }

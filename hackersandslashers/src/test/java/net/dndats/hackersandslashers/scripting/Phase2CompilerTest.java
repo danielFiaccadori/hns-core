@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
@@ -45,8 +46,8 @@ public class Phase2CompilerTest {
                 }
                 """;
 
-        HnsExtensionParser.HnsParseException eventEx = Assertions.assertThrows(
-                HnsExtensionParser.HnsParseException.class,
+        HnsParseException eventEx = Assertions.assertThrows(
+                HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(eventErrorScript, "global_line_event.hns")
         );
         Assertions.assertEquals(10, eventEx.getLine(), "Error inside onAttackHit must report line 10 of the file, not relative line 3");
@@ -66,8 +67,8 @@ public class Phase2CompilerTest {
                 }
                 """;
 
-        HnsExtensionParser.HnsParseException abilityEx = Assertions.assertThrows(
-                HnsExtensionParser.HnsParseException.class,
+        HnsParseException abilityEx = Assertions.assertThrows(
+                HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(abilityErrorScript, "global_line_ability.hns")
         );
         Assertions.assertEquals(8, abilityEx.getLine(), "Error inside ability event block must report line 8 of the file");
@@ -87,7 +88,7 @@ public class Phase2CompilerTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(undeclaredRead, "bad_read.hns"));
 
         String undeclaredWrite = """
@@ -100,7 +101,7 @@ public class Phase2CompilerTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(undeclaredWrite, "bad_write.hns"));
 
         String staticReassign = """
@@ -114,7 +115,7 @@ public class Phase2CompilerTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(staticReassign, "bad_static_write.hns"));
 
         String staticInsideEvent = """
@@ -127,7 +128,7 @@ public class Phase2CompilerTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(staticInsideEvent, "bad_static_loc.hns"));
 
         String unknownAction = """
@@ -140,7 +141,7 @@ public class Phase2CompilerTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(unknownAction, "bad_action.hns"));
 
         String leakedIfLocal = """
@@ -158,7 +159,7 @@ public class Phase2CompilerTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(leakedIfLocal, "leaked_if.hns"));
 
         String nullLiteralScript = """
@@ -270,7 +271,7 @@ public class Phase2CompilerTest {
                     }
                 }
                 """;
-        Assertions.assertThrows(HnsExtensionParser.HnsParseException.class,
+        Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(badInterp, "bad_interp.hns"));
     }
 

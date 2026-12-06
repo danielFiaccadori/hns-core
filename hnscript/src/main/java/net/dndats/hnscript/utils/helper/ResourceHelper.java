@@ -1,6 +1,7 @@
 package net.dndats.hnscript.utils.helper;
 
 import net.dndats.hnscript.HnScriptMod;
+import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackResources;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -475,12 +477,24 @@ public class ResourceHelper {
     }
 
     private static final List<String> DEFAULT_DATAPACK_SCAN_DIRS = List.of(
-            "assets", "sounds", "textures", "audio",
-            "ultimates", "ultimate", "abilities", "ability",
-            "basic_abilities", "passive_abilities", "augments",
-            "combat_items", "fightstyles", "moves", "weapon_vfx", "envelopments",
-            "mob_modifiers", "scripting", "scripts", "vfx", "icons"
+            "assets", "sounds", "textures", "audio", "scripts", "vfx", "icons"
     );
+    private static final Set<String> REGISTERED_DATAPACK_SCAN_DIRS = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Registers extra top-level datapack directories to seed {@link #listResourcesAcrossAllFolders}
+     * when scanning custom or mocked resource managers.
+     */
+    public static void registerDatapackScanDirs(String... dirs) {
+        if (dirs == null) {
+            return;
+        }
+        for (String dir : dirs) {
+            if (isValidDirectorySegment(dir)) {
+                REGISTERED_DATAPACK_SCAN_DIRS.add(dir.trim());
+            }
+        }
+    }
 
     /**
      * Lists resources across all datapack directories without invoking {@code ResourceManager.listResources("", ...)},
@@ -500,8 +514,10 @@ public class ResourceHelper {
         if (resourceManager == null || filter == null) {
             return collected;
         }
+        HnsBootstrapManager.ensureBootstrapped();
 
         Set<String> directories = new LinkedHashSet<>(DEFAULT_DATAPACK_SCAN_DIRS);
+        directories.addAll(REGISTERED_DATAPACK_SCAN_DIRS);
         Set<ResourceLocation> rootCandidateFiles = new LinkedHashSet<>();
 
         Set<PackResources> visitedPacks = Collections.newSetFromMap(new IdentityHashMap<>());

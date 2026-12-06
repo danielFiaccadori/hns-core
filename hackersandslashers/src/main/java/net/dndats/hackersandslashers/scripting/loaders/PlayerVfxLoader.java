@@ -21,8 +21,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reload listener responsible for loading reusable player-attached VFX definitions ({@code player_vfx})
- * from {@code .hns} scripts or {@code .json} files.
- * Scans {@code player_vfx/}, {@code scripts/player_vfx/}, {@code vfx/player/}, and {@code scripting/player_vfx/}.
+ * from {@code .hns} scripts.
+ * Scans {@code scripts/player_vfx/}.
  */
 public class PlayerVfxLoader extends HnsScriptReloadListener {
 

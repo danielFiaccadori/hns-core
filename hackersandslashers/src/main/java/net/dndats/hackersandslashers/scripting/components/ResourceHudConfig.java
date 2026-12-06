@@ -66,14 +66,14 @@ public record ResourceHudConfig(
             return new ResourceHudConfig(defaultType, 5, 2, DEFAULT_COLOR_RGB, DEFAULT_FADE_DELAY_MS, defaultOrder);
         }
 
-        String rawType = readString(hudObj, "type", "renderer", "style");
+        String rawType = readString(hudObj, "type");
         ResourceHudType type = ResourceHudType.fromString(rawType, defaultType);
 
-        int pills = readInt(hudObj, 5, "pills", "pillCount", "pill_count");
-        int segmentsPerPill = readInt(hudObj, 2, "segmentsPerPill", "segments_per_pill", "segments");
-        int colorRgb = parseHexColor(readString(hudObj, "color", "tint", "hexColor"), DEFAULT_COLOR_RGB);
-        long fadeDelay = Math.max(0L, readLong(hudObj, DEFAULT_FADE_DELAY_MS, "fadeOutDelayMs", "fade_out_delay_ms"));
-        int order = readInt(hudObj, defaultOrder, "order", "priority");
+        int pills = readInt(hudObj, 5, "pills");
+        int segmentsPerPill = readInt(hudObj, 2, "segmentsPerPill");
+        int colorRgb = parseHexColor(readString(hudObj, "color"), DEFAULT_COLOR_RGB);
+        long fadeDelay = Math.max(0L, readLong(hudObj, DEFAULT_FADE_DELAY_MS, "fadeOutDelayMs"));
+        int order = readInt(hudObj, defaultOrder, "order");
 
         return new ResourceHudConfig(type, pills, segmentsPerPill, colorRgb, fadeDelay, order);
     }

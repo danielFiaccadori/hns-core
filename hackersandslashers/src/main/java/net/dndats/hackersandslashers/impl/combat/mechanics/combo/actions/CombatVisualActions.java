@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
+import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.VfxDefinitionHelper;
 import net.dndats.hnscript.api.annotations.HnsAction;
@@ -42,7 +43,7 @@ public final class CombatVisualActions {
     private CombatVisualActions() {
     }
 
-    @HnsAction(value = "applyEnvelopment", aliases = {"applyWeaponVfx"}, visualSafe = true)
+    @HnsAction(value = "applyEnvelopment", visualSafe = true)
     public static void applyEnvelopment(CombatContext context, ActionParams params) {
         Player player = CombatActionSupport.resolvePlayerActor(context);
         if (player == null) {
@@ -62,11 +63,11 @@ public final class CombatVisualActions {
     public static void playSound(
             CombatContext context,
             ActionParams params,
-            @HnsParam("sound") String soundStr,
+            @HnsParam("sound") @Nullable String soundStr,
             @HnsParam(value = "pitch", defaultDouble = 1.0) float pitch,
             @HnsParam(value = "volume", defaultDouble = 1.0) float volume
     ) {
-        HnsSoundManager.playSoundAction(context, params, soundStr, pitch, volume);
+        CombatSoundHelper.playSoundActionWithEffectSupport(context, params, soundStr, pitch, volume);
     }
 
     @HnsAction(value = "spawnParticle", supportsAudience = true, visualSafe = true)
@@ -182,7 +183,7 @@ public final class CombatVisualActions {
                 options, px, py, pz, count, localVel.x, localVel.y, localVel.z, speed, true);
     }
 
-    @HnsAction(value = "spawnVfxEntity", aliases = {"spawnWorldVfx"}, supportsAudience = true, visualSafe = true)
+    @HnsAction(value = "spawnVfxEntity", supportsAudience = true, visualSafe = true)
     public static void spawnVfxEntity(CombatContext context, ActionParams params) {
         Entity anchor = CombatActionSupport.resolveAnchorEntity(context, params);
         if (anchor == null || anchor.level() == null) {
@@ -218,8 +219,8 @@ public final class CombatVisualActions {
     public static void playAnimation(
             CombatContext context,
             ActionParams params,
-            @HnsParam(value = "animation", aliases = {"name", "third_person"}) String anim,
-            @HnsParam(value = "firstPersonAnimation", aliases = {"first_person", "animationFp"}) String animFp,
+            @HnsParam("animation") String anim,
+            @HnsParam("firstPersonAnimation") String animFp,
             @HnsParam(value = "speed", defaultDouble = 1.0) float speed,
             @HnsParam(value = "mirror", defaultBoolean = false) boolean mirror,
             @HnsParam(value = "layer", defaultString = "") String layer
@@ -245,7 +246,7 @@ public final class CombatVisualActions {
         }
     }
 
-    @HnsAction(value = "attachPlayerVfx", aliases = {"attachEntityVfx"}, supportsAudience = true, visualSafe = true)
+    @HnsAction(value = "attachPlayerVfx", supportsAudience = true, visualSafe = true)
     public static void attachPlayerVfx(CombatContext context, ActionParams params) {
         Entity anchor = CombatActionSupport.resolveAnchorEntity(context, params);
         if (anchor == null || anchor.level() == null) {
@@ -328,11 +329,11 @@ public final class CombatVisualActions {
         }
     }
 
-    @HnsAction(value = "hitstop", aliases = {"hitStop"}, supportsAudience = true, visualSafe = true)
+    @HnsAction(value = "hitstop", supportsAudience = true, visualSafe = true)
     public static void hitstop(
             CombatContext context,
             ActionParams params,
-            @HnsParam(value = "ticks", aliases = {"duration"}, defaultInt = 4) int rawTicks
+            @HnsParam(value = "ticks", defaultInt = 4) int rawTicks
     ) {
         Entity anchor = CombatActionSupport.resolveActorSubject(context);
         if (anchor == null || anchor.level() == null) {

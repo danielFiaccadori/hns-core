@@ -121,11 +121,7 @@ public class ComboManager {
         if (item.isEmpty()) return false;
         
         CombatItem override = ItemHelper.resolveScriptStats(item);
-        if (override != null && override.itemCategory != null) {
-            return override.itemCategory == ItemCategory.WEAPON;
-        }
-        
-        return ItemHelper.getItemCategory(item) == ItemCategory.WEAPON;
+        return override != null && override.itemCategory == ItemCategory.WEAPON;
     }
 
     /**
@@ -161,6 +157,14 @@ public class ComboManager {
                     DefenseManager.cancel(ClientUtils.getClientPlayer());
                     ClientUtils.getClientPlayer().stopUsingItem();
                     
+                    state.isNextAttackPowerAttack = false;
+                    ClientUtils.invokeStartAttack();
+                    state.resetCharge();
+                    event.setCanceled(true);
+                    return;
+                }
+
+                if (PlayerHelper.isGuarding(ClientUtils.getClientPlayer())) {
                     state.isNextAttackPowerAttack = false;
                     ClientUtils.invokeStartAttack();
                     state.resetCharge();
@@ -257,6 +261,7 @@ public class ComboManager {
             BladeTracker.forceStopAttack();
             state.currentMoveId = null;
             state.attackSlowdownTicks = 0;
+            state.activeAttackTag = null;
         }
         return false;
     }
@@ -412,7 +417,7 @@ public class ComboManager {
             PlayerHelper.setLastStep(player, powerStep);
             PlayerHelper.setLastAttackItem(player, attackItem);
 
-            float finalAnimSpeed = calculateClampedSpeed(player, powerStep, move, false, false);
+            float finalAnimSpeed = calculateClampedSpeed(player, powerStep, move, false);
 
             String animToPlay = (move != null && move.animation != null) ? move.animation : powerAnim;
             AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
@@ -429,12 +434,10 @@ public class ComboManager {
                 releaseSounds = move.sounds.get("swing");
             }
 
-            if (releaseSounds == null || releaseSounds.isEmpty()) {
-                releaseSounds = CombatSoundHelper.getFallbackSwingSounds(player, attackItem, move, powerAnim);
-            }
-
             state.pendingAttackSounds.clear();
-            state.pendingAttackSounds.addAll(releaseSounds);
+            if (releaseSounds != null && !releaseSounds.isEmpty()) {
+                state.pendingAttackSounds.addAll(releaseSounds);
+            }
 
             state.currentMoveId = powerAnim;
             state.currentPowerAttackMultiplier = finalMultiplier;
@@ -484,21 +487,13 @@ public class ComboManager {
             return;
         }
 
-        if (isGrappling) {
+        if (isGrappling || isGuarding) {
             return;
         }
 
-        String eventKey = "hackersandslashers:hns_weapon_attack_event";
-        boolean isBash = false;
-        if (isGuarding) {
-            eventKey = "hackersandslashers:hns_weapon_bash_event";
-            isBash = true;
-            if (getBashCooldownPercent(player) < 100.0) {
-                return;
-            }
-        } else if (isMounted) {
-            eventKey = "hackersandslashers:hns_weapon_mounted_attack_event";
-        }
+        String eventKey = isMounted
+                ? "hackersandslashers:hns_weapon_mounted_attack_event"
+                : "hackersandslashers:hns_weapon_attack_event";
 
         MovesetActionData mainRawAction = (mainOverride != null && mainOverride.moveset != null) ? mainOverride.moveset.actions.get(eventKey) : null;
         boolean mainHasEvent = mainRawAction != null && mainRawAction.hasAnySteps();
@@ -580,7 +575,7 @@ public class ComboManager {
         }
 
         boolean isTimedRedirectedUltimate = isUltimate && FightStyleManager.hasRedirectedStyle(player);
-        boolean isBasicAttack = !isMounted && !isGrappling && (!isUltimate || isTimedRedirectedUltimate) && !state.isJumpAttack && !isBash;
+        boolean isBasicAttack = !isMounted && !isGrappling && (!isUltimate || isTimedRedirectedUltimate) && !state.isJumpAttack;
 
         float rawSpeed;
         if (isBasicAttack) {
@@ -720,9 +715,9 @@ public class ComboManager {
 
         if (!stepCostSpec.isEmpty()) {
             CombatResourceHelper.consumeCostSpec(player, stepCostSpec, false, false);
-            float legacyEnergy = step.energyCost != null ? step.energyCost : 0.0f;
-            if (legacyEnergy > 0.0f && player.level().isClientSide()) {
-                PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack(legacyEnergy));
+            float energyCost = (float) stepCostSpec.extractEnergyCost();
+            if (energyCost > 0.0f && player.level().isClientSide()) {
+                PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack(energyCost));
             }
         }
 
@@ -754,7 +749,7 @@ public class ComboManager {
 
         WeaponTrailOverride trailOverride = step.weaponVfx != null ? step.weaponVfx : (move != null ? move.weaponVfx : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
-        float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBash, isBasicAttack);
+        float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBasicAttack);
 
         int next = comboIndex + 1;
         if (next >= maxComboLength) {
@@ -776,15 +771,13 @@ public class ComboManager {
             soundsToPlay = step.sounds.get("swing");
         }
 
-        if (soundsToPlay == null || soundsToPlay.isEmpty()) {
-            soundsToPlay = CombatSoundHelper.getFallbackSwingSounds(player, attackItem, move, resolvedMoveId);
-        }
-
         AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
         initializeRootMotion(player, state, animToPlay, step, move);
 
         state.pendingAttackSounds.clear();
-        state.pendingAttackSounds.addAll(soundsToPlay);
+        if (soundsToPlay != null && !soundsToPlay.isEmpty()) {
+            state.pendingAttackSounds.addAll(soundsToPlay);
+        }
         float basePitch = Math.clamp(step.haste != null ? step.haste : 1.0f, 0.9F, 3F) + (player.getRandom().nextFloat() - 0.5F) * 0.2F;
 
         state.currentMoveId = resolvedMoveId;
@@ -832,6 +825,7 @@ public class ComboManager {
                     BladeTracker.forceStopAttack();
                     state.currentMoveId = null;
                     state.attackSlowdownTicks = 0;
+                    state.activeAttackTag = null;
                     PlayerHelper.setComboIndex(player, 0);
                     state.powerComboOffset = 0;
                     state.resetCharge();
@@ -1157,6 +1151,7 @@ public class ComboManager {
                 state.attackSlowdownTicks--;
 
                 if (state.attackSlowdownTicks == 0) {
+                    state.activeAttackTag = null;
                     CameraEffects.onAttackEnd();
 
                     var layer = ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
@@ -1218,6 +1213,7 @@ public class ComboManager {
                     state.currentMoveId = null;
                     state.currentAnimationTimeSeconds = 0.0f;
                     state.attackSlowdownTicks = 0;
+                    state.activeAttackTag = null;
 
                     if (isAnimFinished && !isMoving && !player.isSprinting() && player instanceof AbstractClientPlayer clientPlayer) {
                         DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
@@ -1234,11 +1230,11 @@ public class ComboManager {
             }
 
             if (!ClientUtils.hasScreen() && state.pressStartTick == -1 && Minecraft.getInstance().options.keyAttack.isDown()) {
-                if (ItemHelper.isHoldingCombatItem(player) && !PlayerHelper.isParrying(player) && !PlayerHelper.isMounted(player)) {
+                if (ItemHelper.isHoldingCombatItem(player) && !PlayerHelper.isParrying(player) && !PlayerHelper.isGuarding(player) && !PlayerHelper.isMounted(player)) {
                     boolean isStrictlyWeapon = isStrictlyWeapon(player.getMainHandItem());
                     HitResult hit = Minecraft.getInstance().hitResult;
                     boolean aimingAtBlock = hit != null && hit.getType() == HitResult.Type.BLOCK;
-                    if (!aimingAtBlock || isStrictlyWeapon || PlayerHelper.isGuarding(player)) {
+                    if (!aimingAtBlock || isStrictlyWeapon) {
                         state.pressStartTick = player.tickCount;
                         state.isNextAttackPowerAttack = false;
                     }
@@ -1338,38 +1334,9 @@ public class ComboManager {
         }
     }
     /**
-     * Retrieves the current bash cooldown progress percentage for the player (0.0 to 100.0).
-     *
-     * @param player The acting player.
-     * @return 100.0 if not on cooldown, otherwise the percentage elapsed.
-     */
-    public static double getBashCooldownPercent(Player player) {
-        if (player == null) return 100.0;
-        ClientCombatState state = getState(player);
-        if (state.bashStartTick < 0 || state.bashDurationTicks <= 0) {
-            return 100.0;
-        }
-        int elapsed = player.tickCount - state.bashStartTick;
-        if (elapsed >= state.bashDurationTicks) {
-            return 100.0;
-        }
-        return ((double) elapsed / state.bashDurationTicks) * 100.0;
-    }
-
-    /**
      * Calculates the clamped playback speed for an attack animation based on weapon speed, step haste, and root motion constraints.
      */
-    private static float calculateClampedSpeed(Player player, WeaponComboStep step, MoveDefinition move, boolean isBash, boolean isBasicAttack) {
-        if (isBash) {
-            float hasteFactor = step != null && step.haste != null ? step.haste : 1.0f;
-            int totalDurationTicks = Math.max(5, (int) Math.round(20.0f / hasteFactor));
-            if (player != null && player.level().isClientSide()) {
-                ClientCombatState state = getState(player);
-                state.bashStartTick = player.tickCount;
-                state.bashDurationTicks = totalDurationTicks;
-            }
-            return Mth.clamp(hasteFactor, 0.1f, 10.0f);
-        }
+    private static float calculateClampedSpeed(Player player, WeaponComboStep step, MoveDefinition move, boolean isBasicAttack) {
 
         String resolvedAnimId = (move != null && move.animation != null)
                 ? move.animation
@@ -1474,6 +1441,9 @@ public class ComboManager {
 
         state.attackSlowdownTicks = totalDuration;
         state.maxAttackSlowdownDuration = totalDuration;
+        state.activeAttackTag = (step != null && step.tag != null && !step.tag.isBlank())
+                ? step.tag.trim()
+                : null;
         
         if (BladeTracker.isEffectivelyAttacking()) {
             BladeTracker.forceStopAttack();
@@ -1503,11 +1473,7 @@ public class ComboManager {
         
         if (!state.pendingAttackSounds.isEmpty()) {
             float basePitch = 1.0f + (localPlayer.getRandom().nextFloat() - 0.5f) * 0.2f;
-            for (SoundLayer soundLayer : state.pendingAttackSounds) {
-                if (soundLayer.sound != null) {
-                    PlayerHelper.playSoundById(localPlayer, soundLayer.sound, soundLayer.volume, basePitch * soundLayer.pitch);
-                }
-            }
+            CombatSoundHelper.playSoundLayers(localPlayer, state.pendingAttackSounds, 1.0f, basePitch, false);
             state.pendingAttackSounds.clear();
         }
         
@@ -1750,6 +1716,7 @@ public class ComboManager {
             BladeTracker.forceStopAttack();
             state.currentMoveId = null;
             state.attackSlowdownTicks = 0;
+            state.activeAttackTag = null;
             state.currentLerpedMovespeedReduction = 0.0f;
             state.pendingDashImpulse = null;
             state.pendingJumpImpulse = null;
@@ -1980,9 +1947,9 @@ public class ComboManager {
 
         if (!stepCostSpec.isEmpty()) {
             CombatResourceHelper.consumeCostSpec(player, stepCostSpec, false, false);
-            float legacyEnergy = step.energyCost != null ? step.energyCost : 0.0f;
-            if (legacyEnergy > 0.0f && player.level().isClientSide()) {
-                PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack(legacyEnergy));
+            float energyCost = (float) stepCostSpec.extractEnergyCost();
+            if (energyCost > 0.0f && player.level().isClientSide()) {
+                PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack(energyCost));
             }
         }
         if (Boolean.TRUE.equals(step.respectCooldown)) {
@@ -2017,7 +1984,7 @@ public class ComboManager {
         WeaponTrailOverride trailOverride = step.weaponVfx != null ? step.weaponVfx : (move != null ? move.weaponVfx : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
 
-        float finalAnimSpeed = calculateClampedSpeed(player, step, move, false, false);
+        float finalAnimSpeed = calculateClampedSpeed(player, step, move, false);
 
         state.currentLastAttackComboTicker = 0;
         List<SoundLayer> soundsToPlay = null;
@@ -2027,15 +1994,13 @@ public class ComboManager {
             soundsToPlay = step.sounds.get("swing");
         }
 
-        if (soundsToPlay == null || soundsToPlay.isEmpty()) {
-            soundsToPlay = CombatSoundHelper.getFallbackSwingSounds(player, attackItem, move, chosenMoveId);
-        }
-
         AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
         initializeRootMotion(player, state, animToPlay, step, move);
 
         state.pendingAttackSounds.clear();
-        state.pendingAttackSounds.addAll(soundsToPlay);
+        if (soundsToPlay != null && !soundsToPlay.isEmpty()) {
+            state.pendingAttackSounds.addAll(soundsToPlay);
+        }
 
         state.currentMoveId = chosenMoveId;
         state.currentAttackAnimSpeed = finalAnimSpeed;

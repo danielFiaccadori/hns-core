@@ -19,7 +19,6 @@ import java.util.Map;
 public final class HnsParserHelper {
 
     public static final String HNS_EXTENSION = ".hns";
-    public static final String JSON_EXTENSION = ".json";
 
     private HnsParserHelper() {
         // Private constructor for stateless utility class
@@ -46,26 +45,6 @@ public final class HnsParserHelper {
     }
 
     /**
-     * Checks if the given path has the .json extension.
-     *
-     * @param path The file path or resource path.
-     * @return True if the path ends with .json (case-insensitive).
-     */
-    public static boolean isJsonFile(String path) {
-        return path != null && path.toLowerCase().endsWith(JSON_EXTENSION);
-    }
-
-    /**
-     * Checks if the given ResourceLocation represents a .json resource.
-     *
-     * @param location The ResourceLocation to inspect.
-     * @return True if the path ends with .json.
-     */
-    public static boolean isJsonFile(ResourceLocation location) {
-        return location != null && isJsonFile(location.getPath());
-    }
-
-    /**
      * Checks if the given path represents a Bedrock geometry or animation JSON asset
      * (.geo.json or .animation.json) that should not be parsed as an HnS domain script.
      *
@@ -81,17 +60,17 @@ public final class HnsParserHelper {
     }
 
     /**
-     * Checks if the given path is a supported HnS script file (.hns or .json).
+     * Checks if the given path is a supported HnS script file (.hns).
      *
      * @param path The file path or resource path.
      * @return True if supported script format.
      */
     public static boolean isSupportedScript(String path) {
-        return isHnsFile(path) || isJsonFile(path);
+        return isHnsFile(path);
     }
 
     /**
-     * Checks if the given ResourceLocation is a supported HnS script file (.hns or .json).
+     * Checks if the given ResourceLocation is a supported HnS script file (.hns).
      *
      * @param location The ResourceLocation to inspect.
      * @return True if supported script format.
@@ -101,7 +80,7 @@ public final class HnsParserHelper {
     }
 
     /**
-     * Strips either .hns or .json extension from the given path if present.
+     * Strips the .hns extension from the given path if present.
      *
      * @param path The resource path.
      * @return Cleaned path without extension.
@@ -112,9 +91,6 @@ public final class HnsParserHelper {
         }
         if (isHnsFile(path)) {
             return path.substring(0, path.length() - HNS_EXTENSION.length());
-        }
-        if (isJsonFile(path)) {
-            return path.substring(0, path.length() - JSON_EXTENSION.length());
         }
         return path;
     }

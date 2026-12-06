@@ -45,7 +45,6 @@ public final class HnsPropertyBinder {
             Field field,
             HnsProperty annotation,
             String primaryKey,
-            List<String> allKeys,
             Class<?> rawType,
             Type genericType
     ) {
@@ -58,7 +57,6 @@ public final class HnsPropertyBinder {
             Field field,
             HnsComponent annotation,
             String primaryKey,
-            List<String> allKeys,
             HnsComponentSchema<?> componentSchema
     ) {
     }
@@ -84,8 +82,7 @@ public final class HnsPropertyBinder {
                 }
                 field.setAccessible(true);
                 String primary = prop.value().trim().isEmpty() ? field.getName() : prop.value().trim();
-                List<String> keys = buildKeyList(primary, prop.aliases());
-                bindings.add(new PropertyBinding(field, prop, primary, keys, field.getType(), field.getGenericType()));
+                bindings.add(new PropertyBinding(field, prop, primary, field.getType(), field.getGenericType()));
             }
         }
         return List.copyOf(bindings);
@@ -109,9 +106,8 @@ public final class HnsPropertyBinder {
                 }
                 field.setAccessible(true);
                 String primary = comp.value().trim().isEmpty() ? field.getName() : comp.value().trim();
-                List<String> keys = buildKeyList(primary, comp.aliases());
                 HnsComponentSchema<?> schema = HnsComponentSchema.of(field.getType());
-                bindings.add(new ComponentFieldBinding(field, comp, primary, keys, schema));
+                bindings.add(new ComponentFieldBinding(field, comp, primary, schema));
             }
         }
         return List.copyOf(bindings);
@@ -164,9 +160,9 @@ public final class HnsPropertyBinder {
             @Nullable String defaultNamespace
     ) {
         HnsProperty meta = binding.annotation();
-        JsonElement found = primaryBlock != null ? findInObject(primaryBlock, binding.allKeys()) : null;
+        JsonElement found = primaryBlock != null ? findInObject(primaryBlock, binding.primaryKey()) : null;
         if (found == null || found.isJsonNull()) {
-            found = findElement(binding.allKeys(), meta.scope(), setupObj, rootObj);
+            found = findElement(binding.primaryKey(), meta.scope(), setupObj, rootObj);
         }
 
         if (found == null || found.isJsonNull()) {
@@ -196,23 +192,19 @@ public final class HnsPropertyBinder {
     }
 
     /**
-     * Finds the first matching non-null {@link JsonElement} for {@code keys} in {@code setupObj} and/or {@code rootObj}
-     * according to {@code scope}.
+     * Finds the non-null {@link JsonElement} for {@code key} in {@code setupObj} or {@code rootObj}
+     * according strictly to {@code scope}.
      */
     @Nullable
     public static JsonElement findElement(
-            List<String> keys,
+            String key,
             PropertyScope scope,
             @Nullable JsonObject setupObj,
             @Nullable JsonObject rootObj
     ) {
         return switch (scope) {
-            case SETUP_ONLY -> findInObject(setupObj, keys);
-            case ROOT_ONLY -> findInObject(rootObj, keys);
-            case SETUP_THEN_ROOT -> {
-                JsonElement inSetup = findInObject(setupObj, keys);
-                yield inSetup != null ? inSetup : findInObject(rootObj, keys);
-            }
+            case SETUP_ONLY -> findInObject(setupObj, key);
+            case ROOT_ONLY -> findInObject(rootObj, key);
         };
     }
 
@@ -599,34 +591,14 @@ public final class HnsPropertyBinder {
     }
 
     @Nullable
-    public static JsonElement findInObject(@Nullable JsonObject obj, List<String> keys) {
-        if (obj == null) {
+    public static JsonElement findInObject(@Nullable JsonObject obj, @Nullable String key) {
+        if (obj == null || key == null || key.isBlank()) {
             return null;
         }
-        for (String key : keys) {
-            if (obj.has(key) && !obj.get(key).isJsonNull()) {
-                return obj.get(key);
-            }
+        if (obj.has(key) && !obj.get(key).isJsonNull()) {
+            return obj.get(key);
         }
         return null;
-    }
-
-    public static List<String> buildKeyList(String primary, String[] aliases) {
-        List<String> keys = new ArrayList<>();
-        if (primary != null && !primary.isBlank()) {
-            keys.add(primary.trim());
-        }
-        if (aliases != null) {
-            for (String alias : aliases) {
-                if (alias != null && !alias.isBlank()) {
-                    String trimmed = alias.trim();
-                    if (!keys.contains(trimmed)) {
-                        keys.add(trimmed);
-                    }
-                }
-            }
-        }
-        return List.copyOf(keys);
     }
 
     private static List<Class<?>> collectLineage(Class<?> leafClass) {

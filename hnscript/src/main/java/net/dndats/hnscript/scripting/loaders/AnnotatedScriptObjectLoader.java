@@ -38,8 +38,7 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
     public AnnotatedScriptObjectLoader(HnsObjectSchema<T> schema) {
         super(
                 schema.getDirectory(),
-                schema.getCanonicalRootType(),
-                schema.getAlternateDirectories().toArray(new String[0])
+                schema.getCanonicalRootType()
         );
         this.schema = schema;
     }
@@ -125,15 +124,6 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
                     }
                     loaded.put(key, instance);
                 }
-            }, (id, json) -> {
-                T instance = this.schema.fromJson(json, id);
-                if (instance != null) {
-                    ResourceLocation key = instance.getId() != null ? instance.getId() : id;
-                    if (instance.getId() == null) {
-                        instance.setId(key);
-                    }
-                    loaded.put(key, instance);
-                }
             });
         }
         replaceAll(loaded);
@@ -167,31 +157,6 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
     }
 
     /**
-     * Parses, registers, and stages a raw {@code .json} script source into this loader.
-     */
-    @Nullable
-    public T registerFromJsonSource(String rawJsonSource, ResourceLocation fileId) {
-        if (rawJsonSource == null || fileId == null) {
-            return null;
-        }
-        JsonObject json = HnsExtensionInterpreter.interpret(rawJsonSource, fileId.toString());
-        if (json == null) {
-            return null;
-        }
-        T instance = this.schema.fromJson(json, fileId);
-        if (instance != null) {
-            ResourceLocation canonicalId = instance.getId() != null ? instance.getId() : fileId;
-            if (instance.getId() == null) {
-                instance.setId(canonicalId);
-            }
-            this.rawJsonSources.put(canonicalId, rawJsonSource);
-            this.objects.put(canonicalId, instance);
-            PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), this.objects.values());
-        }
-        return instance;
-    }
-
-    /**
      * Atomically replaces all loaded script objects in this loader.
      */
     public void replaceAll(@Nullable Map<ResourceLocation, T> incoming) {
@@ -216,7 +181,6 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         this.objects.clear();
         this.parsedScripts.clear();
         this.rawHnsSources.clear();
-        this.rawJsonSources.clear();
         PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), Collections.emptyList());
     }
 

@@ -1,9 +1,5 @@
-﻿fightstyle {
+fightstyle {
     setup {
-        weaponCategory = "RANGED"
-        weaponStyle = "CROSSBOW"
-        handedness = "ONE_HANDED"
-
         stances {
                 mounted {
                     onIdle = "hackersandslashers:one_handed_mounted_idle"

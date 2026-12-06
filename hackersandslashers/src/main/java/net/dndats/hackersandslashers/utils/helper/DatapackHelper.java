@@ -352,6 +352,6 @@ public class DatapackHelper {
             }
         }
         
-        return combat.moveset != null && !combat.moveset.isEmpty() ? combat.moveset : combat.unarmedMoveset;
+        return combat.unarmedMoveset;
     }
 }

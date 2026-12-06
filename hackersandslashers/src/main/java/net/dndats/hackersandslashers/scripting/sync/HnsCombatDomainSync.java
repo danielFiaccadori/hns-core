@@ -71,9 +71,7 @@ public final class HnsCombatDomainSync {
         AbilityLoader.INSTANCE.loadBuiltinFallbackAbilities();
         ScriptSyncHelper.forEachEntry(data,
                 (id, parsed) -> AbilityLoader.INSTANCE.registerAbility(
-                        AbilityLoader.createAbility(parsed.rootObject(), parsed, id)),
-                (id, json) -> AbilityLoader.INSTANCE.registerAbility(
-                        AbilityLoader.createAbility(json, null, id))
+                        AbilityLoader.createAbility(parsed.rootObject(), parsed, id))
         );
     }
 
@@ -98,11 +96,6 @@ public final class HnsCombatDomainSync {
                 existing.populateFromParsedScript(parsed);
             } else {
                 RuneDefinitionLoader.INSTANCE.runes.put(id, schema.fromParsedScript(parsed, id));
-            }
-        }, (id, json) -> {
-            syncedIds.add(id);
-            if (!RuneDefinitionLoader.INSTANCE.runes.containsKey(id)) {
-                RuneDefinitionLoader.INSTANCE.runes.put(id, schema.fromJson(json, id));
             }
         });
         RuneDefinitionLoader.INSTANCE.runes.keySet().retainAll(syncedIds);
@@ -134,11 +127,6 @@ public final class HnsCombatDomainSync {
                 if (def != null && def.getId() != null) {
                     loaded.put(def.getId(), def);
                 }
-            }, (id, json) -> {
-                CombatResourceDefinition def = schema.fromJson(json, id);
-                if (def.getId() != null) {
-                    loaded.put(def.getId(), def);
-                }
             });
         }
         CombatResourceDefinitionLoader.INSTANCE.replaceAll(loaded);
@@ -153,9 +141,6 @@ public final class HnsCombatDomainSync {
                 JsonObject obj = parsed.rootObject();
                 ResourceLocation profileId = AnimatableChannelLoader.resolveProfileId(id, obj);
                 loaded.put(profileId, schema.fromParsedScript(parsed, profileId));
-            }, (id, json) -> {
-                ResourceLocation profileId = AnimatableChannelLoader.resolveProfileId(id, json);
-                loaded.put(profileId, schema.fromJson(json, profileId));
             });
         }
         HnsScriptReloadListener.replaceMapContents(AnimatableChannelLoader.INSTANCE.profiles, loaded);
@@ -173,8 +158,7 @@ public final class HnsCombatDomainSync {
         target.clear();
         HnsObjectSchema<T> schema = HnsObjectSchema.of(type);
         ScriptSyncHelper.forEachEntry(data,
-                (id, parsed) -> putSyncedEntry(target, id, schema.fromParsedScript(parsed, id), forceEntryId),
-                (id, json) -> putSyncedEntry(target, id, schema.fromJson(json, id), forceEntryId)
+                (id, parsed) -> putSyncedEntry(target, id, schema.fromParsedScript(parsed, id), forceEntryId)
         );
     }
 

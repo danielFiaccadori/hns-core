@@ -78,8 +78,10 @@ public class VfxRenderParametersTest {
         Assertions.assertEquals(0.0f, brightFadeOut.sampleAlpha(1.0f), 0.0001f);
 
         String channelScript = """
-                vfx_channel {
-                    id = "test:custom_emissive"
+                animatable_channel {
+                    setup {
+                        id = "test:custom_emissive"
+                    }
                     channels {
                         alpha = [
                             { at = 0.0, value = 1.0 },

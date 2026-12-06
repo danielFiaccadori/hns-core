@@ -5,6 +5,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.PropertyScope;
@@ -33,8 +36,9 @@ import java.util.stream.Collectors;
  */
 @HnsComponent(
         value = "abilities",
-        aliases = {"attachedAbilities", "attached_abilities"},
-        scope = PropertyScope.ROOT_ONLY
+        targets = {CombatItem.class, RuneDefinition.class},
+        scope = PropertyScope.ROOT_ONLY,
+        allowDynamicKeys = true
 )
 public class AbilitiesComponent implements ScriptComponent {
 
@@ -273,7 +277,7 @@ public class AbilitiesComponent implements ScriptComponent {
                     continue;
                 }
                 Object val = HnsParserHelper.jsonElementToJavaObject(entry.getValue());
-                if (val instanceof String str && HnsSoundHelper.isSoundParameterKey(entry.getKey())) {
+                if (val instanceof String str && CombatSoundHelper.isCombatSoundParameterKey(entry.getKey())) {
                     val = HnsSoundHelper.resolveSoundString(str);
                 }
                 params.put(entry.getKey(), val);

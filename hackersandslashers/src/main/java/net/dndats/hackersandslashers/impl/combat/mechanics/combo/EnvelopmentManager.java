@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -115,7 +116,7 @@ public class EnvelopmentManager {
             return;
         }
 
-        TrailDefinition def = TrailDefinitionLoader.getWeaponVfxOrFallback(envelopmentId);
+        TrailDefinition def = TrailDefinitionLoader.INSTANCE.getTrail(ScriptIdHelper.resolveScriptId(envelopmentId));
         if (def == null || def.getEffectiveEnvelopmentLayers().isEmpty()) {
             return;
         }

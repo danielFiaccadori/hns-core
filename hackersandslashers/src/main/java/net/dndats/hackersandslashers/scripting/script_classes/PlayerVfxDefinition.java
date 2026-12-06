@@ -14,10 +14,11 @@ import net.minecraft.resources.ResourceLocation;
 @HnsObject(
         value = "player_vfx",
         directory = "scripts/player_vfx",
-        capability = ScriptEventCapability.VISUAL_ONLY,
+        capability = ScriptEventCapability.CLIENT_SIDE,
         syncOrder = 80,
         requireSetupBlock = true,
-        requireSetupId = false
+        requireSetupId = false,
+        allowDynamicKeys = true
 )
 public class PlayerVfxDefinition extends VisualEffectDefinition {
 

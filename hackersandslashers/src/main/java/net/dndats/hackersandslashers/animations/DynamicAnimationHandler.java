@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.animations;
 
+import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
@@ -19,6 +20,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -36,6 +38,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Client-side animation handler responsible for dynamically updating player poses,
@@ -146,15 +149,21 @@ public class DynamicAnimationHandler {
         );
         
         ItemStack mainHand = player.getMainHandItem();
+        ItemStack offHand = player.getOffhandItem();
         boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && mainHand.isEmpty();
+        boolean isUsingItem = player.isUsingItem();
+        boolean isUsingOffhandItem = isUsingItem && player.getUsedItemHand() == InteractionHand.OFF_HAND;
+        boolean isUsingMainhandItem = isUsingItem && player.getUsedItemHand() == InteractionHand.MAIN_HAND;
         boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
-                || ItemHelper.isMeleeWeapon(player.getOffhandItem())
+                || ItemHelper.getHandedness(offHand).equals(WeaponHandedness.MULTI_HANDED)
+                || ItemHelper.isMeleeWeapon(offHand)
+                || isUsingOffhandItem
                 || isUnarmedCombat;
 
         fpPoseLayer.setFirstPersonConfiguration(
                 new FirstPersonConfiguration()
                         .setShowArmor(false)
-                        .setShowRightArm(!mainHand.isEmpty() || isUnarmedCombat)
+                        .setShowRightArm(!mainHand.isEmpty() || isUnarmedCombat || isUsingMainhandItem)
                         .setShowLeftArm(shouldAttackDisplayLeftArm)
         );
 
@@ -166,7 +175,8 @@ public class DynamicAnimationHandler {
 
         boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
         boolean isCrouching = player.isCrouching();
-        boolean isUsingItem = player.isUsingItem();
+        String itemUseTp = isUsingItem ? resolveItemUseAnimation(player, false) : null;
+        String itemUseFp = isUsingItem ? resolveItemUseAnimation(player, true) : null;
         
         boolean isDefending = false;
         var defenseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DEFENSE_LAYER);
@@ -237,8 +247,8 @@ public class DynamicAnimationHandler {
                 animPathTp = stances.getOnIdle(player, false);
                 animPathFp = state.scriptedFirstPersonOverride;
             } else if (isUsingItem) {
-                animPathTp = stances.getOnItemUse(player, false) != null ? stances.getOnItemUse(player, false) : "idle";
-                animPathFp = stances.getOnItemUse(player, true) != null ? stances.getOnItemUse(player, true) : stances.getOnIdle(player, true);
+                animPathTp = itemUseTp != null ? itemUseTp : "idle";
+                animPathFp = itemUseFp != null ? itemUseFp : "idle";
             } else if (isCrouching) {
                 poseLayer.resetJumpCycle();
                 if (state != null && state.isLeaningLeft) {
@@ -381,8 +391,8 @@ public class DynamicAnimationHandler {
             }
         } else if (isUsingItem) {
             poseLayer.resetJumpCycle();
-            animPathTp = "idle";
-            animPathFp = "idle";
+            animPathTp = itemUseTp != null ? itemUseTp : "idle";
+            animPathFp = itemUseFp != null ? itemUseFp : "idle";
         } else if (isCrouching) {
             poseLayer.resetJumpCycle();
             if (state != null && state.isLeaningLeft) {
@@ -417,8 +427,8 @@ public class DynamicAnimationHandler {
 
         if (animPathTp == null) animPathTp = "idle";
         
-        ResourceLocation targetAnimTp = animPathTp.contains(":") ? ResourceLocation.parse(animPathTp) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPathTp);
-        ResourceLocation targetAnimFp = animPathFp == null ? null : (animPathFp.contains(":") ? ResourceLocation.parse(animPathFp) : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPathFp));
+        ResourceLocation targetAnimTp = parseAnimationLocation(animPathTp);
+        ResourceLocation targetAnimFp = parseAnimationLocation(animPathFp);
 
         int fadeTicks = 5;
 
@@ -567,5 +577,42 @@ public class DynamicAnimationHandler {
         var jumpEffect = player.getEffect(MobEffects.JUMP);
         int jumpBoostLevel = jumpEffect != null ? jumpEffect.getAmplifier() + 1 : 0;
         return CombatHelper.computeJumpTakeoffSpeed(baseStrength, jumpBoostLevel);
+    }
+
+    /**
+     * Resolves an explicitly configured {@code onItemUse} animation from the currently used item
+     * (mainhand or offhand), returning {@code null} when none is configured or the animation asset
+     * is not loaded so callers fall back cleanly to the vanilla pose.
+     *
+     * @param player        The player currently using an item.
+     * @param isFirstPerson Whether the first-person variant should be resolved.
+     * @return The animation ID if configured and loaded, otherwise {@code null}.
+     */
+    @Nullable
+    private static String resolveItemUseAnimation(Player player, boolean isFirstPerson) {
+        ItemStack useItem = player.getUseItem();
+        if (useItem.isEmpty()) {
+            return null;
+        }
+        CombatItem useStats = ItemHelper.resolveScriptStats(useItem, player);
+        if (useStats == null || useStats.stances == null || useStats.stances.onItemUse == null) {
+            return null;
+        }
+        String anim = useStats.stances.getExplicitOnItemUse(player, isFirstPerson);
+        if (anim == null || anim.isBlank() || anim.equals("idle")) {
+            return null;
+        }
+        ResourceLocation animLoc = parseAnimationLocation(anim);
+        return animLoc != null && PlayerAnimResources.hasAnimation(animLoc) ? anim : null;
+    }
+
+    @Nullable
+    private static ResourceLocation parseAnimationLocation(@Nullable String animPath) {
+        if (animPath == null || animPath.isBlank()) {
+            return null;
+        }
+        return animPath.contains(":")
+                ? ResourceLocation.parse(animPath)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animPath);
     }
 }

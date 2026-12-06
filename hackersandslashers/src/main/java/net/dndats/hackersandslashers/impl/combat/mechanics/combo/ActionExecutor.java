@@ -58,7 +58,7 @@ public class ActionExecutor {
     }
 
     /**
-     * Returns whether an HnScript action is strictly audiovisual and safe inside {@code VISUAL_ONLY} scripts.
+     * Returns whether an HnScript action is strictly audiovisual and safe inside {@code CLIENT_SIDE} scripts.
      */
     public static boolean isVisualSafeAction(@Nullable String actionName) {
         return ScriptActionRegistry.isVisualSafeAction(actionName);
@@ -87,7 +87,7 @@ public class ActionExecutor {
 
     /**
      * Registers a combat action receiving evaluated {@link ActionParams} directly along with
-     * explicit audience-scoping and {@code VISUAL_ONLY} capability flags.
+     * explicit audience-scoping and {@code CLIENT_SIDE} capability flags.
      */
     public static void register(
             String actionName,

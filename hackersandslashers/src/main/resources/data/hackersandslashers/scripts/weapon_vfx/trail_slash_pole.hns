@@ -43,7 +43,7 @@ weapon_vfx {
         ]
     }
 
-    terrainSliceParticle {
+    terrainSliceParticles {
         id = "terrain"
         textures = [
             "hackersandslashers:textures/vfx/terrain_slice.png"
@@ -57,7 +57,7 @@ weapon_vfx {
         }
     }
 
-    impactParticle {
+    impactParticles {
         id = "impact"
         renderParameters {
             textureSmoothing = true

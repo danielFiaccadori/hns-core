@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Server-to-client packet carrying GZIP-compressed raw datapack {@code .hns} and legacy {@code .json}
+ * Server-to-client packet carrying GZIP-compressed raw datapack {@code .hns}
  * script sources so remote multiplayer clients recompile all registered script domains automatically.
  */
 public record S2C_PacketSyncHnsScripts(byte[] compressedBundle) implements CustomPacketPayload {

@@ -1,13 +1,9 @@
 ﻿fightstyle {
     setup {
-        weaponCategory = "MELEE"
-        weaponStyle = "AXE"
-        handedness = "ONE_HANDED"
-
         stances {
                 onIdle {
-                    third_person = "hackersandslashers:hns_axe_idle"
-                    first_person = "hackersandslashers:hns_axe_idle_fp"
+                    thirdPerson = "hackersandslashers:hns_axe_idle"
+                    firstPerson = "hackersandslashers:hns_axe_idle_fp"
                 }
                 onRoll = "hackersandslashers:roll_front"
                 mounted {
@@ -24,7 +20,7 @@
                         {
                             attack = "hackersandslashers:hnsattack_axe_hit"
                             hitType = "SLAM"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash
                             events {
@@ -35,6 +31,9 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -49,8 +48,8 @@
                         {
                             attack = "hackersandslashers:hnsattack_axe_hit"
                             hitType = "SLAM"
-                            used_hand = "RIGHT"
-                            damage_multiplier = "1"
+                            usedHand = "RIGHT"
+                            damageMultiplier = "1"
                             haste = "1"
                             weaponVfx = trail_slash
                             events {
@@ -61,6 +60,9 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -73,8 +75,8 @@
                         {
                             attack = "hackersandslashers:hnsattack_axe_hit"
                             hitType = "SLASH"
-                            damage_multiplier = "1"
-                            used_hand = "LEFT"
+                            damageMultiplier = "1"
+                            usedHand = "LEFT"
                             haste = "1"
                             weaponVfx = trail_slash
                             events {
@@ -85,6 +87,9 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"
@@ -101,7 +106,7 @@
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             haste = "0.8"
                             weaponVfx = trail_slash
                             events {
@@ -112,6 +117,9 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"

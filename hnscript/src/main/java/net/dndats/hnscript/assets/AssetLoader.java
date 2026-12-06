@@ -1,7 +1,6 @@
 package net.dndats.hnscript.assets;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.network.S2C_PacketSyncAssets;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
@@ -20,8 +19,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -112,7 +109,7 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
             if (p.endsWith(".ogg") || p.endsWith(".png") || HnsParserHelper.isBedrockAssetFile(p)) {
                 return true;
             }
-            return p.startsWith("assets/") && (p.endsWith(".json") || HnsParserHelper.isHnsFile(p));
+            return p.startsWith("assets/") && HnsParserHelper.isHnsFile(p);
         });
 
         for (Map.Entry<ResourceLocation, Resource> entry : rawResources.entrySet()) {
@@ -129,7 +126,7 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
                 } else if (HnsParserHelper.isBedrockAssetFile(path)) {
                     byte[] bytes = stream.readAllBytes();
                     registerRawAssetEntry(fileLoc, bytes, prepared.models, "", "assets/");
-                } else if (path.startsWith("assets/") && (path.endsWith(".json") || HnsParserHelper.isHnsFile(path))) {
+                } else if (path.startsWith("assets/") && HnsParserHelper.isHnsFile(path)) {
                     parseAssetDefinition(fileLoc, stream, prepared);
                 }
             } catch (Exception e) {
@@ -302,13 +299,7 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
 
     private void parseAssetDefinition(ResourceLocation fileLoc, InputStream stream, PreparedAssets prepared) {
         try {
-            JsonObject json;
-            if (HnsParserHelper.isHnsFile(fileLoc.getPath())) {
-                json = HnsExtensionInterpreter.interpret(stream, fileLoc.toString());
-            } else {
-                json = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
-            }
-
+            JsonObject json = HnsExtensionInterpreter.interpret(stream, fileLoc.toString());
             if (json == null) return;
 
             String type = null;

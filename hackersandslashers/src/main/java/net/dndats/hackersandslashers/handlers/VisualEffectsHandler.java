@@ -11,10 +11,7 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-/**
- * Event Handler for the client-side visual effects pipeline.
- * Intercepts engine lifecycle and render events, delegating all logic to VisualEffectsManager.
- */
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class VisualEffectsHandler {
 

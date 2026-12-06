@@ -1,7 +1,6 @@
 package net.dndats.hackersandslashers.scripting.components;
 
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
@@ -11,12 +10,11 @@ import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 
 /**
- * Component storing custom attack sound resource identifiers for combat items or fight styles.
+ * Component storing custom attack sound resource identifiers for combat items.
  */
 @HnsComponent(
         value = "attackSound",
-        aliases = {"attack_sound"},
-        targets = {CombatItem.class, FightStyle.class},
+        targets = {CombatItem.class},
         scope = PropertyScope.ROOT_ONLY
 )
 public class CombatSoundComponent implements ScriptComponent {

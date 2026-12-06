@@ -452,17 +452,9 @@ public class AfterimageManager {
                 && !step.sounds.get("swing").isEmpty()) {
             soundsToPlay = step.sounds.get("swing");
         }
-        if (soundsToPlay == null || soundsToPlay.isEmpty()) {
-            soundsToPlay = CombatSoundHelper.getFallbackSwingSounds(player, attackWeapon, move, animToPlay);
-        }
         if (soundsToPlay != null) {
             float basePitch = 1.0f + (player.getRandom().nextFloat() - 0.5f) * 0.25f;
-            for (SoundLayer soundLayer : soundsToPlay) {
-                if (soundLayer.sound != null) {
-                    PlayerHelper.playSoundById(player, soundLayer.sound, soundLayer.volume * 0.8f,
-                            basePitch * soundLayer.pitch);
-                }
-            }
+            CombatSoundHelper.playSoundLayers(player, soundsToPlay, 0.8f, basePitch, false);
         }
 
         if (step != null) {

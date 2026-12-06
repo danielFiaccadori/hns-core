@@ -72,7 +72,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                             if (event.isJumping && !event.isMounted) {
                                 performAttack {
                                     attack = attack
-                                    damage_multiplier = damageMultiplier
+                                    damageMultiplier = damageMultiplier
                                     tag = "test_slam"
                                 }
                             }
@@ -93,6 +93,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     setup {
                         applyTo { byKeywords = ["mace"] }
                         fightstyle = "hackersandslashers:mace"
+                        weaponCategory = "MELEE"
                         weaponStyle = "MACE"
                         handedness = "ONE_HANDED"
                         itemCategory = "WEAPON"
@@ -152,10 +153,6 @@ public class ParameterizedAbilityAndAttackInputTest {
         ParsedHnsScript styleParsed = HnsExtensionParser.parseScript("""
                 fightstyle {
                     setup {
-                        weaponCategory = "MELEE"
-                        weaponStyle = "MACE"
-                        handedness = "ONE_HANDED"
-                        ultimate = null
                         stances {}
                         moveset {}
                     }
@@ -167,13 +164,36 @@ public class ParameterizedAbilityAndAttackInputTest {
                     ]
                 }
                 """, "test_style.hns");
-        FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(styleParsed.rootObject());
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                HnsObjectSchema.of(FightStyle.class).fromJson(styleParsed.rootObject()),
+                "FightStyle must reject abilities in strict literal mode");
+
+        ParsedHnsScript baseItemParsed = HnsExtensionParser.parseScript("""
+                combat_item {
+                    setup {
+                        applyTo { byKeywords = ["mace"] }
+                        fightstyle = "hackersandslashers:mace"
+                        weaponCategory = "MELEE"
+                        weaponStyle = "MACE"
+                        handedness = "ONE_HANDED"
+                        itemCategory = "WEAPON"
+                    }
+                    abilities = [
+                        "hackersandslashers:jump_attack" {
+                            haste = 1.5
+                            weaponVfx = "hackersandslashers:trail_smash"
+                        }
+                    ]
+                }
+                """, "test_base_item.hns");
+        CombatItem baseItem = HnsObjectSchema.of(CombatItem.class).fromJson(baseItemParsed.rootObject());
 
         ParsedHnsScript itemParsed = HnsExtensionParser.parseScript("""
                 combat_item {
                     setup {
                         applyTo { byKeywords = ["mace"] }
                         fightstyle = "hackersandslashers:mace"
+                        weaponCategory = "MELEE"
                         weaponStyle = "MACE"
                         handedness = "ONE_HANDED"
                         itemCategory = "WEAPON"
@@ -187,7 +207,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                 }
                 """, "test_item.hns");
         CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(itemParsed.rootObject());
-        CombatItem merged = item.mergeWith(style.toCombatItem());
+        CombatItem merged = item.mergeWith(baseItem);
 
         AbilitiesComponent mergedAbilities = merged.getComponent(AbilitiesComponent.class);
         Assertions.assertNotNull(mergedAbilities);
@@ -215,15 +235,15 @@ public class ParameterizedAbilityAndAttackInputTest {
         JsonObject stepJson = new JsonObject();
         stepJson.addProperty("attack", "hackersandslashers:hnsattack_one_handed_mace_slam");
         stepJson.addProperty("hitType", "SLAM");
-        stepJson.addProperty("attack_sound", "   ");
-        stepJson.addProperty("impact_sound", "hackersandslashers:mace_impact");
+        stepJson.addProperty("swingSound", "   ");
+        stepJson.addProperty("impactSound", "hackersandslashers:mace_impact");
         stepJson.addProperty("tag", "jump_attack");
         stepJson.addProperty("respectCooldown", true);
 
         WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(stepJson, null);
         Assertions.assertEquals("jump_attack", step.tag);
         Assertions.assertEquals(Boolean.TRUE, step.respectCooldown);
-        Assertions.assertFalse(step.sounds.containsKey("swing"), "Blank attack_sound must not create empty SoundLayer");
+        Assertions.assertFalse(step.sounds.containsKey("swing"), "Blank swingSound must not create empty SoundLayer");
         Assertions.assertEquals(1, step.sounds.get("impact").size());
         Assertions.assertEquals("hackersandslashers:mace_impact", step.sounds.get("impact").get(0).sound);
     }
@@ -234,7 +254,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         List<String> dispatchedSteps = new ArrayList<>();
         ActionExecutor.register("testCaptureStep", (CombatContext ctx, JsonObject params) -> {
             String attack = params.has("attack") ? params.get("attack").getAsString() : "";
-            double mult = params.has("damage_multiplier") ? params.get("damage_multiplier").getAsDouble() : 1.0;
+            double mult = params.has("damageMultiplier") ? params.get("damageMultiplier").getAsDouble() : 1.0;
             dispatchedSteps.add(attack + "@" + mult);
         });
 
@@ -251,7 +271,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                             if (event.isJumping) {
                                 testCaptureStep {
                                     attack = attack
-                                    damage_multiplier = damageMultiplier
+                                    damageMultiplier = damageMultiplier
                                 }
                             }
                         }
@@ -267,6 +287,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     setup {
                         applyTo { byKeywords = ["sword_a"] }
                         fightstyle = "hackersandslashers:sword"
+                        weaponCategory = "MELEE"
                         weaponStyle = "SWORD"
                         handedness = "ONE_HANDED"
                         itemCategory = "WEAPON"
@@ -284,6 +305,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     setup {
                         applyTo { byKeywords = ["mace_b"] }
                         fightstyle = "hackersandslashers:mace"
+                        weaponCategory = "MELEE"
                         weaponStyle = "MACE"
                         handedness = "ONE_HANDED"
                         itemCategory = "WEAPON"
@@ -348,6 +370,7 @@ public class ParameterizedAbilityAndAttackInputTest {
 
             Assertions.assertFalse(raw.contains("hns_weapon_grapple_attack_event"), fileName + " must not contain grapple attack event");
             Assertions.assertFalse(raw.contains("hns_weapon_jump_attack_event"), fileName + " must not contain jump attack event");
+            Assertions.assertFalse(raw.contains("hns_weapon_bash_event"), fileName + " must not contain obsolete bash attack event");
             Assertions.assertFalse(raw.contains("hns_weapon_ultimate_attack_event"), fileName + " must not contain obsolete ultimate attack event");
             Assertions.assertFalse(raw.contains("onPowerAttack"), fileName + " must not contain inline onPowerAttack block");
 
@@ -356,13 +379,8 @@ public class ParameterizedAbilityAndAttackInputTest {
             FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(parsed.rootObject());
             style.populateFromParsedScript(parsed);
 
-            if ("punches.hns".equals(fileName)) {
-                Assertions.assertEquals(List.of(powerAttackId), style.getAttachedAbilityIds(),
-                        "Unarmed fallback fightstyle punches.hns should attach power_attack");
-            } else {
-                Assertions.assertTrue(style.getAttachedAbilityIds().isEmpty(),
-                        "FightStyle " + fileName + " must not declare abilities directly (attach in combat_item)");
-            }
+            Assertions.assertTrue(style.getAttachedAbilityIds().isEmpty(),
+                    "FightStyle " + fileName + " must not declare abilities directly (attach in combat_item)");
         }
 
         Path combatItemsDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/combat_items");
@@ -370,7 +388,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         try (Stream<Path> stream = Files.list(combatItemsDir)) {
             itemFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
-        Assertions.assertEquals(22, itemFiles.size());
+        Assertions.assertEquals(23, itemFiles.size());
 
         Set<String> expectedJumpAttackItems = Set.of(
                 "axe.hns", "battleaxe.hns", "chakram.hns", "glaive.hns",
@@ -381,7 +399,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         Set<String> expectedPowerAttackItems = Set.of(
                 "battleaxe.hns", "chakram.hns", "dagger.hns", "glaive.hns",
                 "greatsword.hns", "hammer.hns", "katana.hns", "knife.hns",
-                "mace.hns", "rapier.hns", "scythe.hns", "spear.hns",
+                "mace.hns", "punches.hns", "rapier.hns", "scythe.hns", "spear.hns",
                 "staff.hns", "sword.hns", "trident.hns"
         );
 
@@ -393,8 +411,13 @@ public class ParameterizedAbilityAndAttackInputTest {
             CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(parsed.rootObject());
             item.populateFromParsedScript(parsed);
 
-            Assertions.assertTrue(item.getAttachedAbilityIds().contains(parryId),
-                    fileName + " should attach hackersandslashers:parry");
+            if ("punches.hns".equals(fileName)) {
+                Assertions.assertFalse(item.getAttachedAbilityIds().contains(parryId),
+                        "punches.hns should NOT attach hackersandslashers:parry");
+            } else {
+                Assertions.assertTrue(item.getAttachedAbilityIds().contains(parryId),
+                        fileName + " should attach hackersandslashers:parry");
+            }
             if (expectedJumpAttackItems.contains(fileName)) {
                 Assertions.assertTrue(item.getAttachedAbilityIds().contains(jumpAttackId),
                         fileName + " should attach hackersandslashers:jump_attack");
@@ -409,6 +432,42 @@ public class ParameterizedAbilityAndAttackInputTest {
                 Assertions.assertFalse(item.getAttachedAbilityIds().contains(powerAttackId),
                         fileName + " should NOT attach hackersandslashers:power_attack");
             }
+            if ("shield.hns".equals(fileName)) {
+                Assertions.assertTrue(item.getAttachedAbilityIds().contains(ResourceLocation.parse("hackersandslashers:bash")),
+                        "shield.hns should attach hackersandslashers:bash");
+            }
         }
+    }
+
+    @Test
+    @DisplayName("Decoupled bash.hns and shield.hns parse cleanly with onItemUse and isOffhand attack input param")
+    public void testDecoupledBashAbilityAndShieldStance() throws Exception {
+        Path bashPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/abilities/bash.hns");
+        String bashRaw = Files.readString(bashPath, StandardCharsets.UTF_8);
+        ParsedHnsScript parsedBash = HnsExtensionParser.parseScript(bashRaw, "abilities/bash.hns");
+        Ability bash = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedBash);
+
+        Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:bash"), bash.getId());
+        Assertions.assertTrue(bash.isPassive());
+        Assertions.assertTrue(bash.getEventBlocks().containsKey("onAttackInput"));
+        Assertions.assertTrue(bash.getEventBlocks().containsKey("onAttackHit"));
+        Assertions.assertEquals("AUTO", bash.getDeclaredParameters().get("usedHand"));
+        Assertions.assertEquals("hackersandslashers:hnsattack_shield_bash", bash.getDeclaredParameters().get("attack"));
+
+        Path shieldStylePath = Paths.get("src/main/resources/data/hackersandslashers/scripts/fightstyles/shield.hns");
+        String shieldRaw = Files.readString(shieldStylePath, StandardCharsets.UTF_8);
+        ParsedHnsScript parsedShield = HnsExtensionInterpreter.interpretScript(shieldRaw, "fightstyles/shield.hns");
+        FightStyle shieldStyle = HnsObjectSchema.of(FightStyle.class).fromJson(parsedShield.rootObject());
+        shieldStyle.populateFromParsedScript(parsedShield);
+
+        Assertions.assertNotNull(shieldStyle.stances);
+        Assertions.assertEquals("hackersandslashers:hns_shield_block", shieldStyle.stances.getExplicitOnItemUse(null, false));
+        Assertions.assertEquals("hackersandslashers:hns_shield_block_fp", shieldStyle.stances.getExplicitOnItemUse(null, true));
+        Assertions.assertTrue(shieldStyle.moveset == null || shieldStyle.moveset.actions.isEmpty());
+
+        Assertions.assertTrue(
+                CombatEventRegistry.ATTACK.hasParameter(EventPhase.INPUT, "isOffhand"),
+                "Attack.INPUT should expose event.isOffhand"
+        );
     }
 }

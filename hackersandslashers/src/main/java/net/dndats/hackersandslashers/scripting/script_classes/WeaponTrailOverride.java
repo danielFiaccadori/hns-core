@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.utils.helper.HnsParserHelper;
@@ -17,26 +18,26 @@ import java.util.Set;
  * Per-step or per-item override configuration for a {@code weapon_vfx} definition,
  * carrying normalized {@link #base_vfx}, optional visual overrides, and custom {@code param var} overrides.
  */
+@HnsComponent(value = "weaponVfx", allowDynamicKeys = true)
 public class WeaponTrailOverride {
 
     private static final Set<String> RESERVED_KEYS = Set.of(
-            "id", "base_vfx", "base", "color", "override_color",
-            "scale", "override_scale", "duration", "override_duration", "layer_overrides"
+            "id", "color", "scale", "duration", "layerOverrides"
     );
 
-    @HnsProperty(value = "id", aliases = {"base_vfx", "base"}, scriptRef = true)
+    @HnsProperty(value = "id", scriptRef = true)
     public ResourceLocation base_vfx;
 
-    @HnsProperty(value = "color", aliases = {"override_color"})
+    @HnsProperty("color")
     public TrailColor color;
 
-    @HnsProperty(value = "scale", aliases = {"override_scale"})
+    @HnsProperty("scale")
     public Float scale;
 
-    @HnsProperty(value = "duration", aliases = {"override_duration"})
+    @HnsProperty("duration")
     public Float duration;
 
-    @HnsProperty("layer_overrides")
+    @HnsProperty("layerOverrides")
     public Map<String, LayerOverride> layerOverrides = new HashMap<>();
 
     public Map<String, Object> paramOverrides = new LinkedHashMap<>();

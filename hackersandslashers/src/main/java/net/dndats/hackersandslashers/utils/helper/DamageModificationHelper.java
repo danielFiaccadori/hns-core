@@ -294,15 +294,6 @@ public final class DamageModificationHelper {
     }
 
     /**
-     * Applies parameters from an HnScript {@code modifyDamage} action block onto the active attack damage state.
-     *
-     * @return {@code true} if an active attack modifier scope was present and updated.
-     */
-    public static boolean applyModifyDamageParams(@Nullable ActionParams params) {
-        return applyModifyComboStepParams(params);
-    }
-
-    /**
      * Marks the active attack strike as a critical hit and optionally adds extra critical multiplier.
      *
      * @param extraMultiplier Additional critical multiplier stacked onto the weapon's critical multiplier.
@@ -333,60 +324,60 @@ public final class DamageModificationHelper {
     }
 
     /**
-     * Applies parameters from a JSON {@code modifyDamage} action block onto the active attack damage state.
-     *
-     * @return {@code true} if an active attack modifier scope was present and updated.
-     */
-    public static boolean applyModifyDamageParams(@Nullable JsonObject params) {
-        return applyModifyDamageParams(params != null ? ActionParams.fromJson(params) : null);
-    }
-
-    /**
-     * Parses and applies {@code modifyDamage} parameters directly onto a target {@link DamageModifierState}.
+     * Parses and applies {@code modifyComboStep} parameters directly onto a target {@link DamageModifierState}.
      */
     public static void applyParamsToState(DamageModifierState state, ActionParams params) {
         if (state == null || params == null) {
             return;
         }
-        Double addVal = params.getFirstDouble("add", "amount", "flat");
-        if (addVal != null) {
-            state.addFlat(addVal);
+        if (params.has("add")) {
+            double addVal = params.getDouble("add", Double.NaN);
+            if (Double.isFinite(addVal)) {
+                state.addFlat(addVal);
+            }
         }
 
-        boolean isCrit = params.getFirstBoolean(false, "isCrit", "is_crit", "crit", "critical");
+        boolean isCrit = params.getBoolean("isCrit", false);
 
-        Double multVal = params.getFirstDouble("damage_multiplier", "damageMultiplier", "multiplier", "scale", "factor");
+        Double multVal = params.has("damageMultiplier") ? params.getDouble("damageMultiplier", Double.NaN) : null;
+        if (multVal != null && !Double.isFinite(multVal)) {
+            multVal = null;
+        }
         if (isCrit) {
             state.triggerCritical(multVal != null ? multVal : 0.0);
         } else if (multVal != null) {
             state.multiply(multVal);
         }
 
-        Double critBonus = params.getFirstDouble(
-                "crit_bonus", "critBonus",
-                "extra_crit_multiplier", "extraCritMultiplier",
-                "add_crit_multiplier", "addCritMultiplier"
-        );
-        if (critBonus != null && critBonus != 0.0) {
-            state.addCriticalMultiplier(critBonus);
+        if (params.has("critBonus")) {
+            double critBonus = params.getDouble("critBonus", 0.0);
+            if (Double.isFinite(critBonus) && critBonus != 0.0) {
+                state.addCriticalMultiplier(critBonus);
+            }
         }
 
-        Double setVal = params.getFirstDouble("set", "override");
-        if (setVal != null) {
-            state.setOverride(setVal);
+        if (params.has("set")) {
+            double setVal = params.getDouble("set", Double.NaN);
+            if (Double.isFinite(setVal)) {
+                state.setOverride(setVal);
+            }
         }
 
-        Double minVal = params.getFirstDouble("minDamage", "min");
-        if (minVal != null) {
-            state.clampMin(minVal);
+        if (params.has("minDamage")) {
+            double minVal = params.getDouble("minDamage", Double.NaN);
+            if (Double.isFinite(minVal)) {
+                state.clampMin(minVal);
+            }
         }
 
-        Double maxVal = params.getFirstDouble("maxDamage", "max");
-        if (maxVal != null) {
-            state.clampMax(maxVal);
+        if (params.has("maxDamage")) {
+            double maxVal = params.getDouble("maxDamage", Double.NaN);
+            if (Double.isFinite(maxVal)) {
+                state.clampMax(maxVal);
+            }
         }
 
-        if (params.getFirstBoolean(false, "bypassArmor", "ignoreArmor", "trueDamage")) {
+        if (params.getBoolean("bypassArmor", false)) {
             state.setBypassArmor(true);
         }
     }
@@ -414,16 +405,15 @@ public final class DamageModificationHelper {
             return false;
         }
 
-        Double amountObj = params.getFirstDouble("amount", "damage");
-        float amount = amountObj != null ? amountObj.floatValue() : 1.0f;
+        float amount = (float) params.getDouble("amount", 1.0);
         if (amount <= 0.0f || !Float.isFinite(amount)) {
             return false;
         }
 
-        String rawDamageType = params.getFirstString(null, "damageType", "type");
+        String rawDamageType = params.getString("damageType", null);
         boolean isTrueAlias = isTrueDamageAlias(rawDamageType);
-        boolean bypassArmor = params.getFirstBoolean(isTrueAlias, "bypassArmor", "ignoreArmor", "trueDamage");
-        boolean ignoreInvulnerability = params.getFirstBoolean(true, "ignoreInvulnerability", "bypassInvulnerability", "ignoreIframes");
+        boolean bypassArmor = params.getBoolean("bypassArmor", isTrueAlias);
+        boolean ignoreInvulnerability = params.getBoolean("ignoreInvulnerability", true);
 
         DamageSource source = resolveDamageSource(level, attacker, rawDamageType);
 

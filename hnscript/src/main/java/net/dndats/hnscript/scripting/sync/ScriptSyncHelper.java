@@ -1,7 +1,6 @@
 package net.dndats.hnscript.scripting.sync;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonObject;
 import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.loaders.EventEmitterLoader;
@@ -52,17 +51,13 @@ public final class ScriptSyncHelper {
 
     public static class CategorySyncData {
         public Map<String, String> hnsSources = new HashMap<>();
-        public Map<String, String> jsonSources = new HashMap<>();
 
         public CategorySyncData() {
         }
 
-        public CategorySyncData(Map<String, String> hnsSources, Map<String, String> jsonSources) {
+        public CategorySyncData(Map<String, String> hnsSources) {
             if (hnsSources != null) {
                 this.hnsSources.putAll(hnsSources);
-            }
-            if (jsonSources != null) {
-                this.jsonSources.putAll(jsonSources);
             }
         }
     }
@@ -89,10 +84,7 @@ public final class ScriptSyncHelper {
         Map<String, String> hnsMap = new HashMap<>();
         loader.getRawHnsSourcesSnapshot().forEach((id, src) -> hnsMap.put(id.toString(), src));
 
-        Map<String, String> jsonMap = new HashMap<>();
-        loader.getRawJsonSourcesSnapshot().forEach((id, src) -> jsonMap.put(id.toString(), src));
-
-        return new CategorySyncData(hnsMap, jsonMap);
+        return new CategorySyncData(hnsMap);
     }
 
     public static byte[] compressBundle(SyncBundle bundle) {
@@ -140,40 +132,19 @@ public final class ScriptSyncHelper {
                 if (emitter.getId() != null) {
                     loaded.put(emitter.getId(), emitter);
                 }
-            }, (id, json) -> {
-                EventEmitterDefinition emitter = EventEmitterDefinition.fromJson(json, id);
-                if (emitter.getId() != null) {
-                    loaded.put(emitter.getId(), emitter);
-                }
             });
         }
         EventEmitterLoader.INSTANCE.replaceAll(loaded);
     }
 
     /**
-     * Iterates decoded JSON and {@code .hns} script entries in a {@link CategorySyncData} container,
-     * invoking the appropriate parser and forwarding errors to the logger.
+     * Iterates decoded {@code .hns} script entries in a {@link CategorySyncData} container,
+     * invoking the parser and forwarding errors to the logger.
      */
     public static void forEachEntry(
             CategorySyncData data,
-            BiConsumer<ResourceLocation, ParsedHnsScript> hnsConsumer,
-            BiConsumer<ResourceLocation, JsonObject> jsonConsumer
+            BiConsumer<ResourceLocation, ParsedHnsScript> hnsConsumer
     ) {
-        if (data.jsonSources != null) {
-            for (Map.Entry<String, String> entry : data.jsonSources.entrySet()) {
-                ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
-                if (id == null) continue;
-                try {
-                    JsonObject json = HnsExtensionInterpreter.interpret(entry.getValue(), entry.getKey());
-                    if (json != null) {
-                        jsonConsumer.accept(id, json);
-                    }
-                } catch (Exception e) {
-                    HnScriptMod.LOGGER.error("Failed to recompile synced JSON script {}: {}", entry.getKey(), e.getMessage());
-                }
-            }
-        }
-
         if (data.hnsSources != null) {
             for (Map.Entry<String, String> entry : data.hnsSources.entrySet()) {
                 ResourceLocation id = ResourceLocation.tryParse(entry.getKey());

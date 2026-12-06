@@ -1,5 +1,7 @@
-vfx_channel {
-    id = "hackersandslashers:core_glow_fade_out"
+animatable_channel {
+    setup {
+        id = "hackersandslashers:core_glow_fade_out"
+    }
 
     channels {
         alpha {

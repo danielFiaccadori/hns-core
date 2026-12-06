@@ -4,17 +4,15 @@ import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Declarative descriptor unifying root type aliases, event capabilities, datapack reload listeners,
+ * Declarative descriptor unifying a canonical root type, event capabilities, datapack reload listeners,
  * sync ordering priority, and multiplayer sync dispatch for a single HnScript domain.
  *
- * @param canonicalRootType Canonical HnScript root block keyword (e.g., {@code "library"}, {@code "ability"}).
+ * @param canonicalRootType Canonical HnScript root block keyword (e.g., {@code "ability"}, {@code "event_emitter"}).
  * @param syncCategory      Identifier used in {@link ScriptSyncHelper.SyncBundle#categories}.
- * @param rootAliases       Lowercase root block keywords accepted by {@code HnsExtensionParser}.
  * @param capability        Event/action security badge enforced during script compilation.
  * @param loaderSupplier    Lazy supplier resolving the domain's reload listener singleton.
  * @param syncApplier       Consumer reconstructing domain definitions from synced client payloads.
@@ -23,7 +21,6 @@ import java.util.function.Supplier;
 public record ScriptDomainDescriptor(
         String canonicalRootType,
         String syncCategory,
-        Set<String> rootAliases,
         ScriptEventCapability capability,
         Supplier<HnsScriptReloadListener> loaderSupplier,
         Consumer<ScriptSyncHelper.CategorySyncData> syncApplier,
@@ -35,12 +32,11 @@ public record ScriptDomainDescriptor(
     public ScriptDomainDescriptor(
             String canonicalRootType,
             String syncCategory,
-            Set<String> rootAliases,
             ScriptEventCapability capability,
             Supplier<HnsScriptReloadListener> loaderSupplier,
             Consumer<ScriptSyncHelper.CategorySyncData> syncApplier
     ) {
-        this(canonicalRootType, syncCategory, rootAliases, capability, loaderSupplier, syncApplier, DEFAULT_SYNC_ORDER);
+        this(canonicalRootType, syncCategory, capability, loaderSupplier, syncApplier, DEFAULT_SYNC_ORDER);
     }
 
     public HnsScriptReloadListener loader() {

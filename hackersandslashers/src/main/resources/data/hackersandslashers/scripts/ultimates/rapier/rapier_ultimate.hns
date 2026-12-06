@@ -6,19 +6,13 @@ ability {
     setup {
         id = "hackersandslashers:rapier_ultimate"
         type = "ULTIMATE"
-        duration = 100
+        durationTicks = 100
 
         description {
             icon = "data/hackersandslashers/scripts/ultimates/rapier/rapier_ultimate_icon.png"
             title = "&bRapier Flurry"
             description = "&7Enters a lethal duelist stance for &e5s&7.\n&7Hold attack to unleash a &fthrust flurry&7.\n"
         }
-    }
-
-    cost {
-        stylePoints = 100
-        consumeAllStyle = true
-        freezeEnergyDecay = true
     }
 
     events {

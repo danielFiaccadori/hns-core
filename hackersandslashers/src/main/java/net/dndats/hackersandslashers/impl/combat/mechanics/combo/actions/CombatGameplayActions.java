@@ -51,7 +51,7 @@ public final class CombatGameplayActions {
         }
     }
 
-    @HnsAction(value = "heal", aliases = {"healPlayer"})
+    @HnsAction("heal")
     public static void heal(
             CombatContext context,
             @HnsParam(value = "amount", defaultDouble = 2.0) float amount
@@ -61,7 +61,7 @@ public final class CombatGameplayActions {
         }
     }
 
-    @HnsAction(value = "modifyComboStep", aliases = {"modifyDamage"})
+    @HnsAction("modifyComboStep")
     public static void modifyComboStep(ActionParams params) {
         DamageModificationHelper.applyModifyComboStepParams(params);
     }
@@ -114,7 +114,7 @@ public final class CombatGameplayActions {
     public static void consumeResource(
             CombatContext context,
             @HnsParam(value = "ignoreCreative", defaultBoolean = false) boolean ignoreCreative,
-            @HnsParam(value = "resource", aliases = {"id"}) String resource,
+            @HnsParam("resource") String resource,
             @HnsParam(value = "amount", defaultDouble = 1.0) double amount,
             @HnsParam(value = "simulate", defaultBoolean = false) boolean simulate,
             @HnsParam(value = "requireResource", defaultBoolean = false) boolean requireResource
@@ -136,7 +136,7 @@ public final class CombatGameplayActions {
     @HnsAction("restoreResource")
     public static void restoreResource(
             CombatContext context,
-            @HnsParam(value = "resource", aliases = {"id"}) String resource,
+            @HnsParam("resource") String resource,
             @HnsParam(value = "amount", defaultDouble = 1.0) double amount
     ) {
         if (!(CombatActionSupport.resolveActorSubject(context) instanceof LivingEntity living)) {
@@ -151,8 +151,8 @@ public final class CombatGameplayActions {
     public static void setResource(
             CombatContext context,
             ActionParams params,
-            @HnsParam(value = "resource", aliases = {"id"}) String resource,
-            @HnsParam(value = "value", aliases = {"amount"}, defaultDouble = 0.0) double value
+            @HnsParam("resource") String resource,
+            @HnsParam(value = "value", defaultDouble = 0.0) double value
     ) {
         if (!(CombatActionSupport.resolveActorSubject(context) instanceof LivingEntity living)) {
             return;
@@ -202,7 +202,7 @@ public final class CombatGameplayActions {
         executeCustomAttackOrTrigger(context, params, true);
     }
 
-    @HnsAction(value = "consumeInput", aliases = {"cancelDefault"})
+    @HnsAction("consumeInput")
     public static void consumeInput() {
         CombatEventDispatcher.consumeCurrentAttackInput();
     }
@@ -249,7 +249,7 @@ public final class CombatGameplayActions {
     @HnsAction("redirectFightstyle")
     public static void redirectFightstyle(
             CombatContext context,
-            @HnsParam(value = "style", aliases = {"fightstyle"}) String styleStr
+            @HnsParam("style") String styleStr
     ) {
         Player player = CombatActionSupport.resolvePlayerActor(context);
         if (player == null || styleStr == null) {
@@ -292,11 +292,11 @@ public final class CombatGameplayActions {
         int comboIndex = params.has("index") ? params.getInt("index", -1) : params.getInt("comboIndex", -1);
 
         JsonObject stepObj = null;
-        if (params.has("attack") || params.has("step") || params.has("hitType") || params.has("hit_type")) {
+        if (params.has("attack") || params.has("step") || params.has("hitType")) {
             ActionParams nestedStep = params.getObject("step");
             JsonObject rawStep = nestedStep != null ? nestedStep.toJsonObject() : params.toJsonObject();
             stepObj = rawStep.deepCopy();
-            if (consumeInputOnSuccess && !stepObj.has("respectCooldown") && !stepObj.has("respect_cooldown")) {
+            if (consumeInputOnSuccess && !stepObj.has("respectCooldown")) {
                 stepObj.addProperty("respectCooldown", true);
             }
         }

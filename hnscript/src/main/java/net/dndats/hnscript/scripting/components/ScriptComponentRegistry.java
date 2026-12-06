@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
@@ -30,6 +31,7 @@ public final class ScriptComponentRegistry {
 
     private static final List<ComponentExtractor> EXTRACTORS = new CopyOnWriteArrayList<>();
     private static final Set<Class<? extends ScriptComponent>> REGISTERED_CLASSES = ConcurrentHashMap.newKeySet();
+    private static final List<HnsComponentSchema<? extends ScriptComponent>> REGISTERED_SCHEMAS = new CopyOnWriteArrayList<>();
 
     private ScriptComponentRegistry() {
     }
@@ -65,6 +67,7 @@ public final class ScriptComponentRegistry {
             return;
         }
         HnsComponentSchema<? extends ScriptComponent> schema = HnsComponentSchema.of(componentClass);
+        REGISTERED_SCHEMAS.add(schema);
         registerExtractor((owner, rootJson) -> {
             if (owner == null || owner.hasComponent(componentClass)) {
                 return null;
@@ -78,6 +81,26 @@ public final class ScriptComponentRegistry {
      */
     public static boolean isComponentClassRegistered(Class<? extends ScriptComponent> componentClass) {
         return componentClass != null && REGISTERED_CLASSES.contains(componentClass);
+    }
+
+    /**
+     * Collects all top-level or setup-level JSON keys accepted by globally registered {@link ScriptComponent}s
+     * eligible to attach to {@code owner} within {@code targetScope}.
+     */
+    public static void collectAllowedOwnerKeys(
+            ScriptableObject owner,
+            PropertyScope targetScope,
+            Set<String> sink
+    ) {
+        HnsBootstrapManager.ensureBootstrapped();
+        if (owner == null || targetScope == null || sink == null) {
+            return;
+        }
+        for (HnsComponentSchema<? extends ScriptComponent> schema : REGISTERED_SCHEMAS) {
+            if (schema.acceptsOwner(owner)) {
+                schema.collectAllowedOwnerKeys(targetScope, sink);
+            }
+        }
     }
 
     /**

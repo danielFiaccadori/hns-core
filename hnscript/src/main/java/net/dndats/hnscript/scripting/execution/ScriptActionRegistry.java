@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Host-agnostic registry of procedural HnScript actions, supporting typed {@link ActionParams},
- * multi-audience scoping ({@code for self}/{@code for all}), and {@code VISUAL_ONLY} safety validation.
+ * multi-audience scoping ({@code for self}/{@code for all}), and {@code CLIENT_SIDE} safety validation.
  */
 public final class ScriptActionRegistry {
 
@@ -40,7 +40,7 @@ public final class ScriptActionRegistry {
      * @param actionName       Unique action identifier.
      * @param callback         Typed action executor callback.
      * @param supportsAudience Whether {@code for self}/{@code for all} clauses are supported.
-     * @param visualSafe       Whether the action is permitted inside {@code VISUAL_ONLY} scripts.
+     * @param visualSafe       Whether the action is permitted inside {@code CLIENT_SIDE} scripts.
      */
     public static void register(
             String actionName,
@@ -65,7 +65,7 @@ public final class ScriptActionRegistry {
     }
 
     /**
-     * Marks an already registered action as visually safe for {@code VISUAL_ONLY} scripts.
+     * Marks an already registered action as visually safe for {@code CLIENT_SIDE} scripts.
      */
     public static void markVisualSafe(String actionName) {
         if (actionName != null && !actionName.isBlank()) {
@@ -90,7 +90,7 @@ public final class ScriptActionRegistry {
     }
 
     /**
-     * Returns whether the given action is allowed inside {@code VISUAL_ONLY} VFX scripts.
+     * Returns whether the given action is allowed inside {@code CLIENT_SIDE} VFX scripts.
      */
     public static boolean isVisualSafeAction(@Nullable String actionName) {
         HnsBootstrapManager.ensureBootstrapped();

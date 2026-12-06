@@ -1,5 +1,7 @@
-vfx_channel {
-    id = "hackersandslashers:linear_fade_out"
+animatable_channel {
+    setup {
+        id = "hackersandslashers:linear_fade_out"
+    }
 
     channels {
         alpha {

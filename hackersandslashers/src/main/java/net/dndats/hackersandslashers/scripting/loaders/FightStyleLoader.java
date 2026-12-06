@@ -26,7 +26,7 @@ public class FightStyleLoader extends HnsScriptReloadListener {
     public final Map<ResourceLocation, FightStyle> fightStyles = new ConcurrentHashMap<>();
 
     public FightStyleLoader() {
-        super("scripts/fightstyles", "fightstyle", "scripts/ultimates");
+        super("scripts/fightstyles", "fightstyle");
     }
 
     public FightStyle getStyle(ResourceLocation id) {

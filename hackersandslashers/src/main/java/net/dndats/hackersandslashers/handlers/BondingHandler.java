@@ -9,10 +9,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 
-/**
- * Client-side handler for weapon bonding visuals.
- * Registers the WeaponLevelOverlay item decorator.
- */
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class BondingHandler {
 

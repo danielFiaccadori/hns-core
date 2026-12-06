@@ -15,7 +15,7 @@ public final class ScriptIdHelper {
 
     /**
      * Resolves a raw script identifier or datapack path into a {@link ResourceLocation},
-     * defaulting unqualified identifiers to the {@code hackersandslashers} namespace.
+     * defaulting unqualified identifiers to {@link HnScriptMod#defaultNamespace()}.
      *
      * @param raw Reference string, short ID, or datapack file path.
      * @return Normalized {@link ResourceLocation}, or {@code null} if null/blank/{@code "null"}.

@@ -16,7 +16,7 @@ import java.util.Map;
 /**
  * Component storing attribute modifiers attachable to items, augments, or other scriptable objects.
  */
-@HnsComponent(value = "attributes", scope = PropertyScope.ROOT_ONLY)
+@HnsComponent(value = "attributes", scope = PropertyScope.ROOT_ONLY, allowDynamicKeys = true)
 public class AttributesComponent implements ScriptComponent {
 
     private final List<ItemScriptableObject.ScriptAttributeModifier> modifiers;

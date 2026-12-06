@@ -18,6 +18,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
@@ -38,6 +40,11 @@ public final class HnsSoundHelper {
 
     private static final ThreadLocal<ResourceLocation> CURRENT_SCRIPT_SOURCE = new ThreadLocal<>();
     private static final ThreadLocal<ResourceManager> CURRENT_RESOURCE_MANAGER = new ThreadLocal<>();
+    private static final Set<String> REGISTERED_SOUND_PARAM_KEYS = ConcurrentHashMap.newKeySet();
+
+    static {
+        REGISTERED_SOUND_PARAM_KEYS.add("sound");
+    }
 
     private static volatile BiConsumer<ResourceLocation, byte[]> clientAssetCacheRegistrar;
 
@@ -177,19 +184,24 @@ public final class HnsSoundHelper {
     }
 
     /**
-     * Checks whether a script parameter key is known to carry a sound reference.
+     * Registers domain-specific parameter keys that hold sound references so host mods can extend sound resolution.
+     */
+    public static void registerSoundParameterKeys(String... keys) {
+        if (keys == null) {
+            return;
+        }
+        for (String key : keys) {
+            if (key != null && !key.isBlank()) {
+                REGISTERED_SOUND_PARAM_KEYS.add(key.trim());
+            }
+        }
+    }
+
+    /**
+     * Checks whether a script parameter key is registered to carry a sound reference.
      */
     public static boolean isSoundParameterKey(@Nullable String key) {
-        return "sound".equals(key)
-                || "swingSound".equals(key)
-                || "swing_sound".equals(key)
-                || "attack_sound".equals(key)
-                || "impactSound".equals(key)
-                || "impact_sound".equals(key)
-                || "chargeSound".equals(key)
-                || "charge_sound".equals(key)
-                || "releaseSound".equals(key)
-                || "release_sound".equals(key);
+        return key != null && REGISTERED_SOUND_PARAM_KEYS.contains(key);
     }
 
     /**

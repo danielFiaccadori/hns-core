@@ -2,7 +2,7 @@ ability {
     setup {
         id = "hackersandslashers:battleaxe_ultimate"
         type = "ULTIMATE"
-        duration = 60
+        durationTicks = 60
 
         description {
             icon = "data/hackersandslashers/scripts/ultimates/battleaxe/battleaxe_ultimate_icon.png"
@@ -11,18 +11,13 @@ ability {
         }
     }
 
-    cost {
-        stylePoints = 100
-        consumeAllStyle = true
-        freezeEnergyDecay = true
-    }
-
     events {
         onAbilityCast {
             triggerAutoAttack {
                 attack = "hackersandslashers:hnsattack_battleaxe_ultimate"
                 hitType = "SLAM"
-                damage_multiplier = 3.5
+                damageMultiplier = 3.5
+                swingSound = swing { customSound = "hackersandslashers:metal_heavy_swing" }
                 tag = "battleaxe_ultimate"
             }
         }
@@ -31,8 +26,8 @@ ability {
             if event.attackTag == "battleaxe_ultimate" && event.target {
                 at target {
                     if brutal_strike.stacks > 0 && !time.hasElapsed(brutal_strike.last_hit_tick, brutal_strike.duration_ticks) && entity.hasEffect(event.target, "minecraft:slowness") {
-                        modifyDamage {
-                            multiplier = 1.0 + brutal_strike.stacks * 0.25
+                        modifyComboStep {
+                            damageMultiplier = 1.0 + brutal_strike.stacks * 0.25
                         }
                         brutal_strike.stacks = 0
                         brutal_strike.last_hit_tick = -1.0

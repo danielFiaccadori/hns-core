@@ -17,17 +17,16 @@ import org.jetbrains.annotations.Nullable;
  */
 @HnsObject(
         value = "event_emitter",
-        aliases = {"event_emitters", "emitter", "emitters", "global_emitter"},
         directory = "scripts/event_emitters",
-        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        capability = ScriptEventCapability.BIDIRECTIONAL,
         syncOrder = 1000
 )
 public class EventEmitterDefinition extends ScriptableObject {
 
-    @HnsProperty(value = "priority", scope = PropertyScope.SETUP_THEN_ROOT, defaultInt = 0)
+    @HnsProperty(value = "priority", scope = PropertyScope.SETUP_ONLY, defaultInt = 0)
     public int priority = 0;
 
-    @HnsProperty(value = "enabled", scope = PropertyScope.SETUP_THEN_ROOT)
+    @HnsProperty(value = "enabled", scope = PropertyScope.SETUP_ONLY)
     public boolean enabled = true;
 
     public EventEmitterDefinition() {
@@ -40,7 +39,7 @@ public class EventEmitterDefinition extends ScriptableObject {
 
     @Override
     public ScriptEventCapability getEventCapability() {
-        return ScriptEventCapability.COMBAT_AND_VISUAL;
+        return ScriptEventCapability.BIDIRECTIONAL;
     }
 
     /**

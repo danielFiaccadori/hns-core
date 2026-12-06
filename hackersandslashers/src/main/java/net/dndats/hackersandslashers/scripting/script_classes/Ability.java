@@ -5,18 +5,18 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
+import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
-import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -27,9 +27,8 @@ import java.util.Map;
  */
 @HnsObject(
         value = "ability",
-        aliases = {"abilities"},
         directory = "scripts/abilities",
-        capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+        capability = ScriptEventCapability.BIDIRECTIONAL,
         syncOrder = 110,
         requireSetupBlock = true,
         requireSetupId = true
@@ -45,24 +44,30 @@ public class Ability extends CombatScriptableObject {
         ULTIMATE
     }
 
-    protected AbilityType abilityType = AbilityType.PASSIVE;
+    @HnsProperty(value = "type", scope = PropertyScope.SETUP_ONLY, required = true)
+    protected AbilityType abilityType = null;
     @Nullable
     protected TooltipEntry tooltipEntry = null;
-    @HnsProperty(value = "showInTooltip", aliases = {"tooltipVisible", "show_in_tooltip"})
+    @Nullable
+    @HnsProperty(value = "description", scope = PropertyScope.SETUP_ONLY)
+    protected TooltipEntry setupDescriptionBlock = null;
+    @Nullable
+    @HnsProperty(value = "icon", scope = PropertyScope.SETUP_ONLY)
+    protected String setupIcon = null;
+    @Nullable
+    @HnsProperty(value = "title", scope = PropertyScope.SETUP_ONLY)
+    protected String setupTitle = null;
+    @HnsProperty(value = "showInTooltip", scope = PropertyScope.SETUP_ONLY)
     protected boolean showInTooltip = true;
-    @HnsProperty(value = "durationTicks", aliases = {"duration"})
+    @HnsProperty(value = "durationTicks", scope = PropertyScope.SETUP_ONLY)
     protected int durationTicks = 0;
     @Nullable
-    @HnsProperty(value = "keybind", aliases = {"defaultKeybind"})
+    @HnsProperty(value = "keybind", scope = PropertyScope.SETUP_ONLY)
     protected String keybind = null;
-    @HnsProperty(value = "cooldownTicks", aliases = {"cooldown", "cooldown_ticks"})
+    @HnsProperty(value = "cooldownTicks", scope = PropertyScope.SETUP_ONLY)
     protected int cooldownTicks = 0;
     protected int requiredStylePoints = 0;
-    protected boolean consumeAllStyle = false;
-    protected boolean freezeEnergyDecay = false;
-    protected double energyCost = 0.0;
     protected ResourceCostSpec costSpec = ResourceCostSpec.EMPTY;
-    protected final Map<String, Object> properties = new HashMap<>();
     protected final Map<String, Object> declaredParameters = new LinkedHashMap<>();
 
     public Ability() {
@@ -111,8 +116,6 @@ public class Ability extends CombatScriptableObject {
             if (this.requiredStylePoints == 0) {
                 this.requiredStylePoints = 100;
             }
-            this.consumeAllStyle = true;
-            this.freezeEnergyDecay = true;
         }
     }
 
@@ -340,44 +343,16 @@ public class Ability extends CombatScriptableObject {
         return this.requiredStylePoints;
     }
 
-    public boolean isConsumeAllStyle() {
-        return this.consumeAllStyle;
-    }
-
-    public void setConsumeAllStyle(boolean consumeAllStyle) {
-        this.consumeAllStyle = consumeAllStyle;
-    }
-
-    public boolean isFreezeEnergyDecay() {
-        return this.freezeEnergyDecay;
-    }
-
-    public void setFreezeEnergyDecay(boolean freezeEnergyDecay) {
-        this.freezeEnergyDecay = freezeEnergyDecay;
-    }
-
     public double getEnergyCost() {
-        return this.energyCost;
-    }
-
-    public void setEnergyCost(double energyCost) {
-        this.energyCost = Math.max(0.0, energyCost);
+        return getCostSpec().extractEnergyCost();
     }
 
     public ResourceCostSpec getCostSpec() {
-        return ResourceCostSpec.combineWithLegacyEnergy(this.costSpec, this.energyCost);
+        return this.costSpec != null ? this.costSpec : ResourceCostSpec.EMPTY;
     }
 
     public void setCostSpec(@Nullable ResourceCostSpec costSpec) {
         this.costSpec = costSpec != null ? costSpec : ResourceCostSpec.EMPTY;
-    }
-
-    public Map<String, Object> getProperties() {
-        return this.properties;
-    }
-
-    public Map<String, Object> properties() {
-        return this.properties;
     }
 
     /**
@@ -395,7 +370,7 @@ public class Ability extends CombatScriptableObject {
         if (script != null && script.abilityParameters() != null) {
             for (Map.Entry<String, Object> entry : script.abilityParameters().entrySet()) {
                 Object val = entry.getValue();
-                if (val instanceof String str && HnsSoundHelper.isSoundParameterKey(entry.getKey())) {
+                if (val instanceof String str && CombatSoundHelper.isCombatSoundParameterKey(entry.getKey())) {
                     val = HnsSoundHelper.resolveSoundString(str);
                 }
                 this.declaredParameters.put(entry.getKey(), val);
@@ -405,19 +380,14 @@ public class Ability extends CombatScriptableObject {
 
     @HnsPostLoad
     private void finalizeAbility(JsonObject json) {
-        if (json == null) {
-            return;
+        if (this.abilityType == null) {
+            throw new IllegalArgumentException("Missing required property 'type' inside 'setup' of ability.");
         }
-        JsonObject setup = json.has("setup") && json.get("setup").isJsonObject()
-                ? json.getAsJsonObject("setup")
-                : null;
 
-        AbilityType resolvedType = resolveAbilityType(setup, json);
         AbilityActivationComponent activation = getComponent(AbilityActivationComponent.class);
         if (activation == null) {
-            setAbilityType(resolvedType);
+            setAbilityType(this.abilityType);
         } else {
-            this.abilityType = resolvedType;
             if (this.abilityType == AbilityType.PASSIVE) {
                 this.keybind = null;
             } else if (this.abilityType == AbilityType.ULTIMATE && (this.keybind == null || this.keybind.isBlank())) {
@@ -426,131 +396,25 @@ public class Ability extends CombatScriptableObject {
         }
         setKeybind(this.keybind);
 
-        JsonObject descriptionBlock = getOptionalObject(setup, json, "description");
-        if (descriptionBlock == null) {
-            descriptionBlock = getOptionalObject(setup, json, "tooltip");
-        }
-        if (descriptionBlock != null) {
-            TooltipEntry parsedBlock = HnsComponentSchema.of(TooltipEntry.class)
-                    .instantiateAndPopulate(descriptionBlock, null);
-            if (parsedBlock.icon != null && !parsedBlock.icon.isBlank()) {
-                setIcon(parsedBlock.icon);
+        if (this.setupDescriptionBlock != null) {
+            if (this.setupDescriptionBlock.icon != null && !this.setupDescriptionBlock.icon.isBlank()) {
+                setIcon(this.setupDescriptionBlock.icon);
             }
-            if (parsedBlock.title != null && !parsedBlock.title.isBlank()) {
-                setTitle(parsedBlock.title);
+            if (this.setupDescriptionBlock.title != null && !this.setupDescriptionBlock.title.isBlank()) {
+                setTitle(this.setupDescriptionBlock.title);
             }
-            if (parsedBlock.description != null && !parsedBlock.description.isBlank()) {
-                setDescription(parsedBlock.description);
+            if (this.setupDescriptionBlock.description != null && !this.setupDescriptionBlock.description.isBlank()) {
+                setDescription(this.setupDescriptionBlock.description);
+            }
+            if (this.setupDescriptionBlock.showInTooltip != null) {
+                setShowInTooltip(this.setupDescriptionBlock.showInTooltip);
             }
         }
-
-        String icon = readOptionalString(setup, json, "icon", "abilityIcon");
-        if (icon != null && getIcon() == null) {
-            setIcon(icon);
+        if (this.setupIcon != null && !this.setupIcon.isBlank() && getIcon() == null) {
+            setIcon(this.setupIcon);
         }
-
-        String title = readOptionalString(setup, json, "title", "abilityTitle", "tooltipTitle");
-        if (title != null && getTitle() == null) {
-            setTitle(title);
+        if (this.setupTitle != null && !this.setupTitle.isBlank() && getTitle() == null) {
+            setTitle(this.setupTitle);
         }
-
-        String description = readOptionalString(setup, json, "description", "abilityDescription", "tooltipDescription");
-        if (description != null && getDescription() == null) {
-            setDescription(description);
-        }
-
-        Boolean explicitTooltipToggle = readOptionalBoolean(setup, json, "showInTooltip", "tooltipVisible", "show_in_tooltip");
-        if (explicitTooltipToggle == null && descriptionBlock != null) {
-            Boolean nestedToggle = readOptionalBoolean(descriptionBlock, null, "showInTooltip", "visible", "enabled");
-            if (nestedToggle != null) {
-                setShowInTooltip(nestedToggle);
-            }
-        }
-    }
-
-    /**
-     * Checks whether the given setup/root JSON declares or implies an {@link AbilityType#ULTIMATE}.
-     */
-    public static boolean isUltimateDeclaredOrInferred(@Nullable JsonObject setup, @Nullable JsonObject root) {
-        return resolveAbilityType(setup, root) == AbilityType.ULTIMATE;
-    }
-
-    private static AbilityType resolveAbilityType(JsonObject setup, JsonObject root) {
-        String declared = readOptionalString(setup, root, "type", "activation", "abilityType");
-        AbilityType explicit = AbilityType.fromString(declared);
-        if (explicit != null) {
-            return explicit;
-        }
-
-        boolean hasCostOrStyle = (root != null && root.has("cost") && root.get("cost").isJsonObject())
-                || getPresentElement(setup, root, "requiredStylePoints") != null
-                || getPresentElement(setup, root, "required_style_points") != null
-                || getPresentElement(setup, root, "stylePoints") != null
-                || getPresentElement(setup, root, "consumeAllStyle") != null
-                || getPresentElement(setup, root, "freezeEnergyDecay") != null;
-        if (hasCostOrStyle) {
-            return AbilityType.ULTIMATE;
-        }
-
-        boolean hasActiveTriggers = getPresentElement(setup, root, "keybind") != null
-                || getPresentElement(setup, root, "defaultKeybind") != null
-                || getPresentElement(setup, root, "cooldown") != null
-                || getPresentElement(setup, root, "cooldownTicks") != null
-                || getPresentElement(setup, root, "cooldown_ticks") != null
-                || getPresentElement(setup, root, "energyCost") != null;
-        return hasActiveTriggers ? AbilityType.ACTIVE : AbilityType.PASSIVE;
-    }
-
-    @Nullable
-    protected static String readOptionalString(JsonObject setup, JsonObject root, String... keys) {
-        for (String key : keys) {
-            JsonElement elem = getPresentElement(setup, root, key);
-            if (elem != null && elem.isJsonPrimitive()) {
-                String value = elem.getAsString();
-                if (value != null && !value.isBlank()) {
-                    return value.trim();
-                }
-            }
-        }
-        return null;
-    }
-
-    @Nullable
-    protected static Integer readOptionalInt(JsonObject setup, JsonObject root, String... keys) {
-        for (String key : keys) {
-            JsonElement elem = getPresentElement(setup, root, key);
-            if (elem != null && elem.isJsonPrimitive() && elem.getAsJsonPrimitive().isNumber()) {
-                return elem.getAsInt();
-            }
-        }
-        return null;
-    }
-
-    @Nullable
-    protected static Boolean readOptionalBoolean(JsonObject setup, JsonObject root, String... keys) {
-        for (String key : keys) {
-            JsonElement elem = getPresentElement(setup, root, key);
-            if (elem != null && elem.isJsonPrimitive() && elem.getAsJsonPrimitive().isBoolean()) {
-                return elem.getAsBoolean();
-            }
-        }
-        return null;
-    }
-
-    @Nullable
-    protected static JsonObject getOptionalObject(JsonObject setup, JsonObject root, String key) {
-        JsonElement elem = getPresentElement(setup, root, key);
-        return elem != null && elem.isJsonObject() ? elem.getAsJsonObject() : null;
-    }
-
-    @Nullable
-    private static JsonElement getPresentElement(JsonObject setup, JsonObject root, String key) {
-        if (setup != null && setup.has(key) && !setup.get(key).isJsonNull()) {
-            return setup.get(key);
-        }
-        if (root != null && root.has(key) && !root.get(key).isJsonNull()) {
-            return root.get(key);
-        }
-        return null;
     }
 }

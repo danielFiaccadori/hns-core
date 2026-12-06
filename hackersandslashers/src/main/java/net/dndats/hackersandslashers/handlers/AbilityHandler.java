@@ -14,10 +14,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/**
- * Server event handler delegating unified active/ultimate ability ticks, cooldown updates,
- * weapon-swap cancellation, and Style decay to {@link AbilityManager} and {@link StyleResourceHelper}.
- */
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class AbilityHandler {
 

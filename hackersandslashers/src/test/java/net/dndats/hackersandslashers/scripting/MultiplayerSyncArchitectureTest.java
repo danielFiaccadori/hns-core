@@ -96,6 +96,8 @@ public class MultiplayerSyncArchitectureTest {
                 combat_item {
                     setup {
                         applyTo { byKeywords = ["katana"] }
+                        fightstyle = "hackersandslashers:katana"
+                        weaponCategory = "MELEE"
                         itemCategory = "TOOL"
                         handedness = "ONE_HANDED"
                     }
@@ -109,10 +111,6 @@ public class MultiplayerSyncArchitectureTest {
         String fightStyleHns = """
                 fightstyle {
                     setup {
-                        weaponCategory = "MELEE"
-                        weaponStyle = "SWORD"
-                        handedness = "ONE_HANDED"
-                        ultimate = null
                         stances {}
                         moveset {}
                     }
@@ -129,7 +127,7 @@ public class MultiplayerSyncArchitectureTest {
                         id = "testpack:remote_ult"
                         type = "ULTIMATE"
                         icon = "hackersandslashers:textures/gui/icons/test.png"
-                        duration = 100
+                        durationTicks = 100
                     }
                     events {
                         onAbilityCast {
@@ -148,7 +146,7 @@ public class MultiplayerSyncArchitectureTest {
                         type = "ACTIVE"
                         icon = "hackersandslashers:textures/gui/icons/test.png"
                         keybind = "ability_1"
-                        cooldown = 40
+                        cooldownTicks = 40
                     }
                     events {
                         onAbilityCast {
@@ -192,8 +190,8 @@ public class MultiplayerSyncArchitectureTest {
                 augment {
                     setup {
                         name = "Remote Rune"
-                        augmentType = "RUNE"
-                        color_modifier = "#FFFFFF"
+                        type = "RUNE"
+                        colorModifier = "#FFFFFF"
                     }
                     events {
                         onAttackHit {
@@ -204,22 +202,22 @@ public class MultiplayerSyncArchitectureTest {
                 """;
 
         serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_COMBAT_ITEMS,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_katana", combatItemHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_katana", combatItemHns)));
         serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_FIGHT_STYLES,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_style", fightStyleHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_style", fightStyleHns)));
         serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_ABILITIES,
                 new ScriptSyncHelper.CategorySyncData(Map.of(
                         "testpack:remote_dash", abilityHns,
                         "testpack:remote_ult", ultimateHns
-                ), Map.of()));
+                )));
         serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_WEAPON_VFX,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_weapon_vfx", weaponVfxHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_weapon_vfx", weaponVfxHns)));
         serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_PLAYER_VFX,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_player_vfx", playerVfxHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_player_vfx", playerVfxHns)));
         serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_WORLD_VFX,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_world_vfx", worldVfxHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_world_vfx", worldVfxHns)));
         serverBundle.categories.put(HnsCombatDomainSync.CATEGORY_RUNES,
-                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_rune", runeHns), Map.of()));
+                new ScriptSyncHelper.CategorySyncData(Map.of("testpack:remote_rune", runeHns)));
 
         byte[] compressed = ScriptSyncHelper.compressBundle(serverBundle);
         Assertions.assertTrue(compressed.length > 0);

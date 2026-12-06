@@ -10,9 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -23,14 +21,12 @@ import java.util.stream.Collectors;
 public final class ScriptDomainRegistry {
 
     private static final Map<String, ScriptDomainDescriptor> BY_ROOT_TYPE = new ConcurrentHashMap<>();
-    private static final Map<String, String> ALIAS_TO_CANONICAL = new ConcurrentHashMap<>();
 
     static {
         register(new ScriptDomainDescriptor(
                 "event_emitter",
                 ScriptSyncHelper.CATEGORY_EVENT_EMITTERS,
-                Set.of("event_emitter", "event_emitters", "emitter", "emitters", "global_emitter"),
-                ScriptEventCapability.COMBAT_AND_VISUAL,
+                ScriptEventCapability.BIDIRECTIONAL,
                 () -> EventEmitterLoader.INSTANCE,
                 ScriptSyncHelper::applyEventEmitters,
                 1000
@@ -41,16 +37,13 @@ public final class ScriptDomainRegistry {
     }
 
     /**
-     * Registers or replaces a {@link ScriptDomainDescriptor} and indexes all of its root keyword aliases.
+     * Registers or replaces a {@link ScriptDomainDescriptor} under its canonical root type.
      */
     public static synchronized void register(ScriptDomainDescriptor descriptor) {
         if (descriptor == null || descriptor.canonicalRootType() == null || descriptor.canonicalRootType().isBlank()) {
             return;
         }
         BY_ROOT_TYPE.put(descriptor.canonicalRootType(), descriptor);
-        for (String alias : descriptor.rootAliases()) {
-            ALIAS_TO_CANONICAL.put(alias.toLowerCase(Locale.ROOT), descriptor.canonicalRootType());
-        }
     }
 
     @Nullable
@@ -59,16 +52,16 @@ public final class ScriptDomainRegistry {
         if (rawType == null) {
             return null;
         }
-        return ALIAS_TO_CANONICAL.get(rawType.toLowerCase(Locale.ROOT));
+        return BY_ROOT_TYPE.containsKey(rawType) ? rawType : null;
     }
 
     public static ScriptEventCapability getCapability(@Nullable String canonicalRootType) {
         HnsBootstrapManager.ensureBootstrapped();
         if (canonicalRootType == null) {
-            return ScriptEventCapability.COMBAT_AND_VISUAL;
+            return ScriptEventCapability.BIDIRECTIONAL;
         }
         ScriptDomainDescriptor descriptor = BY_ROOT_TYPE.get(canonicalRootType);
-        return descriptor != null ? descriptor.capability() : ScriptEventCapability.COMBAT_AND_VISUAL;
+        return descriptor != null ? descriptor.capability() : ScriptEventCapability.BIDIRECTIONAL;
     }
 
     public static List<ScriptDomainDescriptor> getAllDescriptors() {

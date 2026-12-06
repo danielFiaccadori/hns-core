@@ -18,7 +18,7 @@ import java.util.List;
  * (thickness layers, impact/terrain particles, UV mapping mode, and reference arc length).
  */
 @HnsComponent(
-        value = "trail_extras",
+        value = "trailExtras",
         targets = {TrailDefinition.class},
         rootLevel = true,
         scope = PropertyScope.ROOT_ONLY
@@ -28,26 +28,17 @@ public class TrailExtrasComponent implements ScriptComponent {
     @HnsProperty("thicknessLayers")
     private List<TrailLayer> thicknessLayers = new ArrayList<>();
 
-    @HnsProperty("impactParticle")
-    private List<TrailLayer> singleImpactParticles = new ArrayList<>();
-
     @HnsProperty("impactParticles")
-    private List<TrailLayer> multiImpactParticles = new ArrayList<>();
-
-    @HnsProperty("terrainSliceParticle")
-    private List<TrailLayer> singleTerrainSliceParticles = new ArrayList<>();
+    private List<TrailLayer> impactParticles = new ArrayList<>();
 
     @HnsProperty("terrainSliceParticles")
-    private List<TrailLayer> multiTerrainSliceParticles = new ArrayList<>();
+    private List<TrailLayer> terrainSliceParticles = new ArrayList<>();
 
     @HnsProperty("uvMode")
     private TrailUvMode uvMode = TrailUvMode.ARC_PROGRESS;
 
-    @HnsProperty(value = "referenceLength", aliases = {"arcLength"})
+    @HnsProperty("referenceLength")
     private Float referenceLength;
-
-    private List<TrailLayer> impactParticles = new ArrayList<>();
-    private List<TrailLayer> terrainSliceParticles = new ArrayList<>();
 
     public TrailExtrasComponent() {
     }
@@ -67,25 +58,13 @@ public class TrailExtrasComponent implements ScriptComponent {
     }
 
     @HnsPostLoad
-    private void combineParticleLists() {
-        List<TrailLayer> mergedImpact = new ArrayList<>();
-        if (this.singleImpactParticles != null) {
-            mergedImpact.addAll(this.singleImpactParticles);
+    private void normalizeLists() {
+        if (this.impactParticles == null) {
+            this.impactParticles = new ArrayList<>();
         }
-        if (this.multiImpactParticles != null) {
-            mergedImpact.addAll(this.multiImpactParticles);
+        if (this.terrainSliceParticles == null) {
+            this.terrainSliceParticles = new ArrayList<>();
         }
-        this.impactParticles = mergedImpact;
-
-        List<TrailLayer> mergedTerrain = new ArrayList<>();
-        if (this.singleTerrainSliceParticles != null) {
-            mergedTerrain.addAll(this.singleTerrainSliceParticles);
-        }
-        if (this.multiTerrainSliceParticles != null) {
-            mergedTerrain.addAll(this.multiTerrainSliceParticles);
-        }
-        this.terrainSliceParticles = mergedTerrain;
-
         if (this.thicknessLayers == null) {
             this.thicknessLayers = new ArrayList<>();
         }
@@ -96,7 +75,7 @@ public class TrailExtrasComponent implements ScriptComponent {
 
     @Override
     public String getComponentId() {
-        return "trail_extras";
+        return "trailExtras";
     }
 
     @Override

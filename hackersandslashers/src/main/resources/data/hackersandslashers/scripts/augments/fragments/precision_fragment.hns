@@ -8,17 +8,19 @@ augment {
     setup {
         type = "FRAGMENT"
         name = "&6Precision Fragment"
-        color_modifier = "#499322"
+        colorModifier = "#499322"
     }
 
-    rune_tooltip_name_decorator = "data/hackersandslashers/icons/rune_flourish.png"
+    runeTooltipNameDecorator = "data/hackersandslashers/icons/rune_flourish.png"
 
-    tooltipItemAbilities = [
-        {
-            title = "&7Precise Strike"
-            description = "&8Increases Critical Multiplier by &e+${additional_crit_multiplier * 100}%&8 while socketed."
-        }
-    ]
+    tooltip {
+        abilities = [
+            {
+                title = "&7Precise Strike"
+                description = "&8Increases Critical Multiplier by &e+${additional_crit_multiplier * 100}%&8 while socketed."
+            }
+        ]
+    }
 
     attributes = [
         {

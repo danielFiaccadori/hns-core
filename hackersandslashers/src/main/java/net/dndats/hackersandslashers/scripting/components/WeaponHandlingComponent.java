@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.scripting.components;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.PropertyScope;
@@ -15,7 +14,7 @@ import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
  */
 @HnsComponent(
         value = "handling",
-        targets = {CombatItem.class, FightStyle.class},
+        targets = {CombatItem.class},
         scope = PropertyScope.ROOT_ONLY
 )
 public class WeaponHandlingComponent implements ScriptComponent {

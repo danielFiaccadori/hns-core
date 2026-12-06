@@ -17,9 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Map;
 
-/**
- * Client input handler intercepting unified ability and ultimate keybinds without hardcoding fixed Style costs.
- */
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientAbilityHandler {
 

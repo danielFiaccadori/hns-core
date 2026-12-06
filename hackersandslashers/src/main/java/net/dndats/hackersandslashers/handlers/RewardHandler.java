@@ -15,10 +15,7 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/**
- * Intercepts mob death and XP drop events to delegate group XP distribution
- * to the RewardManager. Cancels vanilla XP when group rewards are distributed.
- */
+
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class RewardHandler {
 

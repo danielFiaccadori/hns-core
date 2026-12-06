@@ -2,7 +2,7 @@ ability {
     setup {
         id = "hackersandslashers:greatsword_ultimate"
         type = "ULTIMATE"
-        duration = 60
+        durationTicks = 120
 
         description {
             icon = "data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate_icon.png"
@@ -11,36 +11,15 @@ ability {
         }
     }
 
-    cost {
-        stylePoints = 100
-        consumeAllStyle = true
-        freezeEnergyDecay = true
-    }
-
-    local var castHeight = 0.0
-    local var bonusApplied = false
-
     events {
         onAbilityCast {
-            castHeight = event.distanceToGround
-            bonusApplied = false
-
-            triggerAutoAttack {
-                attack = "hackersandslashers:hnsattack_greatsword_ultimate"
-                hitType = "SLAM"
-                damage_multiplier = 3.5 + castHeight * 0.25
-                haste = 1.0
-                weaponVfx = trail_greatsword_ultimate {
-                    scale = 3.0 + min(castHeight * 0.25, 2.0)
-                    heightScaleFactor = 0.35
-                }
+            redirectFightstyle {
+                style = "hackersandslashers:greatsword_ultimate_combo"
             }
         }
 
-        onAbilityTick {
-            if !bonusApplied && event.distanceToGround > castHeight {
-                castHeight = event.distanceToGround
-            }
+        onAbilityEnd {
+            resetFightstyle
         }
     }
 }

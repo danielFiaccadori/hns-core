@@ -1,51 +1,53 @@
 package net.dndats.hackersandslashers.scripting.components;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
-import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Component configuring optional Combat HUD visibility, contextual replacement,
  * keybind badge display, and variable-backed cooldown tracking for any {@link Ability}.
+ * Strict {@code hud { ... }} root block only.
  */
 @HnsComponent(
         value = "hud",
-        aliases = {"combat_hud", "hudSlot", "hud_slot"},
         targets = {Ability.class},
-        rootLevel = true,
-        scope = PropertyScope.SETUP_THEN_ROOT,
-        presenceKeys = {
-                "when", "condition", "visibleWhen", "visible_when",
-                "activeAttackTag", "active_attack_tag", "duringAttackTag", "during_attack_tag",
-                "replaces", "replacesSlot", "replaces_slot",
-                "showInHud", "show_in_hud",
-                "showKeybind", "show_keybind",
-                "cooldownVar", "cooldown_var", "cooldownSource", "cooldown_source",
-                "cooldownParam", "cooldown_param",
-                "hudIcon", "hud_icon"
-        }
+        scope = PropertyScope.ROOT_ONLY
 )
 public class AbilityHudComponent implements ScriptComponent {
 
+    @HnsProperty("showInHud")
     private boolean showInHud = true;
+
+    @HnsProperty("when")
     private String condition = "always";
+
     @Nullable
+    @HnsProperty("activeAttackTag")
     private String activeAttackTag = null;
+
     @Nullable
+    @HnsProperty("replaces")
     private String replacesSlot = null;
+
     @Nullable
+    @HnsProperty("showKeybind")
     private Boolean showKeybind = null;
+
     @Nullable
+    @HnsProperty("cooldownVar")
     private String cooldownVar = null;
+
     @Nullable
+    @HnsProperty("cooldownParam")
     private String cooldownParam = null;
+
     @Nullable
+    @HnsProperty("hudIcon")
     private String hudIcon = null;
 
     public AbilityHudComponent() {
@@ -53,28 +55,26 @@ public class AbilityHudComponent implements ScriptComponent {
 
     @Override
     public String getComponentId() {
-        return "ability_hud";
+        return "hud";
     }
 
     @HnsPostLoad
-    private void onLoad(@Nullable ScriptableObject owner, @Nullable JsonObject rootJson) {
-        if (rootJson == null) {
-            return;
+    private void normalize() {
+        if (this.condition == null || this.condition.isBlank()) {
+            this.condition = "always";
+        } else {
+            this.condition = this.condition.trim();
         }
-        JsonObject hudObj = getObject(rootJson, "hud", "combat_hud", "hudSlot", "hud_slot");
-        JsonObject setupObj = rootJson.has("setup") && rootJson.get("setup").isJsonObject()
-                ? rootJson.getAsJsonObject("setup")
-                : null;
+        this.activeAttackTag = blankToNull(this.activeAttackTag);
+        this.replacesSlot = blankToNull(this.replacesSlot);
+        this.cooldownVar = blankToNull(this.cooldownVar);
+        this.cooldownParam = blankToNull(this.cooldownParam);
+        this.hudIcon = blankToNull(this.hudIcon);
+    }
 
-        this.showInHud = readBoolean(true, hudObj, setupObj, rootJson, "showInHud", "show_in_hud");
-        String parsedCondition = readString(hudObj, setupObj, rootJson, "when", "condition", "visibleWhen", "visible_when");
-        this.condition = parsedCondition != null ? parsedCondition : "always";
-        this.activeAttackTag = readString(hudObj, setupObj, rootJson, "activeAttackTag", "active_attack_tag", "duringAttackTag", "during_attack_tag");
-        this.replacesSlot = readString(hudObj, setupObj, rootJson, "replaces", "replacesSlot", "replaces_slot");
-        this.showKeybind = readNullableBoolean(hudObj, setupObj, rootJson, "showKeybind", "show_keybind");
-        this.cooldownVar = readString(hudObj, setupObj, rootJson, "cooldownVar", "cooldown_var", "cooldownSource", "cooldown_source");
-        this.cooldownParam = readString(hudObj, setupObj, rootJson, "cooldownParam", "cooldown_param");
-        this.hudIcon = readString(hudObj, setupObj, rootJson, "hudIcon", "hud_icon");
+    @Nullable
+    private static String blankToNull(@Nullable String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
     }
 
     public boolean isShowInHud() {
@@ -97,7 +97,7 @@ public class AbilityHudComponent implements ScriptComponent {
 
     /**
      * Resolves whether a keybind badge should be shown under this HUD slot,
-     * falling back to {@code !ability.isPassive()} when not explicitly configured.
+     * defaulting to {@code !ability.isPassive()} when not explicitly configured.
      *
      * @param ability Owning ability instance.
      * @return {@code true} if a keybind badge should render.
@@ -122,59 +122,5 @@ public class AbilityHudComponent implements ScriptComponent {
     @Nullable
     public String getHudIcon() {
         return this.hudIcon;
-    }
-
-    @Nullable
-    private static JsonObject getObject(JsonObject root, String... keys) {
-        for (String key : keys) {
-            if (root.has(key) && root.get(key).isJsonObject()) {
-                return root.getAsJsonObject(key);
-            }
-        }
-        return null;
-    }
-
-    @Nullable
-    private static String readString(@Nullable JsonObject first, @Nullable JsonObject second, JsonObject third, String... keys) {
-        for (String key : keys) {
-            JsonElement elem = findElement(first, second, third, key);
-            if (elem != null && elem.isJsonPrimitive()) {
-                String value = elem.getAsString();
-                if (value != null && !value.isBlank()) {
-                    return value.trim();
-                }
-            }
-        }
-        return null;
-    }
-
-    private static boolean readBoolean(boolean fallback, @Nullable JsonObject first, @Nullable JsonObject second, JsonObject third, String... keys) {
-        Boolean value = readNullableBoolean(first, second, third, keys);
-        return value != null ? value : fallback;
-    }
-
-    @Nullable
-    private static Boolean readNullableBoolean(@Nullable JsonObject first, @Nullable JsonObject second, JsonObject third, String... keys) {
-        for (String key : keys) {
-            JsonElement elem = findElement(first, second, third, key);
-            if (elem != null && elem.isJsonPrimitive() && elem.getAsJsonPrimitive().isBoolean()) {
-                return elem.getAsBoolean();
-            }
-        }
-        return null;
-    }
-
-    @Nullable
-    private static JsonElement findElement(@Nullable JsonObject first, @Nullable JsonObject second, @Nullable JsonObject third, String key) {
-        if (first != null && first.has(key) && !first.get(key).isJsonNull()) {
-            return first.get(key);
-        }
-        if (second != null && second.has(key) && !second.get(key).isJsonNull()) {
-            return second.get(key);
-        }
-        if (third != null && third.has(key) && !third.get(key).isJsonNull()) {
-            return third.get(key);
-        }
-        return null;
     }
 }

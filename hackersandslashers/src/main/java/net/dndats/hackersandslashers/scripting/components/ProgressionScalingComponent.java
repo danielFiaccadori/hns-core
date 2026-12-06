@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.scripting.components;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.PropertyScope;
@@ -11,12 +10,11 @@ import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 /**
- * Component encapsulating progression scaling multipliers for combat items and fight styles.
+ * Component encapsulating progression scaling multipliers for combat items.
  */
 @HnsComponent(
         value = "progressionScaling",
-        aliases = {"progression_scaling"},
-        targets = {CombatItem.class, FightStyle.class},
+        targets = {CombatItem.class},
         scope = PropertyScope.ROOT_ONLY
 )
 public class ProgressionScalingComponent implements ScriptComponent {

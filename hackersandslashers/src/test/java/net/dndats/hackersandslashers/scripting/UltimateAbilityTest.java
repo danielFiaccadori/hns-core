@@ -47,12 +47,10 @@ public class UltimateAbilityTest {
                         id = "hackersandslashers:crimson_slash"
                         type = "ULTIMATE"
                         icon = "hackersandslashers:textures/gui/icons/crimson_slash.png"
-                        duration = 160
+                        durationTicks = 160
                     }
                     cost {
-                        stylePoints = 80
-                        consumeAllStyle = true
-                        freezeEnergyDecay = true
+                        requiredStylePoints = 80
                     }
                     
                     local var hitCounter = 0
@@ -81,8 +79,6 @@ public class UltimateAbilityTest {
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:crimson_slash"), ult.getId());
         Assertions.assertEquals(160, ult.getDurationTicks());
         Assertions.assertEquals(80, ult.getRequiredStylePoints());
-        Assertions.assertTrue(ult.isConsumeAllStyle());
-        Assertions.assertTrue(ult.isFreezeEnergyDecay());
 
         Assertions.assertTrue(ult.hasEventBlocks());
         Assertions.assertNotNull(ult.getEventBlock("onAbilityCast"));
@@ -109,20 +105,9 @@ public class UltimateAbilityTest {
         Assertions.assertEquals(CombatEventRegistry.ABILITY, endTrigger.domain());
         Assertions.assertEquals(EventPhase.POST, endTrigger.phase());
 
-        CombatEventTrigger ultCastTrigger = CombatEventParser.parse("onUltimateCast");
-        Assertions.assertNotNull(ultCastTrigger);
-        Assertions.assertEquals(CombatEventRegistry.ABILITY, ultCastTrigger.domain());
-        Assertions.assertEquals(EventPhase.PRE, ultCastTrigger.phase());
-
-        CombatEventTrigger ultTickTrigger = CombatEventParser.parse("onUltimateTick");
-        Assertions.assertNotNull(ultTickTrigger);
-        Assertions.assertEquals(CombatEventRegistry.ABILITY, ultTickTrigger.domain());
-        Assertions.assertEquals(EventPhase.DURING, ultTickTrigger.phase());
-
-        CombatEventTrigger ultEndTrigger = CombatEventParser.parse("onUltimateEnd");
-        Assertions.assertNotNull(ultEndTrigger);
-        Assertions.assertEquals(CombatEventRegistry.ABILITY, ultEndTrigger.domain());
-        Assertions.assertEquals(EventPhase.POST, ultEndTrigger.phase());
+        Assertions.assertNull(CombatEventParser.parse("onUltimateCast"));
+        Assertions.assertNull(CombatEventParser.parse("onUltimateTick"));
+        Assertions.assertNull(CombatEventParser.parse("onUltimateEnd"));
     }
 
     @Test
@@ -142,19 +127,16 @@ public class UltimateAbilityTest {
     }
 
     @Test
-    @DisplayName("Verify that FightStyle and CombatItem preserve attached Ultimate abilities across conversion and mergeWith")
+    @DisplayName("Verify that CombatItem instances preserve attached Ultimate abilities across mergeWith")
     public void testUltimateBinding() {
         ResourceLocation ultId = ResourceLocation.parse("hackersandslashers:test_ult");
 
-        FightStyle style = new FightStyle();
-        style.addComponent(new AbilitiesComponent(List.of(ultId)));
-
-        CombatItem converted = style.toCombatItem();
-        Assertions.assertTrue(converted.getAttachedAbilityIds().contains(ultId));
+        CombatItem baseItem = new CombatItem();
+        baseItem.addComponent(new AbilitiesComponent(List.of(ultId)));
 
         CombatItem customItem = new CombatItem();
         customItem.addComponent(new AbilitiesComponent(List.of(ultId)));
-        CombatItem merged = customItem.mergeWith(converted);
+        CombatItem merged = customItem.mergeWith(baseItem);
         Assertions.assertTrue(merged.getAttachedAbilityIds().contains(ultId));
     }
 
@@ -167,9 +149,11 @@ public class UltimateAbilityTest {
                         id = "hackersandslashers:katana_ultimate"
                         type = "ULTIMATE"
                         icon = "hackersandslashers:textures/gui/icons/katana_ultimate.png"
-                        duration = 100
+                        durationTicks = 100
                     }
-                    requiredStylePoints = 100
+                    cost {
+                        requiredStylePoints = 100
+                    }
                 }
                 """;
         ParsedHnsScript parsed = HnsExtensionParser.parseScript(script, "katana_ultimate.hns");
@@ -181,7 +165,7 @@ public class UltimateAbilityTest {
     }
 
     @Test
-    @DisplayName("Verify that TooltipEntry deserializes icon, title, and description (plus legacy aliases)")
+    @DisplayName("Verify that TooltipEntry deserializes canonical icon, title, and description")
     public void testTooltipAbilityIcon() throws Exception {
         String genericJsonStr = """
                 {
@@ -203,10 +187,10 @@ public class UltimateAbilityTest {
                     "abilityDescription": "&7Legacy Desc"
                 }
                 """;
-        TooltipEntry legacyEntry = HnsComponentSchema.of(TooltipEntry.class)
-                .instantiateAndPopulate(JsonParser.parseString(legacyJsonStr).getAsJsonObject(), null);
-        Assertions.assertEquals("&bLegacy Title", legacyEntry.title);
-        Assertions.assertEquals("&7Legacy Desc", legacyEntry.description);
+        Assertions.assertThrows(IllegalArgumentException.class, () ->
+                HnsComponentSchema.of(TooltipEntry.class)
+                        .instantiateAndPopulate(JsonParser.parseString(legacyJsonStr).getAsJsonObject(), null)
+        );
     }
 
     @Test
@@ -358,9 +342,9 @@ public class UltimateAbilityTest {
         Assertions.assertNotNull(powerAttack);
         Assertions.assertTrue(powerAttack.isPassive());
         Assertions.assertFalse(powerAttack.shouldDisplayInTooltip());
-        Assertions.assertNotNull(powerAttack.getEventBlock("onAttackHoldStart"));
-        Assertions.assertNotNull(powerAttack.getEventBlock("onAttackHolding"));
-        Assertions.assertNotNull(powerAttack.getEventBlock("onAttackHoldRelease"));
+        Assertions.assertNotNull(powerAttack.getEventBlock("onChargeStart"));
+        Assertions.assertNotNull(powerAttack.getEventBlock("onCharging"));
+        Assertions.assertNotNull(powerAttack.getEventBlock("onChargeRelease"));
         Assertions.assertNotNull(powerAttack.getEventBlock("onAttackRelease"));
         Assertions.assertNotNull(powerAttack.getEventBlock("onAttackHit"));
 
@@ -385,8 +369,8 @@ public class UltimateAbilityTest {
 
         Assertions.assertNotNull(rapierUltStyle);
         Assertions.assertTrue(rapierUltStyle.hasEventBlocks());
-        Assertions.assertNotNull(rapierUltStyle.getEventBlock("onAttackHoldStart"));
-        Assertions.assertNotNull(rapierUltStyle.getEventBlock("onAttackHolding"));
+        Assertions.assertNotNull(rapierUltStyle.getEventBlock("onChargeStart"));
+        Assertions.assertNotNull(rapierUltStyle.getEventBlock("onCharging"));
         var ultSteps = rapierUltStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded;
         Assertions.assertFalse(ultSteps.isEmpty());
         for (int i = 0; i < ultSteps.size(); i++) {
@@ -395,12 +379,15 @@ public class UltimateAbilityTest {
         }
 
         // Verify generic hold & release event triggers resolve cleanly in CombatEventRegistry
-        CombatEventTrigger holdStart = CombatEventParser.parse("onAttackHoldStart");
-        CombatEventTrigger holdDuring = CombatEventParser.parse("onAttackHolding");
-        CombatEventTrigger holdRelease = CombatEventParser.parse("onAttackHoldRelease");
+        CombatEventTrigger holdStart = CombatEventParser.parse("onChargeStart");
+        CombatEventTrigger holdDuring = CombatEventParser.parse("onCharging");
+        CombatEventTrigger holdRelease = CombatEventParser.parse("onChargeRelease");
         Assertions.assertNotNull(holdStart);
         Assertions.assertNotNull(holdDuring);
         Assertions.assertNotNull(holdRelease);
+        Assertions.assertNull(CombatEventParser.parse("onAttackHoldStart"));
+        Assertions.assertNull(CombatEventParser.parse("onAttackHolding"));
+        Assertions.assertNull(CombatEventParser.parse("onAttackHoldRelease"));
         Assertions.assertTrue(holdStart.matches(CombatEventRegistry.CHARGE, EventPhase.PRE));
         Assertions.assertTrue(holdDuring.matches(CombatEventRegistry.CHARGE, EventPhase.DURING));
         Assertions.assertTrue(holdRelease.matches(CombatEventRegistry.CHARGE, EventPhase.POST));

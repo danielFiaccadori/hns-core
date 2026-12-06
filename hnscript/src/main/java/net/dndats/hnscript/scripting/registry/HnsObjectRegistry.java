@@ -10,7 +10,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -64,7 +63,6 @@ public final class HnsObjectRegistry {
             ScriptDomainRegistry.register(new ScriptDomainDescriptor(
                     schema.getCanonicalRootType(),
                     schema.getDirectory(),
-                    schema.getRootAliases(),
                     schema.getCapability(),
                     () -> loader,
                     loader::applySyncData,
@@ -89,7 +87,7 @@ public final class HnsObjectRegistry {
     }
 
     /**
-     * Retrieves the {@link AnnotatedScriptObjectLoader} registered for a root keyword or alias.
+     * Retrieves the {@link AnnotatedScriptObjectLoader} registered for a canonical root keyword.
      */
     @Nullable
     public static AnnotatedScriptObjectLoader<? extends ScriptableObject> getLoaderByRootType(@Nullable String rootType) {
@@ -97,9 +95,7 @@ public final class HnsObjectRegistry {
         if (rootType == null || rootType.isBlank()) {
             return null;
         }
-        String canonical = ScriptDomainRegistry.canonicalizeRootType(rootType);
-        String key = canonical != null ? canonical : rootType.trim().toLowerCase(Locale.ROOT);
-        return LOADERS_BY_ROOT_TYPE.get(key);
+        return LOADERS_BY_ROOT_TYPE.get(rootType);
     }
 
     /**

@@ -1,6 +1,9 @@
 package net.dndats.hackersandslashers.scripting;
 
+import net.dndats.hackersandslashers.client.gui.HudContextCondition;
+import net.dndats.hackersandslashers.handlers.HnsCombatBootstrap;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.components.AbilityHudComponent;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
@@ -90,7 +93,7 @@ public class AbilityHierarchyTest {
                         type = "ACTIVE"
                         icon = "hackersandslashers:textures/gui/icons/parry.png"
                         keybind = "ability_1"
-                        cooldown = 40
+                        cooldownTicks = 40
                     }
                     events {
                         onAbilityCast {
@@ -123,6 +126,7 @@ public class AbilityHierarchyTest {
                             byKeywords = ["katana"]
                         }
                         itemCategory = "WEAPON"
+                        weaponCategory = "MELEE"
                         handedness = "TWO_HANDED"
                         weaponStyle = "KATANA"
                         fightstyle = "hackersandslashers:katana"
@@ -180,5 +184,35 @@ public class AbilityHierarchyTest {
             String raw = Files.readString(itemFile, StandardCharsets.UTF_8);
             Assertions.assertNotNull(HnsExtensionParser.parseScript(raw, itemFile.getFileName().toString()));
         }
+    }
+
+    @Test
+    @DisplayName("Verify contextual AbilityHudComponent binds bash and power_attack replacement contracts cleanly")
+    public void testContextualAbilityHudComponent() {
+        new HnsCombatBootstrap().bootstrap();
+        AbilityLoader.INSTANCE.loadBuiltinFallbackAbilities();
+
+        Ability bash = AbilityLoader.INSTANCE.getAbility("hackersandslashers:bash");
+        Assertions.assertNotNull(bash, "bash must be preloaded");
+        AbilityHudComponent bashHud = bash.getComponent(AbilityHudComponent.class);
+        Assertions.assertNotNull(bashHud, "bash must attach AbilityHudComponent");
+        Assertions.assertTrue(bashHud.isShowInHud());
+        Assertions.assertEquals(HudContextCondition.IS_GUARDING, HudContextCondition.fromString(bashHud.getCondition()));
+        Assertions.assertEquals("defense", bashHud.getReplacesSlot());
+        Assertions.assertFalse(bashHud.shouldShowKeybind(bash));
+        Assertions.assertEquals("last_bash_tick", bashHud.getCooldownVar());
+        Assertions.assertEquals("cooldownTicks", bashHud.getCooldownParam());
+
+        Ability powerAttack = AbilityLoader.INSTANCE.getAbility("hackersandslashers:power_attack");
+        Assertions.assertNotNull(powerAttack, "power_attack must be preloaded");
+        AbilityHudComponent paHud = powerAttack.getComponent(AbilityHudComponent.class);
+        Assertions.assertNotNull(paHud, "power_attack must attach AbilityHudComponent");
+        Assertions.assertTrue(paHud.isShowInHud());
+        Assertions.assertEquals(HudContextCondition.IS_HOLDING_ATTACK, HudContextCondition.fromString(paHud.getCondition()));
+        Assertions.assertEquals("power_attack", paHud.getActiveAttackTag());
+        Assertions.assertEquals("basic_attack", paHud.getReplacesSlot());
+        Assertions.assertTrue(paHud.shouldShowKeybind(powerAttack));
+        Assertions.assertFalse(powerAttack.shouldDisplayInTooltip());
+        Assertions.assertEquals(HudContextCondition.NEVER, HudContextCondition.fromString("never"));
     }
 }

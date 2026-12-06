@@ -2,6 +2,7 @@ package net.dndats.hnscript.scripting.parser;
 
 import com.google.gson.JsonObject;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
+import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 
 import java.util.Collections;
 import java.util.Map;
@@ -53,12 +54,10 @@ public record ParsedHnsScript(
     }
 
     /**
-     * Checks if this parsed script matches an expected root object type.
-     * Supports polymorphic matching for {@code "ability"} against {@code "basic_ability"} and {@code "passive_ability"},
-     * as well as the legacy {@code "combat_item"} / {@code "combat_script"} alias.
+     * Checks if this parsed script matches an expected root object type or registered domain alias.
      *
      * @param expectedType The expected root type identifier.
-     * @return True if the root type matches case-insensitively, false otherwise.
+     * @return True if the canonicalized root type matches case-insensitively, false otherwise.
      */
     public boolean isType(String expectedType) {
         if (expectedType == null || this.rootType == null) {
@@ -67,15 +66,8 @@ public record ParsedHnsScript(
         if (this.rootType.equalsIgnoreCase(expectedType)) {
             return true;
         }
-        if ("ability".equalsIgnoreCase(expectedType)
-                && ("basic_ability".equalsIgnoreCase(this.rootType) || "passive_ability".equalsIgnoreCase(this.rootType))) {
-            return true;
-        }
-        // Backward compatibility alias for combat_item <-> combat_script
-        if (("combat_item".equalsIgnoreCase(expectedType) || "combat_script".equalsIgnoreCase(expectedType))
-                && ("combat_item".equalsIgnoreCase(this.rootType) || "combat_script".equalsIgnoreCase(this.rootType))) {
-            return true;
-        }
-        return false;
+        String canonicalExpected = ScriptDomainRegistry.canonicalizeRootType(expectedType);
+        String canonicalActual = ScriptDomainRegistry.canonicalizeRootType(this.rootType);
+        return canonicalExpected != null && canonicalExpected.equalsIgnoreCase(canonicalActual);
     }
 }

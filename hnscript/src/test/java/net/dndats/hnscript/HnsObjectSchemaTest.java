@@ -13,7 +13,9 @@ import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
+import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
+import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
@@ -44,7 +46,7 @@ public class HnsObjectSchemaTest {
         EPIC
     }
 
-    @HnsComponent(value = "rewards", aliases = {"quest_rewards"}, targets = {QuestDefinition.class})
+    @HnsComponent(value = "rewards", targets = {QuestDefinition.class})
     public static final class QuestRewardsComponent implements ScriptComponent {
 
         @HnsProperty(value = "xp", defaultInt = 50)
@@ -98,8 +100,7 @@ public class HnsObjectSchemaTest {
 
     @HnsObject(
             value = "quest",
-            aliases = {"quests"},
-            capability = ScriptEventCapability.COMBAT_AND_VISUAL,
+            capability = ScriptEventCapability.BIDIRECTIONAL,
             syncOrder = 85
     )
     public static final class QuestDefinition extends ScriptableObject {
@@ -110,10 +111,10 @@ public class HnsObjectSchemaTest {
         @HnsProperty(value = "rank", scope = PropertyScope.SETUP_ONLY)
         private QuestRank rank = QuestRank.COMMON;
 
-        @HnsProperty(value = "min_level", aliases = {"minLevel"}, defaultInt = 1)
+        @HnsProperty(value = "minLevel", scope = PropertyScope.SETUP_ONLY, defaultInt = 1)
         private int minLevel;
 
-        @HnsProperty(value = "next_quest", aliases = {"nextQuest"}, scriptRef = true)
+        @HnsProperty(value = "nextQuest", scope = PropertyScope.SETUP_ONLY, scriptRef = true)
         private ResourceLocation nextQuest;
 
         @HnsProperty(value = "repeatable", scope = PropertyScope.ROOT_ONLY)
@@ -170,7 +171,7 @@ public class HnsObjectSchemaTest {
         }
     }
 
-    @HnsComponent(value = "dialogue", aliases = {"quest_dialogue"}, targets = {QuestDefinition.class})
+    @HnsComponent(value = "dialogue", targets = {QuestDefinition.class})
     public static final class QuestDialogueComponent implements ScriptComponent {
 
         @HnsProperty(value = "npc", required = true)
@@ -188,13 +189,13 @@ public class HnsObjectSchemaTest {
         }
     }
 
-    @HnsComponent(value = "quest_visuals", targets = {QuestDefinition.class}, rootLevel = true)
+    @HnsComponent(value = "questVisuals", targets = {QuestDefinition.class}, rootLevel = true)
     public static final class QuestVisualsComponent implements ScriptComponent {
 
-        @HnsProperty("tint_color")
+        @HnsProperty("tintColor")
         private int tintColor = 0xFFFFFFFF;
 
-        @HnsProperty("scale_override")
+        @HnsProperty("scaleOverride")
         private List<Float> scaleOverride = List.of();
 
         public int getTintColor() {
@@ -235,10 +236,9 @@ public class HnsObjectSchemaTest {
 
         HnsObjectSchema<QuestDefinition> schema = HnsObjectSchema.of(QuestDefinition.class);
         Assertions.assertEquals("quest", schema.getCanonicalRootType());
-        Assertions.assertTrue(schema.getRootAliases().containsAll(List.of("quest", "quests")));
         Assertions.assertEquals("scripts/quests", schema.getDirectory());
         Assertions.assertEquals(85, schema.getSyncOrder());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, schema.getCapability());
+        Assertions.assertEquals(ScriptEventCapability.BIDIRECTIONAL, schema.getCapability());
 
         String hns = """
                 quest {
@@ -281,7 +281,7 @@ public class HnsObjectSchemaTest {
         Assertions.assertEquals(ResourceLocation.fromNamespaceAndPath("my_rpg_mod", "goblin_king"), quest.getNextQuest());
         Assertions.assertTrue(quest.isRepeatable());
         Assertions.assertTrue(quest.isPostLoadExecuted());
-        Assertions.assertEquals(ScriptEventCapability.COMBAT_AND_VISUAL, quest.getEventCapability());
+        Assertions.assertEquals(ScriptEventCapability.BIDIRECTIONAL, quest.getEventCapability());
 
         QuestRewardsComponent rewards = quest.getRewards();
         Assertions.assertNotNull(rewards);
@@ -350,7 +350,8 @@ public class HnsObjectSchemaTest {
         AnnotatedScriptObjectLoader<QuestDefinition> loader = HnsObjectRegistry.getLoader(QuestDefinition.class);
         Assertions.assertNotNull(loader);
         Assertions.assertSame(loader, HnsObjectRegistry.register(QuestDefinition.class));
-        Assertions.assertSame(loader, HnsObjectRegistry.getLoaderByRootType("quests"));
+        Assertions.assertSame(loader, HnsObjectRegistry.getLoaderByRootType("quest"));
+        Assertions.assertNull(HnsObjectRegistry.getLoaderByRootType("quests"));
 
         loader.clear();
         try {
@@ -360,12 +361,12 @@ public class HnsObjectSchemaTest {
                             id = "my_rpg_mod:defend_village"
                             title = "Defend the Village"
                             rank = "rare"
-                            min_level = 10
+                            minLevel = 10
                         }
                         rewards {
                             xp = 500
                         }
-                        quest_dialogue {
+                        dialogue {
                             npc = "Elder Brom"
                             greeting = "Please save our village!"
                         }
@@ -419,8 +420,8 @@ public class HnsObjectSchemaTest {
                         id = "my_rpg_mod:colored_quest"
                         title = "Color & Tags"
                     }
-                    tint_color = "#FF8800"
-                    scale_override = 1.75
+                    tintColor = "#FF8800"
+                    scaleOverride = 1.75
                     tags = ["boss", "timed"]
                 }
                 """;
@@ -453,5 +454,91 @@ public class HnsObjectSchemaTest {
         Assertions.assertNull(plain.getComponent(QuestVisualsComponent.class),
                 "rootLevel component must NOT attach when none of its properties are declared");
         Assertions.assertNull(plain.getComponent(QuestTagsComponent.class));
+    }
+
+    @Test
+    @DisplayName("Strict schema rejects unknown keys, mis-scoped properties, root IDs, and removed aliases")
+    public void testStrictSchemaRejectsInvalidKeysScopesAndAliases() {
+        HnsObjectSchema<QuestDefinition> schema = HnsObjectSchema.of(QuestDefinition.class);
+        ResourceLocation fileId = ResourceLocation.fromNamespaceAndPath("my_rpg_mod", "strict_quest");
+
+        // 1. Removed root alias rejected
+        String aliasScript = "quests { setup { id = \"my_rpg_mod:a\" title = \"X\" } }";
+        Assertions.assertNull(HnsExtensionInterpreter.interpretScript(aliasScript, "alias.hns"));
+        Assertions.assertThrows(HnsParseException.class, () -> HnsExtensionParser.parseScript(aliasScript, "alias.hns"));
+
+        // 2. Unknown setup key rejected
+        ParsedHnsScript unknownSetup = HnsExtensionInterpreter.interpretScript("""
+                quest {
+                    setup {
+                        id = "my_rpg_mod:a"
+                        title = "X"
+                        unknownKey = 42
+                    }
+                }
+                """, "unknown_setup.hns");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(unknownSetup, fileId));
+
+        // 3. Unknown root key rejected
+        ParsedHnsScript unknownRoot = HnsExtensionInterpreter.interpretScript("""
+                quest {
+                    setup {
+                        id = "my_rpg_mod:a"
+                        title = "X"
+                    }
+                    strayFlag = true
+                }
+                """, "unknown_root.hns");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(unknownRoot, fileId));
+
+        // 4. SETUP_ONLY key placed at root rejected
+        ParsedHnsScript wrongRootScope = HnsExtensionInterpreter.interpretScript("""
+                quest {
+                    setup {
+                        id = "my_rpg_mod:a"
+                        title = "X"
+                    }
+                    minLevel = 5
+                }
+                """, "wrong_root_scope.hns");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(wrongRootScope, fileId));
+
+        // 5. ROOT_ONLY key placed in setup rejected
+        ParsedHnsScript wrongSetupScope = HnsExtensionInterpreter.interpretScript("""
+                quest {
+                    setup {
+                        id = "my_rpg_mod:a"
+                        title = "X"
+                        repeatable = true
+                    }
+                }
+                """, "wrong_setup_scope.hns");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(wrongSetupScope, fileId));
+
+        // 6. Unknown key inside structured component block rejected
+        ParsedHnsScript unknownComponentKey = HnsExtensionInterpreter.interpretScript("""
+                quest {
+                    setup {
+                        id = "my_rpg_mod:a"
+                        title = "X"
+                    }
+                    rewards {
+                        xp = 10
+                        bogusReward = 99
+                    }
+                }
+                """, "unknown_component_key.hns");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(unknownComponentKey, fileId));
+
+        // 7. Root-level id outside setup rejected
+        ParsedHnsScript rootId = HnsExtensionInterpreter.interpretScript("""
+                quest {
+                    setup {
+                        title = "X"
+                    }
+                    id = "my_rpg_mod:a"
+                }
+                """, "root_id.hns");
+        Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(rootId, fileId));
     }
 }

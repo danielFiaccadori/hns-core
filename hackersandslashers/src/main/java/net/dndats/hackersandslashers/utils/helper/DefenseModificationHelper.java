@@ -173,35 +173,44 @@ public final class DefenseModificationHelper {
             return;
         }
 
-        Double energyCostMult = params.getFirstDouble("energyCostMultiplier", "energyScale");
-        if (energyCostMult != null) {
-            state.multiplyEnergyCost(energyCostMult);
+        if (params.has("energyCostMultiplier")) {
+            double energyCostMult = params.getDouble("energyCostMultiplier", Double.NaN);
+            if (Double.isFinite(energyCostMult)) {
+                state.multiplyEnergyCost(energyCostMult);
+            }
         }
 
-        Double energyCost = params.getFirstDouble("energyCost");
-        if (energyCost != null) {
-            state.setOverrideEnergyCost(energyCost);
+        ActionParams costParams = params.getObject("cost");
+        if (costParams != null && costParams.has("energy")) {
+            double energyCost = costParams.getDouble("energy", Double.NaN);
+            if (Double.isFinite(energyCost)) {
+                state.setOverrideEnergyCost(energyCost);
+            }
         }
 
-        Double durabilityCostMult = params.getFirstDouble("durabilityCostMultiplier", "durabilityScale");
-        if (durabilityCostMult != null) {
-            state.multiplyDurabilityCost(durabilityCostMult);
+        if (params.has("durabilityCostMultiplier")) {
+            double durabilityCostMult = params.getDouble("durabilityCostMultiplier", Double.NaN);
+            if (Double.isFinite(durabilityCostMult)) {
+                state.multiplyDurabilityCost(durabilityCostMult);
+            }
         }
 
-        Double durabilityCost = params.getFirstDouble("durabilityCost");
-        if (durabilityCost != null && Double.isFinite(durabilityCost)) {
-            state.setOverrideDurabilityCost((int) Math.round(durabilityCost));
+        if (params.has("durabilityCost")) {
+            double durabilityCost = params.getDouble("durabilityCost", Double.NaN);
+            if (Double.isFinite(durabilityCost)) {
+                state.setOverrideDurabilityCost((int) Math.round(durabilityCost));
+            }
         }
 
-        if (params.has("suppressBlockSound") || params.has("muteBlockSound")) {
-            state.setSuppressBlockSound(params.getFirstBoolean(false, "suppressBlockSound", "muteBlockSound"));
+        if (params.has("suppressBlockSound")) {
+            state.setSuppressBlockSound(params.getBoolean("suppressBlockSound", false));
         }
 
         if (params.has("cancelDefense")) {
             state.setCancelDefense(params.getBoolean("cancelDefense", false));
         }
 
-        String resource = params.getFirstString(null, "resource", "costResource");
+        String resource = params.getString("resource", null);
         if (resource != null && !resource.isBlank()) {
             state.setResourceTarget(resource);
         }

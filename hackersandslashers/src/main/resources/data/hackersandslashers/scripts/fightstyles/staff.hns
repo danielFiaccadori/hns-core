@@ -1,13 +1,9 @@
-﻿fightstyle {
+fightstyle {
     setup {
-        weaponCategory = "MELEE"
-        weaponStyle = "STAFF"
-        handedness = "TWO_HANDED"
-
         stances {
                 onIdle {
-                    third_person = "hackersandslashers:hns_staff_idle"
-                    first_person = "hackersandslashers:hns_staff_idle_fp"
+                    thirdPerson = "hackersandslashers:hns_staff_idle"
+                    firstPerson = "hackersandslashers:hns_staff_idle_fp"
                 }
                 onDash = "hackersandslashers:hns_one_handed_dash"
                 onWalk = "hackersandslashers:hns_staff_walk"
@@ -36,7 +32,7 @@
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_staff_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash_pole
                             events {
@@ -48,10 +44,9 @@
                             }
                             sounds {
                                 swing = [
-                                    {
-                                        sound = "hackersandslashers:staff_swing1"
-                                        pitch = 1.0
-                                        volume = 1.0
+                                    swing {
+                                        customSound = "hackersandslashers:staff_swing1"
+                                        baseSound = ""
                                     }
                                 ]
                                 impact = [
@@ -66,7 +61,7 @@
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_staff_rightswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             haste = "1"
                             weaponVfx = trail_slash_pole
                             events {
@@ -78,10 +73,9 @@
                             }
                             sounds {
                                 swing = [
-                                    {
-                                        sound = "hackersandslashers:staff_swing2"
-                                        pitch = 1.0
-                                        volume = 1.0
+                                    swing {
+                                        customSound = "hackersandslashers:staff_swing2"
+                                        baseSound = ""
                                     }
                                 ]
                                 impact = [
@@ -101,7 +95,7 @@
                         {
                             attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
                             hitType = "SLASH"
-                            damage_multiplier = "1.0"
+                            damageMultiplier = "1.0"
                             haste = "0.8"
                             weaponVfx = trail_slash
                             events {
@@ -112,6 +106,11 @@
                                 }
                             }
                             sounds {
+                                swing = [
+                                    swing {
+                                        customSound = "hackersandslashers:metal_medium_swing"
+                                    }
+                                ]
                                 impact = [
                                     {
                                         sound = "hackersandslashers:impact"

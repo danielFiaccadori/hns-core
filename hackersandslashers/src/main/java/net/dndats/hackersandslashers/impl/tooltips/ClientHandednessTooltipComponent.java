@@ -53,13 +53,9 @@ public class ClientHandednessTooltipComponent implements ClientTooltipComponent 
         float textY = centeredY + (ICON_SIZE / 2f) - (font.lineHeight * scale / 2f);
 
         guiGraphics.pose().pushPose();
-
         guiGraphics.pose().translate(textX, textY, 0);
-
         guiGraphics.pose().scale(scale, scale, 1.0f);
-
         guiGraphics.drawString(font, styledText, 0, 0, 0xFFFFFF, true);
-
         guiGraphics.pose().popPose();
     }
 
