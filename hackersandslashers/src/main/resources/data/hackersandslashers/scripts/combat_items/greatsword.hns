@@ -13,15 +13,16 @@
 
     abilities = [
         greatsword_ultimate,
+        reach,
         power_attack {
-            attack = "hackersandslashers:hnsattack_greatsword_overhead"
+            attack = "hackersandslashers:hnsattack_greatsword_thrust"
             hitType = "THRUST"
             chargeAnimation = "hackersandslashers:hns_mace_power_attack_charge"
             releaseEnvelopment = "sharpness"
             releaseEnvelopmentDuration = 7
             usedHand = "RIGHT"
             damageMultiplier = 2.0
-            weaponVfx = "trail_slash"
+            weaponVfx = "trail_thrust"
             movespeedPre = 0.9
             movespeedDuring = 0.9
             knockback = [0.0, 0.05, 0.45]

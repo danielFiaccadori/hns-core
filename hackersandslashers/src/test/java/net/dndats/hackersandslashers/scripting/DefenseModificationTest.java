@@ -150,7 +150,7 @@ public class DefenseModificationTest {
         var stancesJson = parsedSwordStyle.rootObject().getAsJsonObject("setup").getAsJsonObject("stances");
         Assertions.assertFalse(stancesJson.has("onParryHit"));
         StancesData stances = HnsComponentSchema.of(StancesData.class).instantiateAndPopulate(stancesJson, null);
-        Assertions.assertNotNull(stances.onParry);
+        Assertions.assertNotNull(stances.onDefense);
     }
 }
 

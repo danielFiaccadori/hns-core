@@ -55,14 +55,14 @@ public class DefenseKeybindHandler {
 
         if (pressedThisTick && ServerConfig.ENABLE_PARRY_SYSTEM.get()) {
             SpamTracker.trackAction("PARRY");
-            if (DefenseManager.canParry(player)) {
+            if (DefenseManager.canDefend(player)) {
                 if (currentDefenseCooldown >= DefenseManager.getCooldown(player, player.getWeaponItem())) {
                     currentDefenseCooldown = 0;
                     minDefenseHoldTicks = MIN_DEFENSE_HOLD_TICKS;
 
                     ComboManager.performFeint(player);
                     DefenseManager.triggerDefensive(player, true);
-                    Animator.playParryAnimation(player);
+                    Animator.playDefenseAnimation(player);
                 }
             }
         }

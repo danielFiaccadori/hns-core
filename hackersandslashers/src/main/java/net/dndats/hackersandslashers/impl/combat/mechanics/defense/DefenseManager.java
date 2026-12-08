@@ -319,7 +319,7 @@ public class DefenseManager {
 
         IsParryingData playerData = player.getData(ModDataAttachments.IS_PARRYING);
         if (isDefensiveState) {
-            if (!canParry(player)) {
+            if (!canDefend(player)) {
                 return;
             }
             playerData.setIsParrying(true);
@@ -339,12 +339,12 @@ public class DefenseManager {
      * @param player The target player.
      * @return {@code true} if eligible to defend.
      */
-    public static boolean canParry(Player player) {
+    public static boolean canDefend(Player player) {
         if (player == null) {
             return false;
         }
         StancesData stances = ItemHelper.getStances(player.getMainHandItem());
-        if (stances == null || stances.getOnParry(player) == null) {
+        if (stances == null || stances.getOnDefense(player) == null) {
             return false;
         }
 
@@ -360,7 +360,7 @@ public class DefenseManager {
                 && !player.isPassenger()
                 && !PlayerHelper.isParrying(player)
                 && !PlayerHelper.isPointingAtInteractable(player)
-                && ItemHelper.isHoldingParryItem(player)
+                && ItemHelper.isHoldingDefenseItem(player)
                 && !player.hasEffect(ModMobEffects.STAGGER)
                 && canDefendWithOffhandItem(player);
     }

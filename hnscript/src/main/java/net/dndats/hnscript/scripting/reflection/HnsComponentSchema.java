@@ -133,6 +133,34 @@ public final class HnsComponentSchema<C> {
         return this.classAnnotation != null && this.classAnnotation.rootLevel();
     }
 
+    public boolean supportsRawElementPostLoad() {
+        return this.acceptsRawElementPostLoad;
+    }
+
+    public boolean isRequired() {
+        return this.classAnnotation != null && this.classAnnotation.required();
+    }
+
+    public boolean isAllowDynamicKeys() {
+        return this.classAnnotation != null && this.classAnnotation.allowDynamicKeys();
+    }
+
+    public PropertyScope getScope() {
+        return this.classAnnotation != null ? this.classAnnotation.scope() : PropertyScope.ROOT_ONLY;
+    }
+
+    public String[] getPresenceKeys() {
+        return this.classAnnotation != null ? this.classAnnotation.presenceKeys() : new String[0];
+    }
+
+    public List<PropertyBinding> getPropertyBindings() {
+        return this.propertyBindings;
+    }
+
+    public List<ComponentFieldBinding> getNestedComponentBindings() {
+        return this.nestedComponentBindings;
+    }
+
     /**
      * Checks whether this component is eligible to attach to {@code owner}.
      */

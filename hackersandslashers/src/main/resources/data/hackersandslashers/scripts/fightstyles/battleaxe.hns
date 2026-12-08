@@ -14,7 +14,7 @@ fightstyle {
                     onSprint = "hackersandslashers:battleaxe_ultimate_active_sprint"
                     onWalk = "hackersandslashers:battleaxe_ultimate_active_walk"
                 }
-                onParry = "hackersandslashers:parry_heavy"
+                onDefense = "hackersandslashers:parry_heavy"
                 oneHanded {
                 }
                 dualHanded {

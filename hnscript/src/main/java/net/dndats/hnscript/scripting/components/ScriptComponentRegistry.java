@@ -84,6 +84,14 @@ public final class ScriptComponentRegistry {
     }
 
     /**
+     * Returns an unmodifiable snapshot of globally registered {@link HnsComponentSchema} instances.
+     */
+    public static List<HnsComponentSchema<? extends ScriptComponent>> getRegisteredSchemas() {
+        HnsBootstrapManager.ensureBootstrapped();
+        return List.copyOf(REGISTERED_SCHEMAS);
+    }
+
+    /**
      * Collects all top-level or setup-level JSON keys accepted by globally registered {@link ScriptComponent}s
      * eligible to attach to {@code owner} within {@code targetScope}.
      */

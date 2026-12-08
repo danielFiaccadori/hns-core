@@ -1,8 +1,8 @@
-﻿fightstyle {
+fightstyle {
     setup {
         stances {
                 onIdle = "hackersandslashers:hns_dagger_idle"
-                onParry = "hackersandslashers:parry_generic"
+                onDefense = "hackersandslashers:parry_generic"
                 onBash = "hackersandslashers:bash"
                 oneHanded {
                 }

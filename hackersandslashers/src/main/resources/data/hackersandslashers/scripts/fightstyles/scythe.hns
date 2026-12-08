@@ -1,4 +1,4 @@
-﻿fightstyle {
+fightstyle {
     setup {
         stances {
                 onIdle {
@@ -8,7 +8,7 @@
                 onWalk = "hackersandslashers:dual_handed_walk"
                 onSprint = "hackersandslashers:dual_handed_sprint"
                 onBash = "hackersandslashers:bash"
-                onParry = "hackersandslashers:parry_heavy"
+                onDefense = "hackersandslashers:parry_heavy"
                 oneHanded {
                 }
                 dualHanded {

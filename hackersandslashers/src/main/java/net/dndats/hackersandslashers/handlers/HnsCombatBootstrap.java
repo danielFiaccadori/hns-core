@@ -60,6 +60,8 @@ import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.api.HnsEngineBootstrap;
 import net.dndats.hnscript.scripting.ast.ScriptBuiltins;
 import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
+import net.dndats.hnscript.scripting.execution.ScriptActionRegistry;
+import net.dndats.hnscript.scripting.execution.ScriptActionRegistry.ActionParamSpec;
 import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
@@ -76,6 +78,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
 import java.lang.reflect.Constructor;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -99,6 +102,124 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
         ScriptSyncHelper.registerPostSyncHook(ItemHelper::clearScriptCache);
         HnsStandardLibraries.registerCombatLibrary(ScriptLibraryLoader.INSTANCE);
         ActionExecutor.ensureRegistered();
+        registerActionParamSchemas();
+    }
+
+    private static void registerActionParamSchemas() {
+        ScriptActionRegistry.registerActionParams("modifyComboStep", List.of(
+                new ActionParamSpec("add", "number", null, null),
+                new ActionParamSpec("damageMultiplier", "number", null, null),
+                new ActionParamSpec("set", "number", null, null),
+                new ActionParamSpec("minDamage", "number", null, null),
+                new ActionParamSpec("maxDamage", "number", null, null),
+                new ActionParamSpec("isCrit", "boolean", "false", null),
+                new ActionParamSpec("critBonus", "number", "0.0", null),
+                new ActionParamSpec("bypassArmor", "boolean", "false", null),
+                new ActionParamSpec("attack", "string", null, null),
+                new ActionParamSpec("attackCrit", "string", null, null),
+                new ActionParamSpec("hitType", "string", null, null),
+                new ActionParamSpec("knockbackMultiplier", "number", null, null),
+                new ActionParamSpec("haste", "number", null, null),
+                new ActionParamSpec("usedHand", "string", null, null),
+                new ActionParamSpec("attackRange", "number", null, null),
+                new ActionParamSpec("dashImpulseStrength", "number", null, null),
+                new ActionParamSpec("jumpImpulseStrength", "number", null, null),
+                new ActionParamSpec("isRootMotion", "boolean", null, null),
+                new ActionParamSpec("autoKickoff", "boolean", null, null),
+                new ActionParamSpec("cost", "object", null, null),
+                new ActionParamSpec("tag", "string", null, null),
+                new ActionParamSpec("respectCooldown", "boolean", null, null),
+                new ActionParamSpec("isPowerAttack", "boolean", null, null)
+        ));
+        ScriptActionRegistry.registerActionParams("modifyDefense", List.of(
+                new ActionParamSpec("energyCostMultiplier", "number", "1.0", null),
+                new ActionParamSpec("cost", "object", null, null),
+                new ActionParamSpec("durabilityCostMultiplier", "number", "1.0", null),
+                new ActionParamSpec("durabilityCost", "integer", null, null),
+                new ActionParamSpec("suppressBlockSound", "boolean", "false", null),
+                new ActionParamSpec("cancelDefense", "boolean", "false", null),
+                new ActionParamSpec("resource", "string", null, null)
+        ));
+        ScriptActionRegistry.registerActionParams("dealDamage", List.of(
+                new ActionParamSpec("amount", "number", "1.0", null),
+                new ActionParamSpec("damageType", "string", "generic", null),
+                new ActionParamSpec("bypassArmor", "boolean", "false", null),
+                new ActionParamSpec("ignoreInvulnerability", "boolean", "false", null)
+        ));
+        ScriptActionRegistry.registerActionParams("performAttack", List.of(
+                new ActionParamSpec("attack", "string", null, null),
+                new ActionParamSpec("hitType", "string", null, null),
+                new ActionParamSpec("damageMultiplier", "number", "1.0", null),
+                new ActionParamSpec("knockbackMultiplier", "number", "1.0", null),
+                new ActionParamSpec("haste", "number", "1.0", null),
+                new ActionParamSpec("usedHand", "string", "RIGHT", null),
+                new ActionParamSpec("cost", "object", null, null),
+                new ActionParamSpec("weaponVfx", "object", null, null),
+                new ActionParamSpec("swingSound", "json", null, null),
+                new ActionParamSpec("impactSound", "json", null, null),
+                new ActionParamSpec("attackMovespeedReduction", "json", null, null),
+                new ActionParamSpec("isPowerAttack", "boolean", "false", null),
+                new ActionParamSpec("respectCooldown", "boolean", "true", null),
+                new ActionParamSpec("intervalTicks", "integer", "0", null),
+                new ActionParamSpec("tag", "string", null, null)
+        ));
+        ScriptActionRegistry.registerActionParams("triggerAutoAttack", List.of(
+                new ActionParamSpec("count", "integer", "1", null),
+                new ActionParamSpec("power", "boolean", "false", null),
+                new ActionParamSpec("index", "integer", "-1", null),
+                new ActionParamSpec("attack", "string", null, null),
+                new ActionParamSpec("hitType", "string", null, null),
+                new ActionParamSpec("damageMultiplier", "number", "1.0", null),
+                new ActionParamSpec("haste", "number", "1.0", null),
+                new ActionParamSpec("weaponVfx", "object", null, null),
+                new ActionParamSpec("swingSound", "json", null, null),
+                new ActionParamSpec("impactSound", "json", null, null),
+                new ActionParamSpec("tag", "string", null, null)
+        ));
+        ScriptActionRegistry.registerActionParams("applyImpulse", List.of(
+                new ActionParamSpec("xyz", "vec3", "[0.0, 0.0, 0.0]", null),
+                new ActionParamSpec("triggerOnMovement", "boolean", "false", null),
+                new ActionParamSpec("followCursorDirection", "boolean", "false", null),
+                new ActionParamSpec("canPassThroughTargets", "boolean", "false", null)
+        ));
+        ScriptActionRegistry.registerActionParams("knockback", List.of(
+                new ActionParamSpec("strength", "vec3", "[0.0, 0.0, 0.0]", null),
+                new ActionParamSpec("ignoreResistance", "boolean", "false", null)
+        ));
+        ScriptActionRegistry.registerActionParams("applyEffect", List.of(
+                new ActionParamSpec("effect", "resourceLocation", null, null),
+                new ActionParamSpec("duration", "integer", "60", null),
+                new ActionParamSpec("amplifier", "integer", "0", null),
+                new ActionParamSpec("ambient", "boolean", "false", null),
+                new ActionParamSpec("visible", "boolean", "true", null),
+                new ActionParamSpec("showIcon", "boolean", "true", null),
+                new ActionParamSpec("target", "string", "TARGET", null)
+        ));
+        ScriptActionRegistry.registerActionParams("spawnVfxEntity", List.of(
+                new ActionParamSpec("vfx", "string", null, null),
+                new ActionParamSpec("model", "string", null, null),
+                new ActionParamSpec("texture", "string", null, null),
+                new ActionParamSpec("orientation", "string", "ground", null),
+                new ActionParamSpec("snapToGround", "boolean", "false", null),
+                new ActionParamSpec("duration", "integer", "40", null),
+                new ActionParamSpec("scale", "number", "1.0", null),
+                new ActionParamSpec("offset", "vec3", "[0.0, 0.0, 0.0]", null),
+                new ActionParamSpec("renderParameters", "object", null, null)
+        ));
+        ScriptActionRegistry.registerActionParams("attachPlayerVfx", List.of(
+                new ActionParamSpec("vfx", "string", null, null),
+                new ActionParamSpec("model", "string", null, null),
+                new ActionParamSpec("texture", "string", null, null),
+                new ActionParamSpec("rootBone", "string", "torso", null),
+                new ActionParamSpec("firstPerson", "boolean", "false", null),
+                new ActionParamSpec("duration", "integer", "40", null),
+                new ActionParamSpec("scale", "number", "1.0", null),
+                new ActionParamSpec("renderParameters", "object", null, null)
+        ));
+        ScriptActionRegistry.registerActionParams("applyEnvelopment", List.of(
+                new ActionParamSpec("envelopment", "string", null, null),
+                new ActionParamSpec("durationTicks", "integer", "10", null)
+        ));
     }
 
     private static void registerParserHints() {

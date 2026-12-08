@@ -105,9 +105,9 @@ public class StancesData {
         /** Shield/weapon bash animation identifier. */
         @HnsProperty("onBash")
         public StanceAnimation onBash;
-        /** Parry animation identifier. */
-        @HnsProperty("onParry")
-        public StanceAnimation onParry;
+        /** Defense guard stance animation identifier. */
+        @HnsProperty("onDefense")
+        public StanceAnimation onDefense;
 
         /** Grapple hold animation identifier. */
         @HnsProperty("onGrappleHold")
@@ -296,25 +296,25 @@ public class StancesData {
             return anim;
         }
 
-        public String getOnParry(Player player) {
-            return getOnParry(player, false);
+        public String getOnDefense(Player player) {
+            return getOnDefense(player, false);
         }
-        public String getOnParry(Player player, boolean isFirstPerson) {
-            String anim = getContextualAnim(player, isFirstPerson, "onParry", onParry);
+        public String getOnDefense(Player player, boolean isFirstPerson) {
+            String anim = getContextualAnim(player, isFirstPerson, "onDefense", onDefense);
             if (anim == null && isFirstPerson) return getOnIdle(player, true);
             return anim;
         }
 
         /**
-         * Returns the explicitly defined parry animation for the given perspective,
+         * Returns the explicitly defined defense guard animation for the given perspective,
          * without falling back to idle. Returns {@code null} if no animation was configured.
          *
-         * @param player the player performing the parry
+         * @param player the player holding the defense stance
          * @param isFirstPerson true if requesting the first-person variant
-         * @return the parry animation identifier, or null if not explicitly defined
+         * @return the defense animation identifier, or null if not explicitly defined
          */
-        public String getExplicitOnParry(Player player, boolean isFirstPerson) {
-            return getContextualAnim(player, isFirstPerson, "onParry", onParry);
+        public String getExplicitOnDefense(Player player, boolean isFirstPerson) {
+            return getContextualAnim(player, isFirstPerson, "onDefense", onDefense);
         }
 
         public String getOnBash(Player player) {
@@ -409,7 +409,7 @@ public class StancesData {
             this.onAirRoll = prune(this.onAirRoll);
             this.onVault = prune(this.onVault);
             this.onBash = prune(this.onBash);
-            this.onParry = prune(this.onParry);
+            this.onDefense = prune(this.onDefense);
             this.onGrappleHold = prune(this.onGrappleHold);
             this.onGrappleMove = prune(this.onGrappleMove);
             this.onPowerCharge = prune(this.onPowerCharge);
@@ -459,7 +459,7 @@ public class StancesData {
             merged.onAirRoll = this.onAirRoll != null ? this.onAirRoll.mergeWith(fallback.onAirRoll) : fallback.onAirRoll;
             merged.onVault = this.onVault != null ? this.onVault.mergeWith(fallback.onVault) : fallback.onVault;
             merged.onBash = this.onBash != null ? this.onBash.mergeWith(fallback.onBash) : fallback.onBash;
-            merged.onParry = this.onParry != null ? this.onParry.mergeWith(fallback.onParry) : fallback.onParry;
+            merged.onDefense = this.onDefense != null ? this.onDefense.mergeWith(fallback.onDefense) : fallback.onDefense;
 
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold.mergeWith(fallback.onGrappleHold) : fallback.onGrappleHold;
             merged.onGrappleMove = this.onGrappleMove != null ? this.onGrappleMove.mergeWith(fallback.onGrappleMove) : fallback.onGrappleMove;

@@ -297,8 +297,6 @@ public class PlayerAnimator {
         boolean showLeft = isWeaponLeftArm;
 
         if (isUnarmedCombat) {
-            // Due to PlayerAnimator's internal first-person mirroring logic,
-            // setShowRightArm actually displays the left visual arm, and vice versa.
             showRight = shouldMirror;
             showLeft = !shouldMirror;
         }

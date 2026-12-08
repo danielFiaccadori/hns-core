@@ -14,6 +14,7 @@ import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.components.ScriptComponentRegistry;
+import net.dndats.hnscript.scripting.execution.ScriptActionRegistry.ActionParamSpec;
 import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
 import net.dndats.hnscript.scripting.registry.HnsObjectRegistry;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
@@ -244,7 +245,8 @@ public final class HnsAnnotationManager {
 
             method.setAccessible(true);
             ScriptActionRegistry.ParamsActionCallback adapter = createActionAdapter(actionName, method);
-            ScriptActionRegistry.register(actionName, adapter, supportsAudience, visualSafe);
+            List<ActionParamSpec> actionParams = extractActionParamSpecs(method);
+            ScriptActionRegistry.register(actionName, adapter, supportsAudience, visualSafe, actionParams);
         }
     }
 
@@ -327,6 +329,53 @@ public final class HnsAnnotationManager {
             }
         }
         return List.copyOf(names);
+    }
+
+    private static List<ActionParamSpec> extractActionParamSpecs(Method method) {
+        List<ActionParamSpec> specs = new ArrayList<>();
+        for (Parameter parameter : method.getParameters()) {
+            HnsParam paramMeta = parameter.getAnnotation(HnsParam.class);
+            if (paramMeta == null || paramMeta.value().isBlank()) {
+                continue;
+            }
+            Class<?> rawType = parameter.getType();
+            String typeName = describeSimpleType(rawType);
+            String defaultVal = describeParamDefault(rawType, paramMeta);
+            String fallback = paramMeta.contextFallback().isBlank() ? null : paramMeta.contextFallback().trim();
+            specs.add(new ActionParamSpec(paramMeta.value().trim(), typeName, defaultVal, fallback));
+        }
+        return List.copyOf(specs);
+    }
+
+    private static String describeSimpleType(Class<?> rawType) {
+        if (rawType == String.class) return "string";
+        if (rawType == boolean.class || rawType == Boolean.class) return "boolean";
+        if (rawType == int.class || rawType == Integer.class || rawType == long.class || rawType == Long.class) return "integer";
+        if (rawType == float.class || rawType == Float.class || rawType == double.class || rawType == Double.class) return "number";
+        if (rawType.getSimpleName().equals("ResourceLocation")) return "resourceLocation";
+        if (rawType.getSimpleName().equals("Vec3")) return "vec3";
+        if (List.class.isAssignableFrom(rawType)) return "array";
+        if (Map.class.isAssignableFrom(rawType)) return "object";
+        return rawType.getSimpleName();
+    }
+
+    @Nullable
+    private static String describeParamDefault(Class<?> rawType, HnsParam paramMeta) {
+        if ((rawType == double.class || rawType == Double.class || rawType == float.class || rawType == Float.class)
+                && !Double.isNaN(paramMeta.defaultDouble())) {
+            return String.valueOf(paramMeta.defaultDouble());
+        }
+        if ((rawType == int.class || rawType == Integer.class || rawType == long.class || rawType == Long.class)
+                && paramMeta.defaultInt() != Integer.MIN_VALUE) {
+            return String.valueOf(paramMeta.defaultInt());
+        }
+        if (rawType == boolean.class || rawType == Boolean.class) {
+            return String.valueOf(paramMeta.defaultBoolean());
+        }
+        if (!HnsTypeCoercionHelper.UNSET_STRING_SENTINEL.equals(paramMeta.defaultString())) {
+            return paramMeta.defaultString();
+        }
+        return null;
     }
 
     private static Function<Map<String, Object>, Object> createFunctionAdapter(

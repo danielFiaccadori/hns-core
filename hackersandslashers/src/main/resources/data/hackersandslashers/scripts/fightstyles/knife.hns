@@ -1,4 +1,4 @@
-﻿fightstyle {
+fightstyle {
     setup {
         stances {
                 onIdle {
@@ -14,7 +14,7 @@
                 onUltimateStance {
                     onUltimateStanceActivate = "hackersandslashers:dagger_ultimate_activate"
                 }
-                onParry = "hackersandslashers:hns_dagger_parry"
+                onDefense = "hackersandslashers:hns_dagger_parry"
                 oneHanded {
                 }
                 dualHanded {

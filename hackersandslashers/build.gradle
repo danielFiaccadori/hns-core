@@ -117,6 +117,16 @@ test {
         events "passed", "skipped", "failed", "standardOut", "standardError"
     }
 }
+
+tasks.register("exportHnsSchema", JavaExec) {
+    group = "hnscript"
+    description = "Exports hnscript-schema.json from live HnScript and Hackers 'n Slashers registries."
+    dependsOn tasks.named("classes")
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "net.dndats.hnscript.scripting.reflection.HnsSchemaExporter"
+    def outPath = project.findProperty("hnsSchemaOut") ?: rootProject.file("../hnscript-vscode/hnscript-schema.json").absolutePath
+    args = [outPath]
+}
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [
             minecraft_version      : minecraft_version,

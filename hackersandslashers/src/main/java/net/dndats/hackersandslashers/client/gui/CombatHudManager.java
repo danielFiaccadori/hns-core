@@ -235,16 +235,16 @@ public class CombatHudManager {
     }
 
     /**
-     * Checks whether the player currently holds a weapon capable of parry defense or a blocking shield.
+     * Checks whether the player currently holds a weapon capable of defense stance or a blocking shield.
      *
      * @param player The player to inspect.
-     * @return {@code true} if weapon parry or vanilla shield blocking is available.
+     * @return {@code true} if weapon defense or vanilla shield blocking is available.
      */
     private static boolean hasDefenseCapability(Player player) {
         if (!ItemHelper.getEquippedShieldStack(player).isEmpty()) {
             return true;
         }
-        return ServerConfig.ENABLE_PARRY_SYSTEM.get() && ItemHelper.isHoldingParryItem(player);
+        return ServerConfig.ENABLE_PARRY_SYSTEM.get() && ItemHelper.isHoldingDefenseItem(player);
     }
 
     /**

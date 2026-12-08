@@ -35,9 +35,8 @@ import java.util.Map;
 )
 public class Ability extends CombatScriptableObject {
 
-    /**
-     * Defines the HUD slot frame style associated with an ability type.
-     */
+    // Defines type of slot frame
+    // TODO: add scalable slot type if possible later
     public enum AbilityHudFrame {
         NONE,
         ABILITY,

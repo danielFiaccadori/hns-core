@@ -1,4 +1,4 @@
-﻿fightstyle {
+fightstyle {
     setup {
         stances {
                 onIdle {
@@ -8,7 +8,7 @@
                 onWalk = "hackersandslashers:hns_katana_walk"
                 onDash = "hackersandslashers:hns_katana_dash"
                 onSprint = "hackersandslashers:hns_katana_sprint"
-                onParry = "hackersandslashers:hns_dagger_parry"
+                onDefense = "hackersandslashers:hns_dagger_parry"
                 oneHanded {
                 }
                 dualHanded {

@@ -166,6 +166,18 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         return this.requireSetupId;
     }
 
+    public boolean isAllowDynamicKeys() {
+        return this.annotation.allowDynamicKeys();
+    }
+
+    public List<PropertyBinding> getPropertyBindings() {
+        return this.propertyBindings;
+    }
+
+    public List<ComponentFieldBinding> getComponentBindings() {
+        return this.componentBindings;
+    }
+
     /**
      * Instantiates and populates a {@link ScriptableObject} of type {@code T} from a compiled {@link ParsedHnsScript}.
      */

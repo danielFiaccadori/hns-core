@@ -14,7 +14,7 @@ fightstyle {
             onSprint = "hackersandslashers:hns_rapier_sprint"
             onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
             onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
-            onParry = "hackersandslashers:hns_rapier_parry"
+            onDefense = "hackersandslashers:hns_rapier_parry"
             oneHanded {
             }
             dualHanded {

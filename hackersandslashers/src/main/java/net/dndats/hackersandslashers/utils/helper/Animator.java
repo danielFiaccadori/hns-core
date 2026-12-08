@@ -79,18 +79,18 @@ public class Animator {
         return controller != null && controller.getCurrentRawAnimation() != null;
     }
 
-    public static String getParryAnimationString(Player player) {
+    public static String getDefenseAnimationString(Player player) {
         CombatItem override = CombatItemLoader.INSTANCE.getOverride(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
         if (override == null) override = ItemHelper.resolveScriptStats(player.getMainHandItem());
         if (override != null && override.stances != null) {
             boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
             if (isFirstPerson) {
-                String fpParry = override.stances.getExplicitOnParry(player, true);
-                if (fpParry != null) {
-                    return fpParry;
+                String fpDefense = override.stances.getExplicitOnDefense(player, true);
+                if (fpDefense != null) {
+                    return fpDefense;
                 }
             }
-            return override.stances.getOnParry(player, false);
+            return override.stances.getOnDefense(player, false);
         }
         return null;
     }
@@ -138,7 +138,7 @@ public class Animator {
         startPowerAttackChargingAnimation(player, chargeAnimationId, shouldMirror);
     }
 
-    public static void playParryAnimation(Player player) {
+    public static void playDefenseAnimation(Player player) {
         startBlockingAnimation(player);
     }
 
@@ -171,11 +171,11 @@ public class Animator {
     }
 
     private static void startBlockingAnimation(Player player) {
-        playAnimation(player, getParryAnimationString(player), 1, false);
+        playAnimation(player, getDefenseAnimationString(player), 1, false);
         ClientTickScheduler.scheduleIf(() -> {
             if (ModKeybinds.DEFENSE.isDown() && PlayerHelper.isParrying(player)) {
                 if (!isDefenseAnimationPlaying(player)) {
-                    playAnimation(player, getParryAnimationString(player), 1, false);
+                    playAnimation(player, getDefenseAnimationString(player), 1, false);
                 }
             }
         }, 5, () -> Minecraft.getInstance().level != null);

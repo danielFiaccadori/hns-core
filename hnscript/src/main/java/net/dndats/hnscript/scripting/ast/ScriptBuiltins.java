@@ -218,6 +218,11 @@ public final class ScriptBuiltins {
         return name != null ? REGISTRY.get(name) : null;
     }
 
+    public static Map<String, BuiltinSpec> getAllSpecs() {
+        HnsBootstrapManager.ensureBootstrapped();
+        return Map.copyOf(REGISTRY);
+    }
+
     public static boolean isBuiltin(@Nullable String name) {
         return getSpec(name) != null;
     }

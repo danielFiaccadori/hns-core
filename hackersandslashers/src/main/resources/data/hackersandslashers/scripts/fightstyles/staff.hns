@@ -8,7 +8,7 @@ fightstyle {
                 onDash = "hackersandslashers:hns_one_handed_dash"
                 onWalk = "hackersandslashers:hns_staff_walk"
                 onSprint = "hackersandslashers:hns_staff_sprint"
-                onParry = "hackersandslashers:hns_staff_parry"
+                onDefense = "hackersandslashers:hns_staff_parry"
                 onBash = "hackersandslashers:bash"
                 oneHanded {
                 }

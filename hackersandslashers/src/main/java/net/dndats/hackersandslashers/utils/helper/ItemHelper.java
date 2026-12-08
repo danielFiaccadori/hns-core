@@ -89,18 +89,18 @@ public class ItemHelper {
 
     // Item Checks
 
-    public static boolean isHoldingParryItem(Player player) {
+    public static boolean isHoldingDefenseItem(Player player) {
         if (player == null) return false;
-        return isParryItem(player.getMainHandItem());
+        return isDefenseItem(player.getMainHandItem());
     }
 
     /**
      * Returns true if the player is holding any item that can participate in the combo system.
-     * This includes parry items (weapons) in the main hand, or any MULTI_HANDED item with a moveset in either hand.
+     * This includes defensive combat items in the main hand, or any MULTI_HANDED item with a moveset in either hand.
      */
     public static boolean isHoldingCombatItem(Player player) {
         if (player == null) return false;
-        if (isParryItem(player.getMainHandItem())) return true;
+        if (isDefenseItem(player.getMainHandItem())) return true;
 
         CombatItem mainOverride = resolveScriptStats(player.getMainHandItem());
         if (hasCombatScripts(mainOverride)) return true;
@@ -370,10 +370,16 @@ public class ItemHelper {
         return enchantmentRegistry.getHolderOrThrow(enchantmentKey);
     }
 
-    public static boolean isParryItem(ItemStack item) {
+    /**
+     * Returns {@code true} if the given item defines a defense guard stance ({@code stances.onDefense}).
+     *
+     * @param item the item stack to inspect
+     * @return {@code true} when the item supports the defense stance mechanic
+     */
+    public static boolean isDefenseItem(ItemStack item) {
         CombatItem override = resolveScriptStats(item);
         if (override != null && override.stances != null) {
-            return override.stances.onParry != null;
+            return override.stances.onDefense != null;
         }
         return false;
     }

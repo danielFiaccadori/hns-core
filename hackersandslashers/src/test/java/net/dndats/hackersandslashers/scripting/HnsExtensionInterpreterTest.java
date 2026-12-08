@@ -553,7 +553,7 @@ public class HnsExtensionInterpreterTest {
                     setup {
                         stances {
                             onIdle = "hackersandslashers:sword_idle"
-                            onParry = "hackersandslashers:sword_parry"
+                            onDefense = "hackersandslashers:sword_parry"
                         }
                         moveset {
                             "hackersandslashers:hns_weapon_attack_event" {

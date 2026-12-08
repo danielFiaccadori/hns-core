@@ -20,6 +20,7 @@ public class EventDomain {
     private final String name;
     private final Set<EventPhase> supportedPhases;
     private final Map<String, EventPhase> aliases;
+    private final Map<String, EventPhase> displayAliases;
     private final Map<String, EventParameterSpec> sharedParameters;
     private final Map<EventPhase, Map<String, EventParameterSpec>> phaseParameters;
     private final Map<EventPhase, String> phaseDefaultSubjects;
@@ -32,6 +33,7 @@ public class EventDomain {
         this.name = name;
         this.supportedPhases = EnumSet.noneOf(EventPhase.class);
         this.aliases = new HashMap<>();
+        this.displayAliases = new LinkedHashMap<>();
         this.sharedParameters = new LinkedHashMap<>();
         this.phaseParameters = new EnumMap<>(EventPhase.class);
         this.phaseDefaultSubjects = new EnumMap<>(EventPhase.class);
@@ -59,6 +61,7 @@ public class EventDomain {
     public EventDomain alias(String alias, EventPhase phase) {
         if (alias != null && phase != null) {
             this.aliases.put(alias.toLowerCase(), phase);
+            this.displayAliases.put(alias, phase);
         }
         return this;
     }
@@ -226,6 +229,10 @@ public class EventDomain {
 
     public Map<String, EventPhase> getAliases() {
         return Collections.unmodifiableMap(aliases);
+    }
+
+    public Map<String, EventPhase> getDisplayAliases() {
+        return Collections.unmodifiableMap(displayAliases);
     }
 
     public ExecutionSide getExecutionSide(@Nullable EventPhase phase) {
