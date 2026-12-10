@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
-import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep.MovespeedReductionData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,7 +30,6 @@ public class ClientCombatState {
     public ResourceLocation scriptedFirstPersonSourceLayer = null;
     public boolean isPowerAttackCharging = false;
     public final Map<String, Integer> chargingActionTimers = new HashMap<>();
-    public WeaponComboStep currentChargingStep = null;
 
     public int attackSlowdownTicks = 0;
     public int maxAttackSlowdownDuration = 2;
@@ -48,9 +46,6 @@ public class ClientCombatState {
     public float holdMovespeedReduction = 0.0f;
     public float energyConsumedDuringCharge = 0.0f;
 
-    public Float pendingDashImpulse = null;
-    public Float pendingJumpImpulse = null;
-    public boolean pendingImpulseRequiresForward = true;
     public boolean canPassThroughTargets = false;
     public boolean activeImpulseBrakeOnHit = false;
     public int impulseBrakingTicks = 0;
@@ -115,8 +110,6 @@ public class ClientCombatState {
     public float targetBoneRoll = 0f;
     public float targetBonePitch = 0f;
     public float lastTargetYRot = 0f;
-    public int grappleBasicAttackCount = 0;
-    public int grapplePowerAttackCount = 0;
     public Vec3 lastGrappleBoneWorldPos = null;
     public Vec3 currentGrappleVelocity = Vec3.ZERO;
     public Matrix4f initialBoneMatrix = null;
@@ -166,7 +159,6 @@ public class ClientCombatState {
         chargeBlendWeight = 0.0f;
         isJumpAttack = false;
         chargingActionTimers.clear();
-        currentChargingStep = null;
         activeImpulseBrakeOnHit = false;
         impulseBrakingTicks = 0;
     }

@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.AugmentVisualsComponent;
-import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.MobCombatComponent;
 import net.dndats.hackersandslashers.scripting.components.MobPerceptionComponent;
@@ -200,9 +199,10 @@ public class SetupAndComponentContractTest {
                         hitboxStart = [0.0, 0.0, 0.0]
                         hitboxEnd = [0.0, 1.5, 0.0]
                     }
-                    attackSound = "minecraft:entity.player.attack.sweep"
-                    scale = 1.4
-                    offset = [0.0, 0.25, 0.0]
+                    visualTransform {
+                        scale = 1.4
+                        offset = [0.0, 0.25, 0.0]
+                    }
                     tooltip {
                         category = "&eAgile Blade"
                         description = "&7Fast sweeping strikes."
@@ -213,7 +213,6 @@ public class SetupAndComponentContractTest {
         Assertions.assertTrue(item.hasComponent(AttributesComponent.class));
         Assertions.assertTrue(item.hasComponent(WeaponHandlingComponent.class));
         Assertions.assertTrue(item.hasComponent(HitboxComponent.class));
-        Assertions.assertTrue(item.hasComponent(CombatSoundComponent.class));
         Assertions.assertTrue(item.hasComponent(VisualTransformComponent.class));
         Assertions.assertTrue(item.hasComponent(TooltipComponent.class));
         Assertions.assertEquals(1.4f, item.getComponent(VisualTransformComponent.class).getScale().get(0), 0.001f);
@@ -346,14 +345,12 @@ public class SetupAndComponentContractTest {
                     setup {
                         stances {}
                         moveset {
-                            "hackersandslashers:hns_weapon_attack_event" {
-                                oneHanded = [
-                                    {
-                                        attack = "hackersandslashers:sword_1"
-                                        damage_multiplier = 1.5
-                                    }
-                                ]
-                            }
+                            onBasicAttack = [
+                                {
+                                    attack = "hackersandslashers:sword_1"
+                                    damage_multiplier = 1.5
+                                }
+                            ]
                         }
                     }
                 }
@@ -424,21 +421,19 @@ public class SetupAndComponentContractTest {
                     setup {
                         stances {}
                         moveset {
-                            "hackersandslashers:hns_weapon_attack_event" {
-                                oneHanded = [
-                                    {
-                                        attack = "hackersandslashers:sword_1"
-                                        sounds {
-                                            swing = [
-                                                {
-                                                    sound = "hackersandslashers:metal_medium_swing"
-                                                    bogusKey = true
-                                                }
-                                            ]
-                                        }
+                            onBasicAttack = [
+                                {
+                                    attack = "hackersandslashers:sword_1"
+                                    sounds {
+                                        swing = [
+                                            {
+                                                sound = "hackersandslashers:metal_medium_swing"
+                                                bogusKey = true
+                                            }
+                                        ]
                                     }
-                                ]
-                            }
+                                }
+                            ]
                         }
                     }
                 }

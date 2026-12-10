@@ -3,6 +3,7 @@ weapon_vfx {
         param var scale = 3
         param var heightScaleFactor = 0.3
         param var maxBonusScale = 4.5
+        param var shouldSpawnShockwave = false
 
         layers = [
             {
@@ -149,7 +150,7 @@ weapon_vfx {
 
     events {
         onImpact {
-            if event.impactType == "terrain" {
+            if event.impactType == "terrain" && shouldSpawnShockwave {
                 cameraShake {
                     duration = 10
                     intensity = 2.0
@@ -163,20 +164,21 @@ weapon_vfx {
 
                 local var impactScale = clamp(scale + (event.dropHeight * heightScaleFactor), scale, scale + maxBonusScale)
 
-                spawnVfxEntity for all {
-                    model = "hackersandslashers:scripts/ultimates/greatsword/greatsword_ultimate_impact.geo.json"
-                    rootBone = "root"
-                    texture = "hackersandslashers:scripts/ultimates/greatsword/greatsword_ultimate_impact.png"
-                    animation = "hackersandslashers:scripts/ultimates/greatsword/greatsword_ultimate_impact_animation.animation.json"
-                    animationName = "greatsword_ultimate_impact_animation"
-                    position = event.hitPos
-                    duration = 10
-                    scale = impactScale
-                    renderParameters {
-                        textureSmoothing = false
-                        channels = fade_out
+                    spawnVfxEntity for all {
+                        model = "hackersandslashers:scripts/ultimates/greatsword/greatsword_ultimate_impact.geo.json"
+                        rootBone = "greatsword_ultimate_impact"
+                        texture = "hackersandslashers:scripts/ultimates/greatsword/greatsword_ultimate_impact.png"
+                        animation = "hackersandslashers:scripts/ultimates/greatsword/greatsword_ultimate_impact_animation.animation.json"
+                        animationName = "greatsword_ultimate_impact_animation"
+                        position = event.hitPos
+                        duration = 10
+                        scale = impactScale
+                        renderParameters {
+                            textureSmoothing = false
+                            channels = fade_out
+                        }
                     }
-                }
+                
             }
         }
     }

@@ -12,7 +12,6 @@ import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AbilityHudComponent;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
-import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
@@ -123,7 +122,7 @@ public final class AbilityHelper {
             ItemStack offHand = player.getOffhandItem();
             if (!offHand.isEmpty()) {
                 CombatItem offItem = ItemHelper.resolveScriptStats(offHand, player);
-                if (offItem != null && offItem.handedness == WeaponHandedness.MULTI_HANDED) {
+                if (offItem != null && offItem.canOffhandAttack) {
                     nextAutoSlotIdx = collectFromOwnerWithStyle(player, offItem, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
                 }
             }

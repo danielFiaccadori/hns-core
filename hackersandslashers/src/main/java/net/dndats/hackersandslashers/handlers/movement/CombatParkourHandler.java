@@ -16,6 +16,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
@@ -67,35 +68,10 @@ public class CombatParkourHandler {
             boolean justReleasedJump = !isJumping && wasJumping;
             wasJumping = isJumping;
 
-            if (justPressedJump && !player.isPassenger() && !PlayerHelper.isFlying(player)) {
-                if (PlayerHelper.lastComboStep(player) != null && BladeTracker.isCurrentAttackPower()) {
-                    var override = ItemHelper.resolveScriptStats(player.getMainHandItem());
-                    WeaponComboStep powerStep = null;
-                    if (override != null && override.moveset != null) {
-                        var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-                        if (attackAction != null) {
-                            int comboIndex = PlayerHelper.getComboIndex(player);
-                            boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                            List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-                        if (!attackList.isEmpty()) {
-                            WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                            if (currentStep != null && currentStep.onPowerAttack != null) {
-                                powerStep = currentStep.onPowerAttack;
-                            }
-                        }
-                    }
-                    }
-                    if (powerStep != null && powerStep.jumpImpulseStrength != null && powerStep.jumpImpulseStrength > 0.0f) {
-                        Vec3 vel = player.getDeltaMovement();
-                        player.setDeltaMovement(vel.add(0, powerStep.jumpImpulseStrength, 0));
-                    }
-                }
-            }
-
             ClientCombatState state = ComboManager.getState(player);
 
             // Grapple Start
-            StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+            StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
             boolean canGrapple = stances != null && stances.getOnGrappleHold(player) != null;
 
             if (canGrapple && !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player) && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {

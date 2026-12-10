@@ -556,15 +556,13 @@ public class HnsExtensionInterpreterTest {
                             onDefense = "hackersandslashers:sword_parry"
                         }
                         moveset {
-                            "hackersandslashers:hns_weapon_attack_event" {
-                                oneHanded = [
-                                    {
-                                        attack = "hackersandslashers:sword_slash_1"
-                                        hitType = "SLASH"
-                                        damageMultiplier = 1.2
-                                    }
-                                ]
-                            }
+                            onBasicAttack = [
+                                {
+                                    attack = "hackersandslashers:sword_slash_1"
+                                    hitType = "SLASH"
+                                    damageMultiplier = 1.2
+                                }
+                            ]
                         }
                     }
                 }
@@ -601,8 +599,8 @@ public class HnsExtensionInterpreterTest {
         item.stances = style.stances;
         item.moveset = style.moveset;
         Assertions.assertEquals("hackersandslashers:sword_idle", item.stances.onIdle.thirdPerson);
-        Assertions.assertEquals("hackersandslashers:sword_slash_1", item.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded.get(0).moveId);
-        Assertions.assertEquals(1.2f, item.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded.get(0).damageMultiplier);
+        Assertions.assertEquals("hackersandslashers:sword_slash_1", item.moveset.onBasicAttack.get(0).moveId);
+        Assertions.assertEquals(1.2f, item.moveset.onBasicAttack.get(0).damageMultiplier);
     }
 
     @Test
@@ -791,7 +789,7 @@ public class HnsExtensionInterpreterTest {
     }
 
     @Test
-    @DisplayName("Verify that nested step/onPowerAttack events do not leak into root ScriptableObject eventBlocks")
+    @DisplayName("Verify that nested step events do not leak into root ScriptableObject eventBlocks")
     public void testNestedStepEventsDoNotLeakToRootEventBlocks() throws Exception {
         String swordContent = Files.readString(
                 Paths.get("src/main/resources/data/hackersandslashers/scripts/fightstyles/sword.hns"),
@@ -801,89 +799,62 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertNotNull(swordParsed);
         Assertions.assertTrue(
                 swordParsed.eventBlocks().isEmpty(),
-                "sword.hns has no root-level events block, so nested step/power-attack events must not leak to root eventBlocks"
+                "sword.hns has no root-level events block, so nested step events must not leak to root eventBlocks"
         );
 
         FightStyle swordStyle = HnsObjectSchema.of(FightStyle.class).fromJson(swordParsed.rootObject());
         Assertions.assertNotNull(swordStyle);
-        var attackAction = swordStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-        Assertions.assertNotNull(attackAction);
-        Assertions.assertFalse(attackAction.oneHanded.isEmpty());
-        var firstStep = attackAction.oneHanded.get(0);
+        var basicSteps = swordStyle.moveset.onBasicAttack;
+        Assertions.assertNotNull(basicSteps);
+        Assertions.assertFalse(basicSteps.isEmpty());
+        var firstStep = basicSteps.get(0);
         Assertions.assertTrue(firstStep.events.containsKey("onAttackHit"));
-        Assertions.assertNull(firstStep.onPowerAttack);
 
-        String legacyStepScript = """
+        String stepEventsScript = """
                 fightstyle {
                     setup {
                         stances {}
                         moveset {
-                            "hackersandslashers:hns_weapon_attack_event" {
-                                oneHanded = [
-                                    {
-                                        attack = "hackersandslashers:hnsattack_sword_slash1"
-                                        onPowerAttack {
-                                            attack = "hackersandslashers:hnsattack_sword_thrust"
-                                            events {
-                                                onCharging {
-                                                    applyEnvelopment {
-                                                        envelopment = charge_glint
-                                                        durationTicks = 19
-                                                    }
-                                                }
-                                                onAttackHit {
-                                                    knockback {
-                                                        strength = [0.0, 0.05, 0.45]
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        events {
-                                            onAttackHit {
-                                                knockback {
-                                                    strength = [0.0, 0.02, 0.1]
-                                                }
+                            onBasicAttack = [
+                                {
+                                    attack = "hackersandslashers:hnsattack_sword_slash1"
+                                    events {
+                                        onAttackHit {
+                                            knockback {
+                                                strength = [0.0, 0.02, 0.1]
                                             }
                                         }
                                     }
-                                ]
-                            }
+                                }
+                            ]
                         }
                     }
                 }
                 """;
-        ParsedHnsScript legacyParsed = HnsExtensionInterpreter.interpretScript(legacyStepScript, "legacy_step.hns");
-        Assertions.assertNotNull(legacyParsed);
-        Assertions.assertTrue(legacyParsed.eventBlocks().isEmpty());
-        FightStyle legacyStyle = HnsObjectSchema.of(FightStyle.class).fromJson(legacyParsed.rootObject());
-        var legacyStep = legacyStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded.get(0);
-        Assertions.assertTrue(legacyStep.events.containsKey("onAttackHit"));
-        Assertions.assertFalse(legacyStep.events.containsKey("onCharging"));
-        Assertions.assertNotNull(legacyStep.onPowerAttack);
-        Assertions.assertTrue(legacyStep.onPowerAttack.events.containsKey("onCharging"));
-        Assertions.assertTrue(legacyStep.onPowerAttack.events.containsKey("onAttackHit"));
+        ParsedHnsScript stepParsed = HnsExtensionInterpreter.interpretScript(stepEventsScript, "step_events.hns");
+        Assertions.assertNotNull(stepParsed);
+        Assertions.assertTrue(stepParsed.eventBlocks().isEmpty());
+        FightStyle stepStyle = HnsObjectSchema.of(FightStyle.class).fromJson(stepParsed.rootObject());
+        var step = stepStyle.moveset.onBasicAttack.get(0);
+        Assertions.assertTrue(step.events.containsKey("onAttackHit"));
+        Assertions.assertFalse(step.events.containsKey("onDefenseStart"));
 
         String mixedScript = """
                 fightstyle {
                     setup {
                         moveset {
-                            "hackersandslashers:hns_weapon_attack_event" {
-                                oneHanded = [
-                                    {
-                                        attack = "hackersandslashers:test_slash"
-                                        onPowerAttack {
-                                            attack = "hackersandslashers:test_thrust"
-                                            events {
-                                                onAttackRelease {
-                                                    applyImpulse {
-                                                        xyz = [0.0, 0.0, 1.0]
-                                                    }
-                                                }
+                            onBasicAttack = [
+                                {
+                                    attack = "hackersandslashers:test_slash"
+                                    events {
+                                        onAttackRelease {
+                                            applyImpulse {
+                                                xyz = [0.0, 0.0, 1.0]
                                             }
                                         }
                                     }
-                                ]
-                            }
+                                }
+                            ]
                         }
                     }
                     events {

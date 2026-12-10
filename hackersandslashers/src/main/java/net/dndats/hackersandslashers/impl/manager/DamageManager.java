@@ -26,6 +26,7 @@ import net.dndats.hackersandslashers.impl.manager.stats.CriticalStats;
 import net.dndats.hackersandslashers.impl.manager.stats.PiercingStats;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -105,7 +106,9 @@ public class DamageManager {
                     weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
                 }
 
-                CombatItem override = ItemHelper.resolveScriptStats(weapon, player);
+                CombatItem override = ItemStack.isSameItemSameComponents(weapon, player.getMainHandItem())
+                        ? FightStyleHelper.resolveEffectiveMainStats(player)
+                        : ItemHelper.resolveScriptStats(weapon, player);
                 float mountedBonusMultiplier = 1.0f;
 
                 if (player.isPassenger() && player.getVehicle() != null && ItemHelper.isMeleeWeapon(weapon)) {
@@ -240,7 +243,9 @@ public class DamageManager {
                     weapon = cachedWeapon.isEmpty() ? player.getMainHandItem() : cachedWeapon;
                 }
 
-                CombatItem override = ItemHelper.resolveScriptStats(weapon, player);
+                CombatItem override = ItemStack.isSameItemSameComponents(weapon, player.getMainHandItem())
+                        ? FightStyleHelper.resolveEffectiveMainStats(player)
+                        : ItemHelper.resolveScriptStats(weapon, player);
 
                 boolean isRangedOrMeleeWeapon = override != null
                         || ItemHelper.isMeleeWeapon(weapon)
@@ -272,8 +277,8 @@ public class DamageManager {
                     float comboMultiplier;
                     float haste;
 
-                    var attackAction = override != null && override.moveset != null ? override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event") : null;
-                    if ((attackAction == null || !attackAction.hasAnySteps()) && !AttackContext.isHitboxAttack()) {
+                    boolean hasAttackMoveset = override != null && override.moveset != null && override.moveset.hasBasicAttackSteps();
+                    if (!hasAttackMoveset && !AttackContext.isHitboxAttack()) {
                         comboMultiplier = 1;
                     } else {
                         WeaponComboStep step = PlayerHelper.lastComboStep(player);

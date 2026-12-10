@@ -47,14 +47,6 @@ public class MoveDefinition extends CombatScriptableObject {
     @HnsProperty("impactSound")
     private transient JsonElement impactSound = null;
 
-    @Nullable
-    @HnsProperty("chargeSound")
-    private transient JsonElement chargeSound = null;
-
-    @Nullable
-    @HnsProperty("releaseSound")
-    private transient JsonElement releaseSound = null;
-
     @HnsProperty("durationSeconds")
     public Float durationSeconds;
 
@@ -66,9 +58,6 @@ public class MoveDefinition extends CombatScriptableObject {
 
     @HnsProperty("hitType")
     public HitType hitType = HitType.SLASH;
-
-    @HnsProperty("isRootMotion")
-    public boolean isRootMotion = false;
 
     @HnsProperty("weaponVfx")
     public WeaponTrailOverride weaponVfx;

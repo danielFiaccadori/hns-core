@@ -14,6 +14,7 @@ import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.client.Minecraft;
@@ -155,7 +156,7 @@ public class DynamicAnimationHandler {
         boolean isUsingOffhandItem = isUsingItem && player.getUsedItemHand() == InteractionHand.OFF_HAND;
         boolean isUsingMainhandItem = isUsingItem && player.getUsedItemHand() == InteractionHand.MAIN_HAND;
         boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
-                || ItemHelper.getHandedness(offHand).equals(WeaponHandedness.MULTI_HANDED)
+                || ItemHelper.canOffhandAttack(offHand)
                 || ItemHelper.isMeleeWeapon(offHand)
                 || isUsingOffhandItem
                 || isUnarmedCombat;
@@ -171,7 +172,7 @@ public class DynamicAnimationHandler {
         String animPathFp = "idle";
 
         ClientCombatState state = ComboManager.getState(player);
-        CombatItem customIdle = ItemHelper.resolveScriptStats(mainHand, player);
+        CombatItem customIdle = FightStyleHelper.resolveEffectiveMainStats(player);
 
         boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
         boolean isCrouching = player.isCrouching();
@@ -236,9 +237,9 @@ public class DynamicAnimationHandler {
             } else if (isCharging) {
                 String chargeFp = (state.scriptedFirstPersonOverride != null && !state.scriptedFirstPersonOverride.isBlank())
                         ? state.scriptedFirstPersonOverride
-                        : ComboManager.resolveChargeAnimation(player, customIdle, true);
+                        : stances.getOnIdle(player, true);
                 animPathTp = stances.getOnIdle(player, false);
-                animPathFp = chargeFp != null ? chargeFp : stances.getOnIdle(player, true);
+                animPathFp = chargeFp;
             } else if (state != null
                     && state.scriptedFirstPersonOverride != null
                     && !state.scriptedFirstPersonOverride.isBlank()

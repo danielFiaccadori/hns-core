@@ -165,31 +165,21 @@ public class Phase1StabilityTest {
                     setup {
                         stances {}
                         moveset {
-                            "hackersandslashers:hns_weapon_attack_event" {
-                                oneHanded = [
-                                    {
-                                        attack = "hackersandslashers:test_slash"
-                                        events {
-                                            onAttackHit {
-                                                if event.isCrit {
-                                                    testStepCapture { label = "crit_branch" }
-                                                } else {
-                                                    testStepCapture { label = "normal_branch" }
-                                                }
-                                                testStepCapture { label = "always_after" }
+                            onBasicAttack = [
+                                {
+                                    attack = "hackersandslashers:test_slash"
+                                    events {
+                                        onAttackHit {
+                                            if event.isCrit {
+                                                testStepCapture { label = "crit_branch" }
+                                            } else {
+                                                testStepCapture { label = "normal_branch" }
                                             }
-                                        }
-                                        onPowerAttack {
-                                            attack = "hackersandslashers:test_thrust"
-                                            events {
-                                                onAttackRelease {
-                                                    testStepCapture { label = "power_release" }
-                                                }
-                                            }
+                                            testStepCapture { label = "always_after" }
                                         }
                                     }
-                                ]
-                            }
+                                }
+                            ]
                         }
                     }
                 }
@@ -198,12 +188,9 @@ public class Phase1StabilityTest {
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(fightStyleHns, "step_ast_test.hns");
         Assertions.assertNotNull(parsed);
         FightStyle style = HnsObjectSchema.of(FightStyle.class).fromJson(parsed.rootObject());
-        WeaponComboStep step = style.moveset.actions
-                .get("hackersandslashers:hns_weapon_attack_event")
-                .oneHanded.get(0);
+        WeaponComboStep step = style.moveset.onBasicAttack.get(0);
 
         Assertions.assertTrue(step.hasEventBlocks(), "Combo step must compile procedural ScriptEventBlocks");
-        Assertions.assertTrue(step.onPowerAttack.hasEventBlocks(), "Nested onPowerAttack must compile procedural ScriptEventBlocks");
 
         // Ensure legacy resolveActions skips steps that carry compiled AST blocks
         Map<String, JsonObject> legacyResolved = CombatEventDispatcher.resolveActions(

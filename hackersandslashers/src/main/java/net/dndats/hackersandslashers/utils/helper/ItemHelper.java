@@ -16,7 +16,6 @@ import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.scripting.script_classes.MovesetActionData;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.core.BlockPos;
@@ -45,6 +44,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.fml.loading.FMLEnvironment;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -96,7 +96,8 @@ public class ItemHelper {
 
     /**
      * Returns true if the player is holding any item that can participate in the combo system.
-     * This includes defensive combat items in the main hand, or any MULTI_HANDED item with a moveset in either hand.
+     * This includes defensive combat items in the main hand, or any item with {@code canOffhandAttack = true}
+     * and combat scripts in the offhand.
      */
     public static boolean isHoldingCombatItem(Player player) {
         if (player == null) return false;
@@ -105,8 +106,8 @@ public class ItemHelper {
         CombatItem mainOverride = resolveScriptStats(player.getMainHandItem());
         if (hasCombatScripts(mainOverride)) return true;
 
-        CombatItem offOverride = resolveScriptStats(player.getOffhandItem());
-        if (offOverride != null && offOverride.handedness == WeaponHandedness.MULTI_HANDED
+        CombatItem offOverride = player.getOffhandItem().isEmpty() ? null : resolveScriptStats(player.getOffhandItem());
+        if (offOverride != null && offOverride.canOffhandAttack
                 && hasCombatScripts(offOverride)) return true;
 
         return false;
@@ -114,7 +115,8 @@ public class ItemHelper {
 
     private static boolean hasCombatScripts(CombatItem item) {
         if (item == null) return false;
-        if (item.moveset != null && !item.moveset.actions.isEmpty()) return true;
+        if (item.moveset != null && !item.moveset.isEmpty()) return true;
+        if (item.withOffhand != null && !item.withOffhand.isEmpty()) return true;
         return !AbilitiesComponent.getAttachedEntries(item).isEmpty();
     }
 
@@ -225,10 +227,14 @@ public class ItemHelper {
             target.stances = target.stances.mergeWith(fightStyle.stances);
         }
 
-        if (target.moveset == null || target.moveset.actions.isEmpty()) {
+        if (target.moveset == null || target.moveset.isEmpty()) {
             target.moveset = fightStyle.moveset;
         } else if (fightStyle.moveset != null) {
             target.moveset = target.moveset.mergeWith(fightStyle.moveset);
+        }
+
+        if (fightStyle.withOffhand != null && !fightStyle.withOffhand.isEmpty()) {
+            target.withOffhand.putAll(fightStyle.withOffhand);
         }
     }
 
@@ -247,6 +253,9 @@ public class ItemHelper {
                 if (redirectedStyle.stances != null) {
                     redirectedItem.stances = redirectedStyle.stances;
                 }
+                redirectedItem.withOffhand = redirectedStyle.withOffhand != null
+                        ? new LinkedHashMap<>(redirectedStyle.withOffhand)
+                        : new LinkedHashMap<>();
                 if (!redirectedStyle.getEvents().isEmpty()) {
                     redirectedItem.getEvents().putAll(redirectedStyle.getEvents());
                 }
@@ -385,18 +394,29 @@ public class ItemHelper {
     }
 
     /**
+     * Returns {@code true} if the item explicitly allows independent offhand attacks/actions
+     * ({@code canOffhandAttack = true}).
+     */
+    public static boolean canOffhandAttack(ItemStack item) {
+        if (item == null || item.isEmpty()) {
+            return false;
+        }
+        CombatItem resolved = resolveScriptStats(item);
+        return resolved != null && resolved.canOffhandAttack;
+    }
+
+    /**
      * Checks whether the player currently has a valid basic melee attack moveset
-     * from either their main-hand weapon/style or a {@link WeaponHandedness#MULTI_HANDED} offhand item.
+     * from either their effective main-hand weapon/pair or an offhand item with {@code canOffhandAttack = true}.
      *
      * @param player The player to inspect.
-     * @return {@code true} if {@code hns_weapon_attack_event} contains at least one attack step.
+     * @return {@code true} if {@code onBasicAttack} contains at least one attack step.
      */
     public static boolean hasBasicAttackMoveset(Player player) {
         if (player == null) {
             return false;
         }
-        ItemStack mainHand = player.getMainHandItem();
-        CombatItem mainStats = resolveScriptStats(mainHand, player);
+        CombatItem mainStats = FightStyleHelper.resolveEffectiveMainStats(player);
         if (hasAttackSteps(mainStats)) {
             return true;
         }
@@ -404,7 +424,7 @@ public class ItemHelper {
         if (!offHand.isEmpty()) {
             CombatItem offStats = resolveScriptStats(offHand, player);
             return offStats != null
-                    && offStats.handedness == WeaponHandedness.MULTI_HANDED
+                    && offStats.canOffhandAttack
                     && hasAttackSteps(offStats);
         }
         return false;
@@ -435,14 +455,10 @@ public class ItemHelper {
      * Checks whether a resolved {@link CombatItem} declares at least one basic attack combo step.
      *
      * @param stats The resolved combat item statistics (may be null).
-     * @return {@code true} if {@code hackersandslashers:hns_weapon_attack_event} has at least one step.
+     * @return {@code true} if {@code onBasicAttack} has at least one step.
      */
     public static boolean hasAttackSteps(CombatItem stats) {
-        if (stats == null || stats.moveset == null || stats.moveset.actions == null) {
-            return false;
-        }
-        MovesetActionData attackAction = stats.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-        return attackAction != null && attackAction.hasAnySteps();
+        return stats != null && stats.moveset != null && stats.moveset.hasBasicAttackSteps();
     }
 
     // Attribute Getters

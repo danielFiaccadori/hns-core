@@ -1,4 +1,4 @@
-﻿combat_item {
+combat_item {
     setup {
         fightstyle = greatsword
         weaponCategory = "MELEE"
@@ -13,11 +13,11 @@
 
     abilities = [
         greatsword_ultimate,
-        reach,
+        heavy_blade,
         power_attack {
             attack = "hackersandslashers:hnsattack_greatsword_thrust"
             hitType = "THRUST"
-            chargeAnimation = "hackersandslashers:hns_mace_power_attack_charge"
+            chargeAnimation = "hackersandslashers:hns_greatsword_power_attack_charge"
             releaseEnvelopment = "sharpness"
             releaseEnvelopmentDuration = 7
             usedHand = "RIGHT"
@@ -52,7 +52,9 @@
         crouchDrop = -2.0
     }
 
-    scale = 1.5
+    visualTransform {
+        scale = 1.5
+    }
 
     hitboxData {
         hitboxStart = [0.0, 0.0, 0.0]

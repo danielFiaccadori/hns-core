@@ -9,8 +9,8 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
+import net.dndats.hackersandslashers.scripting.script_classes.FightStyleOverrideData;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.MovesetActionData;
 import net.dndats.hackersandslashers.scripting.script_classes.MovesetData;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
@@ -102,6 +102,13 @@ public class DatapackValidatorHelper {
 
             validateAttachedAbilities("FIGHT_STYLE", styleId, style);
             validateMovesetActions("FIGHT_STYLE", styleId, style.moveset, trailRegistry);
+            if (style.withOffhand != null) {
+                for (Map.Entry<String, FightStyleOverrideData> pairEntry : style.withOffhand.entrySet()) {
+                    if (pairEntry.getValue() != null && pairEntry.getValue().moveset != null) {
+                        validateMovesetActions("FIGHT_STYLE", styleId, pairEntry.getValue().moveset, trailRegistry);
+                    }
+                }
+            }
         }
     }
 
@@ -147,24 +154,17 @@ public class DatapackValidatorHelper {
     private static void validateMovesetActions(String category, ResourceLocation ownerId,
                                                @Nullable MovesetData moveset,
                                                Optional<Registry<TrailDefinition>> trailRegistry) {
-        if (moveset == null || moveset.actions == null) {
+        if (moveset == null) {
             return;
         }
-        for (Map.Entry<String, MovesetActionData> actionEntry : moveset.actions.entrySet()) {
-            String actionName = actionEntry.getKey();
-            MovesetActionData actionData = actionEntry.getValue();
-            if (actionData == null) {
-                continue;
-            }
-            validateComboSteps(category, ownerId, actionName, "oneHanded", actionData.oneHanded, trailRegistry);
-            validateComboSteps(category, ownerId, actionName, "dualHanded", actionData.dualHanded, trailRegistry);
-        }
+        validateComboSteps(category, ownerId, "onBasicAttack", moveset.onBasicAttack, trailRegistry);
+        validateComboSteps(category, ownerId, "onMountedAttack", moveset.onMountedAttack, trailRegistry);
     }
 
     /**
      * Validates a list of combo steps for missing move references or unregistered trails.
      */
-    private static void validateComboSteps(String category, ResourceLocation ownerId, String actionName, String handedness,
+    private static void validateComboSteps(String category, ResourceLocation ownerId, String actionName,
                                            List<WeaponComboStep> steps, Optional<Registry<TrailDefinition>> trailRegistry) {
         if (steps == null) return;
 
@@ -172,7 +172,7 @@ public class DatapackValidatorHelper {
             WeaponComboStep step = steps.get(i);
             if (step == null) continue;
 
-            String stepContext = actionName + "[" + handedness + "#" + i + "]";
+            String stepContext = actionName + "[#" + i + "]";
 
             if (step.moveId == null || step.moveId.isBlank()) {
                 FancyLogger.recordDatapackError(category, ownerId.toString(),
@@ -184,15 +184,6 @@ public class DatapackValidatorHelper {
                     FancyLogger.recordDatapackError(category, ownerId.toString(),
                             "Step " + stepContext + " references missing move: " + step.moveId,
                             "Ensure move definition exists in data/<namespace>/moves/" + step.moveId + ".json");
-                }
-            }
-
-            if (step.moveCritId != null && !step.moveCritId.isBlank()) {
-                MoveDefinition critMove = MoveDefinitionLoader.getMove(step.moveCritId);
-                if (critMove == null) {
-                    FancyLogger.recordDatapackError(category, ownerId.toString(),
-                            "Step " + stepContext + " references missing crit move: " + step.moveCritId,
-                            "Ensure move definition exists in data/<namespace>/moves/" + step.moveCritId + ".json");
                 }
             }
 

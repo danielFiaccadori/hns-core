@@ -4,12 +4,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
-import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
-import net.dndats.hackersandslashers.scripting.components.WeaponDisplayIconComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponent;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
@@ -120,14 +118,11 @@ public class CombatItem extends ItemScriptableObject {
     public WeaponHandedness handedness = null;
 
     /**
-     * Texture icon resource path or identifier used in the HUD/GUI.
+     * Whether this item can execute independent attacks/actions while held in the offhand
+     * (even when the main hand is empty or holds a non-weapon item).
      */
-    public String weaponDisplayIcon = null;
-
-    /**
-     * Global fallback attack sound when an attack step does not specify its own sound.
-     */
-    public String attackSound = null;
+    @HnsProperty(value = "canOffhandAttack", scope = PropertyScope.SETUP_ONLY)
+    public boolean canOffhandAttack = false;
 
     /**
      * Camera handling parameters (momentum, sway, tilt) for first-person view.
@@ -146,6 +141,11 @@ public class CombatItem extends ItemScriptableObject {
      * Runtime stance animations resolved from the referenced {@link FightStyle}.
      */
     public StancesData stances = null;
+
+    /**
+     * Bidirectional offhand pair overrides resolved from the referenced {@link FightStyle}.
+     */
+    public Map<String, FightStyleOverrideData> withOffhand = new LinkedHashMap<>();
 
     public CombatItem() {
         super();
@@ -185,15 +185,21 @@ public class CombatItem extends ItemScriptableObject {
         merged.byIdentifier = this.byIdentifier != null ? this.byIdentifier : fallback.byIdentifier;
         merged.byKeywords = this.byKeywords != null ? this.byKeywords : fallback.byKeywords;
         merged.handedness = this.handedness != null ? this.handedness : fallback.handedness;
-        merged.weaponDisplayIcon = this.weaponDisplayIcon != null ? this.weaponDisplayIcon : fallback.weaponDisplayIcon;
+        merged.canOffhandAttack = this.canOffhandAttack || fallback.canOffhandAttack;
 
         merged.moveset = this.moveset != null ? this.moveset : fallback.moveset;
-        merged.attackSound = this.attackSound != null ? this.attackSound : fallback.attackSound;
 
         if (this.stances != null) {
             merged.stances = this.stances.mergeWith(fallback.stances);
         } else {
             merged.stances = fallback.stances;
+        }
+
+        if (fallback.withOffhand != null && !fallback.withOffhand.isEmpty()) {
+            merged.withOffhand.putAll(fallback.withOffhand);
+        }
+        if (this.withOffhand != null && !this.withOffhand.isEmpty()) {
+            merged.withOffhand.putAll(this.withOffhand);
         }
 
         merged.hitboxData = this.hitboxData != null ? this.hitboxData : fallback.hitboxData;
@@ -288,12 +294,6 @@ public class CombatItem extends ItemScriptableObject {
         if (this.progressionScaling != null) {
             addComponent(new ProgressionScalingComponent(this.progressionScaling));
         }
-        if (this.weaponDisplayIcon != null) {
-            addComponent(new WeaponDisplayIconComponent(this.weaponDisplayIcon));
-        }
-        if (this.attackSound != null) {
-            addComponent(new CombatSoundComponent(this.attackSound));
-        }
         if (this.scale != null || this.offset != null) {
             addComponent(new VisualTransformComponent(this.scale, this.offset));
         }
@@ -357,19 +357,28 @@ public class CombatItem extends ItemScriptableObject {
      */
     public boolean hasProgressionRequirements() {
         if (this.progressionScaling != null) return true;
-        if (this.moveset != null && this.moveset.actions != null) {
-            for (MovesetActionData actionData : this.moveset.actions.values()) {
-                if (actionData == null) continue;
-                if (actionData.oneHanded != null) {
-                    for (WeaponComboStep step : actionData.oneHanded) {
-                        if (step != null && (step.requiredLevel > 0 || (step.onPowerAttack != null && step.onPowerAttack.requiredLevel > 0))) return true;
-                    }
+        if (hasMovesetProgressionRequirements(this.moveset)) return true;
+        if (this.withOffhand != null) {
+            for (FightStyleOverrideData override : this.withOffhand.values()) {
+                if (override != null && hasMovesetProgressionRequirements(override.moveset)) {
+                    return true;
                 }
-                if (actionData.dualHanded != null) {
-                    for (WeaponComboStep step : actionData.dualHanded) {
-                        if (step != null && (step.requiredLevel > 0 || (step.onPowerAttack != null && step.onPowerAttack.requiredLevel > 0))) return true;
-                    }
-                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasMovesetProgressionRequirements(MovesetData moveset) {
+        if (moveset == null) return false;
+        return hasStepProgressionRequirements(moveset.onBasicAttack)
+                || hasStepProgressionRequirements(moveset.onMountedAttack);
+    }
+
+    private static boolean hasStepProgressionRequirements(List<WeaponComboStep> steps) {
+        if (steps == null) return false;
+        for (WeaponComboStep step : steps) {
+            if (step != null && step.requiredLevel > 0) {
+                return true;
             }
         }
         return false;

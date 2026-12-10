@@ -1,4 +1,4 @@
-﻿combat_item {
+combat_item {
     setup {
         fightstyle = rapier
         weaponCategory = "MELEE"
@@ -55,7 +55,9 @@
         crouchDrop = -2.0
     }
 
-    scale = 1.4
+    visualTransform {
+        scale = 1.4
+    }
 
     hitboxData {
         hitboxStart = [0.0, 0.0, 0.0]

@@ -54,9 +54,6 @@ public class WeaponComboStep {
     @HnsProperty("attack")
     public String moveId;
 
-    @HnsProperty("attackCrit")
-    public String moveCritId;
-
     @HnsProperty("hitType")
     public HitType hitType = null;
     public Map<String, List<SoundLayer>> sounds = new HashMap<>();
@@ -69,12 +66,6 @@ public class WeaponComboStep {
 
     @HnsProperty("impactSound")
     private transient JsonElement impactSound = null;
-
-    @HnsProperty("chargeSound")
-    private transient JsonElement chargeSound = null;
-
-    @HnsProperty("releaseSound")
-    private transient JsonElement releaseSound = null;
 
     @HnsProperty("damageMultiplier")
     public Float damageMultiplier;
@@ -93,38 +84,6 @@ public class WeaponComboStep {
 
     @HnsProperty("attackRange")
     public Float mobAttackRange;
-
-    public String chargeAnimation;
-
-    @HnsProperty("chargeAnimation")
-    private transient JsonElement rawChargeAnimation = null;
-
-    @HnsProperty("chargeAnimationFp")
-    public String chargeAnimationFp;
-
-    /**
-     * Resolves the charge animation based on camera perspective.
-     *
-     * @param isFirstPerson Whether the camera is currently in first-person view.
-     * @return The animation ID to play, falling back to third-person if first-person is not defined.
-     */
-    public String getChargeAnimation(boolean isFirstPerson) {
-        if (isFirstPerson) {
-            return chargeAnimationFp;
-        }
-        return chargeAnimation;
-    }
-
-    // Power Attack / Grapple Attack specific attributes
-    // chargeSound, releaseSound are now migrated to sounds map
-    @HnsProperty("dashImpulseStrength")
-    public Float dashImpulseStrength;
-
-    @HnsProperty("jumpImpulseStrength")
-    public Float jumpImpulseStrength;
-
-    @HnsProperty("isRootMotion")
-    public Boolean isRootMotion = null;
 
     public static class MovespeedReductionData {
         @HnsProperty("preAttack")
@@ -153,9 +112,6 @@ public class WeaponComboStep {
     @HnsProperty("attackMovespeedReduction")
     public MovespeedReductionData attackMovespeedReduction;
 
-    @HnsProperty("autoKickoff")
-    public Boolean autoKickoff;
-
     public ResourceCostSpec costSpec = ResourceCostSpec.EMPTY;
 
     @HnsProperty("cost")
@@ -178,9 +134,6 @@ public class WeaponComboStep {
     @HnsProperty("events")
     private transient JsonObject rawEventsJson = null;
     public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
-
-    @HnsProperty("onPowerAttack")
-    public WeaponComboStep onPowerAttack;
 
     /**
      * Checks whether this combo step carries compiled procedural {@link ScriptEventBlock}s.
@@ -209,7 +162,7 @@ public class WeaponComboStep {
 
     /**
      * Resolves an effective copy of this combo step inheriting defaults from the referenced
-     * {@link MoveDefinition} ({@code hitType}, {@code weaponVfx}, {@code isRootMotion}, and any missing sound layers)
+     * {@link MoveDefinition} ({@code hitType}, {@code weaponVfx}, and any missing sound layers)
      * without mutating either object.
      *
      * @param move Resolved move definition (may be {@code null}).
@@ -222,7 +175,6 @@ public class WeaponComboStep {
         WeaponComboStep resolved = new WeaponComboStep();
         resolved.requiredLevel = this.requiredLevel;
         resolved.moveId = this.moveId;
-        resolved.moveCritId = this.moveCritId;
         resolved.hitType = this.hitType != null ? this.hitType : move.hitType;
         resolved.damageMultiplier = this.damageMultiplier;
         resolved.knockbackMultiplier = this.knockbackMultiplier;
@@ -230,13 +182,7 @@ public class WeaponComboStep {
         resolved.usedHand = this.usedHand;
         resolved.weaponVfx = this.weaponVfx != null ? this.weaponVfx : move.weaponVfx;
         resolved.mobAttackRange = this.mobAttackRange;
-        resolved.chargeAnimation = this.chargeAnimation;
-        resolved.chargeAnimationFp = this.chargeAnimationFp;
-        resolved.dashImpulseStrength = this.dashImpulseStrength;
-        resolved.jumpImpulseStrength = this.jumpImpulseStrength;
-        resolved.isRootMotion = this.isRootMotion != null ? this.isRootMotion : move.isRootMotion;
         resolved.attackMovespeedReduction = this.attackMovespeedReduction;
-        resolved.autoKickoff = this.autoKickoff;
         resolved.costSpec = this.costSpec;
         resolved.tag = this.tag;
         resolved.respectCooldown = this.respectCooldown;
@@ -244,7 +190,6 @@ public class WeaponComboStep {
         resolved.isPowerAttack = this.isPowerAttack;
         resolved.events = this.events;
         resolved.eventBlocks = this.eventBlocks;
-        resolved.onPowerAttack = this.onPowerAttack;
 
         resolved.sounds = new HashMap<>();
         if (move.sounds != null) {
@@ -270,7 +215,6 @@ public class WeaponComboStep {
         WeaponComboStep copy = new WeaponComboStep();
         copy.requiredLevel = this.requiredLevel;
         copy.moveId = this.moveId;
-        copy.moveCritId = this.moveCritId;
         copy.hitType = this.hitType;
         copy.damageMultiplier = this.damageMultiplier;
         copy.knockbackMultiplier = this.knockbackMultiplier;
@@ -278,13 +222,7 @@ public class WeaponComboStep {
         copy.usedHand = this.usedHand;
         copy.weaponVfx = this.weaponVfx;
         copy.mobAttackRange = this.mobAttackRange;
-        copy.chargeAnimation = this.chargeAnimation;
-        copy.chargeAnimationFp = this.chargeAnimationFp;
-        copy.dashImpulseStrength = this.dashImpulseStrength;
-        copy.jumpImpulseStrength = this.jumpImpulseStrength;
-        copy.isRootMotion = this.isRootMotion;
         copy.attackMovespeedReduction = this.attackMovespeedReduction;
-        copy.autoKickoff = this.autoKickoff;
         copy.costSpec = this.costSpec;
         copy.tag = this.tag;
         copy.respectCooldown = this.respectCooldown;
@@ -292,12 +230,32 @@ public class WeaponComboStep {
         copy.isPowerAttack = this.isPowerAttack;
         copy.events = this.events;
         copy.eventBlocks = this.eventBlocks;
-        copy.onPowerAttack = this.onPowerAttack;
         copy.sounds = new HashMap<>();
         if (this.sounds != null) {
             this.sounds.forEach((k, v) -> copy.sounds.put(k, v != null ? new ArrayList<>(v) : new ArrayList<>()));
         }
         return copy;
+    }
+
+    /**
+     * Creates a shallow copy of this step with {@code RIGHT} and {@code LEFT} handedness swapped.
+     *
+     * @return a new {@link WeaponComboStep} with mirrored {@code usedHand}
+     */
+    public WeaponComboStep copyWithSwappedHand() {
+        WeaponComboStep copy = copyShallow();
+        copy.usedHand = flipHand(copy.usedHand);
+        return copy;
+    }
+
+    private static UsedHand flipHand(UsedHand hand) {
+        if (hand == UsedHand.RIGHT) {
+            return UsedHand.LEFT;
+        }
+        if (hand == UsedHand.LEFT) {
+            return UsedHand.RIGHT;
+        }
+        return hand;
     }
 
     /**
@@ -313,10 +271,6 @@ public class WeaponComboStep {
         String attack = params.getString("attack", null);
         if (attack != null && !attack.isBlank()) {
             this.moveId = attack;
-        }
-        String attackCrit = params.getString("attackCrit", null);
-        if (attackCrit != null && !attackCrit.isBlank()) {
-            this.moveCritId = attackCrit;
         }
         String rawHitType = params.getString("hitType", null);
         if (rawHitType != null && !rawHitType.isBlank()) {
@@ -350,24 +304,6 @@ public class WeaponComboStep {
                 this.mobAttackRange = (float) range;
             }
         }
-        if (params.has("dashImpulseStrength")) {
-            double dash = params.getDouble("dashImpulseStrength", Double.NaN);
-            if (Double.isFinite(dash)) {
-                this.dashImpulseStrength = (float) dash;
-            }
-        }
-        if (params.has("jumpImpulseStrength")) {
-            double jump = params.getDouble("jumpImpulseStrength", Double.NaN);
-            if (Double.isFinite(jump)) {
-                this.jumpImpulseStrength = (float) jump;
-            }
-        }
-        if (params.has("isRootMotion")) {
-            this.isRootMotion = params.getBoolean("isRootMotion", false);
-        }
-        if (params.has("autoKickoff")) {
-            this.autoKickoff = params.getBoolean("autoKickoff", false);
-        }
         ActionParams costParams = params.getObject("cost");
         if (costParams != null) {
             this.costSpec = ResourceCostSpec.fromCostJson(costParams.toJsonObject());
@@ -394,16 +330,6 @@ public class WeaponComboStep {
         }
 
         CombatSoundHelper.populateCombatSoundLayers(obj, this.sounds);
-
-        if (this.rawChargeAnimation != null && !this.rawChargeAnimation.isJsonNull()) {
-            if (this.rawChargeAnimation.isJsonPrimitive()) {
-                this.chargeAnimation = this.rawChargeAnimation.getAsString();
-            } else if (this.rawChargeAnimation.isJsonObject()) {
-                JsonObject chargeObj = this.rawChargeAnimation.getAsJsonObject();
-                if (chargeObj.has("thirdPerson")) this.chargeAnimation = chargeObj.get("thirdPerson").getAsString();
-                if (chargeObj.has("firstPerson")) this.chargeAnimationFp = chargeObj.get("firstPerson").getAsString();
-            }
-        }
 
         if (this.rawCostJson != null) {
             this.costSpec = ResourceCostSpec.fromCostJson(this.rawCostJson);

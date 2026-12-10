@@ -52,30 +52,28 @@ public class SoundChannelUnificationTest {
                                 onIdle = "hackersandslashers:hns_axe_idle"
                             }
                             moveset {
-                                "hackersandslashers:hns_weapon_attack_event" {
-                                    oneHanded = [
-                                        {
-                                            attack = "hackersandslashers:hnsattack_axe_hit"
-                                            hitType = "SLASH"
-                                            sounds {
-                                                swing = [
-                                                    {
-                                                        sound = "custom_axe_swing.ogg"
-                                                        pitch = 0.95
-                                                        volume = 1.15
-                                                    }
-                                                ]
-                                                impact = [
-                                                    "%s"
-                                                ]
-                                            }
-                                        },
-                                        {
-                                            attack = "hackersandslashers:hnsattack_axe_hit"
-                                            swingSound = "custom_axe_swing.ogg"
+                                onBasicAttack = [
+                                    {
+                                        attack = "hackersandslashers:hnsattack_axe_hit"
+                                        hitType = "SLASH"
+                                        sounds {
+                                            swing = [
+                                                {
+                                                    sound = "custom_axe_swing.ogg"
+                                                    pitch = 0.95
+                                                    volume = 1.15
+                                                }
+                                            ]
+                                            impact = [
+                                                "%s"
+                                            ]
                                         }
-                                    ]
-                                }
+                                    },
+                                    {
+                                        attack = "hackersandslashers:hnsattack_axe_hit"
+                                        swingSound = "custom_axe_swing.ogg"
+                                    }
+                                ]
                             }
                         }
                     }
@@ -86,7 +84,7 @@ public class SoundChannelUnificationTest {
             FightStyle style = HnsObjectSchema.of(FightStyle.class).fromParsedScript(parsed);
 
             Assertions.assertNotNull(style);
-            List<WeaponComboStep> steps = style.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded;
+            List<WeaponComboStep> steps = style.moveset.onBasicAttack;
             Assertions.assertEquals(2, steps.size());
 
             SoundLayer swing0 = steps.get(0).sounds.get("swing").get(0);
@@ -243,34 +241,32 @@ public class SoundChannelUnificationTest {
                         setup {
                             stances { onIdle = "hackersandslashers:hns_sword_idle" }
                             moveset {
-                                "hackersandslashers:hns_weapon_attack_event" {
-                                    oneHanded = [
-                                        {
-                                            attack = "hackersandslashers:hnsattack_sword_rightswing"
-                                            sounds {
-                                                swing = [
-                                                    swing {
-                                                        customSound = "hackersandslashers:metal_heavy_swing"
-                                                    }
-                                                ]
-                                            }
-                                        },
-                                        {
-                                            attack = "hackersandslashers:hnsattack_one_handed_trident_thrust"
-                                            swingSound = swing {
-                                                customSound = "hackersandslashers:thrust1"
-                                                baseSound = ""
-                                            }
+                                onBasicAttack = [
+                                    {
+                                        attack = "hackersandslashers:hnsattack_sword_rightswing"
+                                        sounds {
+                                            swing = [
+                                                swing {
+                                                    customSound = "hackersandslashers:metal_heavy_swing"
+                                                }
+                                            ]
                                         }
-                                    ]
-                                }
+                                    },
+                                    {
+                                        attack = "hackersandslashers:hnsattack_one_handed_trident_thrust"
+                                        swingSound = swing {
+                                            customSound = "hackersandslashers:thrust1"
+                                            baseSound = ""
+                                        }
+                                    }
+                                ]
                             }
                         }
                     }
                     """;
             ParsedHnsScript parsedStyle = HnsExtensionInterpreter.interpretScript(styleSource, "hackersandslashers:test_swing_style.hns");
             FightStyle style = HnsObjectSchema.of(FightStyle.class).fromParsedScript(parsedStyle);
-            List<WeaponComboStep> steps = style.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded;
+            List<WeaponComboStep> steps = style.moveset.onBasicAttack;
 
             List<SoundLayer> heavyExpanded = CombatSoundHelper.expandSoundLayers(steps.get(0).sounds.get("swing"));
             Assertions.assertEquals(2, heavyExpanded.size());

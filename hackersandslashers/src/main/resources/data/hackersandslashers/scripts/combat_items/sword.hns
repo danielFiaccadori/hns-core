@@ -1,4 +1,4 @@
-﻿combat_item {
+combat_item {
     setup {
         fightstyle = sword
         weaponCategory = "MELEE"
@@ -50,7 +50,9 @@
         crouchDrop = -2.0
     }
 
-    scale = 1.2
+    visualTransform {
+        scale = 1.2
+    }
 
     hitboxData {
         hitboxStart = [0.0, 0.0, 0.0]

@@ -20,6 +20,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.client.utils.ClientModelHelper;
@@ -190,8 +191,6 @@ public class CombatParkourManager {
         state.grappleTicks = 0;
         PlayerHelper.setComboIndex(player, 0);
         state.currentLastAttackComboTicker = 0;
-        state.grappleBasicAttackCount = 0;
-        state.grapplePowerAttackCount = 0;
         state.initialBoneMatrix = null;
         state.grappleSurfaceNormal = null;
         player.setShiftKeyDown(false);
@@ -655,7 +654,7 @@ public class CombatParkourManager {
      */
     public static boolean canDash(Player player) {
         if (PlayerHelper.isFlying(player)) return false;
-        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
         if (stances == null) return false;
         if (!player.onGround()) {
             if (stances.getOnAirDash(player) == null) return false;
@@ -692,7 +691,7 @@ public class CombatParkourManager {
      */
     public static boolean canRoll(Player player) {
         if (PlayerHelper.isFlying(player)) return false;
-        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
         if (stances == null) return false;
         if (!player.onGround()) {
             if (stances.getOnAirRoll(player) == null) return false;
@@ -734,7 +733,7 @@ public class CombatParkourManager {
         player.setDeltaMovement(jumpBack);
 
         // Animation and Effects
-        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
         String anim = (stances != null && stances.getOnKickOff(player) != null) ? stances.getOnKickOff(player) : "kick_off";
         Animator.playAnimation(player, anim, 1, false);
 
@@ -777,7 +776,7 @@ public class CombatParkourManager {
             boolean isMoveBackwardDown = options.keyDown.isDown();
             boolean isMoveForwardDown = options.keyUp.isDown();
 
-            StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+            StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
 
             if (isMoveBackwardDown) {
                 if (stances != null && stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.KICK_OFF)) {
@@ -820,7 +819,7 @@ public class CombatParkourManager {
         player.setDeltaMovement(vaultJump);
 
         String anim = "roll_front";
-        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
         if (stances != null && stances.getOnVault(player) != null) {
             anim = stances.getOnVault(player);
         }

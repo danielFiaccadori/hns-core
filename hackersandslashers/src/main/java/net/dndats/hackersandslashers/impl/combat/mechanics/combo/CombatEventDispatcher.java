@@ -36,6 +36,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -771,13 +772,10 @@ public class CombatEventDispatcher {
     }
 
     /**
-     * Checks whether holding the attack button should enter the generic hold loop,
-     * either via a legacy step {@code onPowerAttack} block or via scripted {@code Charge} event listeners.
+     * Checks whether holding the attack button should enter the generic hold loop
+     * via scripted {@code Charge} event listeners.
      */
     public static boolean hasHoldListeners(@Nullable Player player, ItemStack weapon, @Nullable WeaponComboStep legacyStep) {
-        if (legacyStep != null) {
-            return true;
-        }
         return hasScriptedHoldListeners(player, weapon);
     }
 
@@ -1404,7 +1402,7 @@ public class CombatEventDispatcher {
             params.put("isJumping", !player.onGround());
             params.put("distanceToGround", CombatHelper.getDistanceToGround(player, 32.0));
             params.put("comboIndex", PlayerHelper.getComboIndex(player));
-            params.put("isDualWielding", ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem()));
+            params.put("isDualWielding", FightStyleHelper.isDualWielding(player));
             params.put("energy", CombatResourceHelper.getCurrent(player, "hackersandslashers:energy"));
         }
         if (target != null) {

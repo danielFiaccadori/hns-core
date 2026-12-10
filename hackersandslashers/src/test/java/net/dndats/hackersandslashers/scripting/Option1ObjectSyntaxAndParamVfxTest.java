@@ -177,7 +177,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
     }
 
     @Test
-    @DisplayName("Greatsword Ultimate redirects fightstyle and trail_greatsword_ultimate scales dynamically with Option 1 overrides and dropHeight")
+    @DisplayName("Greatsword Ultimate triggers SLAM auto-attack with shouldSpawnShockwave = true and trail_greatsword_ultimate scales dynamically with dropHeight")
     public void testGreatswordUltimateHeightScalingAndParamOverrides() throws Exception {
         Path ultPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate.hns");
         Path trailPath = Paths.get("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/trail_greatsword_ultimate.hns");
@@ -189,14 +189,23 @@ public class Option1ObjectSyntaxAndParamVfxTest {
 
         ScriptEventBlock ultCastBlock = ultAbility.getEventBlocks().get("onAbilityCast");
         Assertions.assertNotNull(ultCastBlock);
-        ScriptStatement.ActionStatement redirectAction = null;
+        ScriptStatement.ActionStatement ultAttackAction = null;
         for (ScriptStatement stmt : ultCastBlock.getStatements()) {
-            if (stmt instanceof ScriptStatement.ActionStatement a && "redirectFightstyle".equals(a.actionName())) {
-                redirectAction = a;
+            if (stmt instanceof ScriptStatement.ActionStatement a && "triggerAutoAttack".equals(a.actionName())) {
+                ultAttackAction = a;
                 break;
             }
         }
-        Assertions.assertNotNull(redirectAction, "greatsword_ultimate onAbilityCast must invoke redirectFightstyle");
+        Assertions.assertNotNull(ultAttackAction, "greatsword_ultimate onAbilityCast must invoke triggerAutoAttack");
+
+        JsonObject ultAttackParams = ultAttackAction.evaluateParams(
+                new ScriptExecutionContext(null, null, null, null, null, "gs_ult_def", Map.of(), Map.of(), Set.of())
+        ).toJsonObject();
+        WeaponTrailOverride ultTrailOverride = HnsComponentSchema.of(WeaponTrailOverride.class)
+                .instantiateFromElement(ultAttackParams.get("weaponVfx"), null, null);
+        Assertions.assertNotNull(ultTrailOverride);
+        Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:trail_greatsword_ultimate"), ultTrailOverride.base_vfx);
+        Assertions.assertEquals(Boolean.TRUE, ultTrailOverride.paramOverrides.get("shouldSpawnShockwave"));
 
         ParsedHnsScript paramTriggerParsed = HnsExtensionParser.parseScript("""
                 ability {
@@ -211,6 +220,7 @@ public class Option1ObjectSyntaxAndParamVfxTest {
                                 weaponVfx = trail_greatsword_ultimate {
                                     scale = event.distanceToGround
                                     heightScaleFactor = 0.35
+                                    shouldSpawnShockwave = true
                                 }
                             }
                         }
@@ -247,24 +257,34 @@ public class Option1ObjectSyntaxAndParamVfxTest {
         Assertions.assertEquals(ResourceLocation.parse("hackersandslashers:trail_greatsword_ultimate"), stepOverride.base_vfx);
         Assertions.assertEquals(4.0, ((Number) stepOverride.paramOverrides.get("scale")).doubleValue(), 0.001);
         Assertions.assertEquals(0.35, ((Number) stepOverride.paramOverrides.get("heightScaleFactor")).doubleValue(), 0.001);
+        Assertions.assertEquals(Boolean.TRUE, stepOverride.paramOverrides.get("shouldSpawnShockwave"));
 
         ParsedHnsScript trailParsed = HnsExtensionParser.parseScript(Files.readString(trailPath), "trail_greatsword_ultimate.hns");
         TrailDefinition trailDef = HnsObjectSchema.of(TrailDefinition.class).fromJson(trailParsed.rootObject());
         trailDef.setId(ResourceLocation.parse("hackersandslashers:trail_greatsword_ultimate"));
         trailDef.populateFromParsedScript(trailParsed);
+        Assertions.assertEquals(Boolean.FALSE, trailDef.getDeclaredParameters().get("shouldSpawnShockwave"));
 
         ScriptEventBlock onImpact = trailDef.getEventBlocks().get("onImpact");
         Assertions.assertNotNull(onImpact);
-        ScriptStatement.IfStatement ifTerrain = (ScriptStatement.IfStatement) onImpact.getStatements().get(0);
+        ScriptStatement.IfStatement ifCombined = (ScriptStatement.IfStatement) onImpact.getStatements().get(0);
 
         ScriptStatement.ActionStatement spawnVfx = null;
-        for (ScriptStatement stmt : ifTerrain.thenBranch()) {
+        for (ScriptStatement stmt : ifCombined.thenBranch()) {
             if (stmt instanceof ScriptStatement.ActionStatement a && "spawnVfxEntity".equals(a.actionName())) {
                 spawnVfx = a;
                 break;
             }
         }
-        Assertions.assertNotNull(spawnVfx, "trail_greatsword_ultimate onImpact must invoke spawnVfxEntity");
+        Assertions.assertNotNull(spawnVfx, "trail_greatsword_ultimate onImpact must invoke spawnVfxEntity inside terrain && shouldSpawnShockwave guard");
+
+        // Verify default shouldSpawnShockwave = false keeps shockwave gated off
+        ScriptExecutionContext defaultCtx = new ScriptExecutionContext(
+                null, null, null, null, null, "gs_impact_default",
+                Map.of("impactType", "terrain", "hitPos", List.of(0.0, 64.0, 0.0), "dropHeight", 5.0),
+                new LinkedHashMap<>(trailDef.getDeclaredParameters()), Set.of()
+        );
+        Assertions.assertFalse(ScriptExecutionContext.toBoolean(ifCombined.condition().evaluate(defaultCtx)));
 
         // Ground-level impact with override params
         Map<String, Object> impactStaticsLow = new HashMap<>(trailDef.getDeclaredParameters());
@@ -275,7 +295,8 @@ public class Option1ObjectSyntaxAndParamVfxTest {
                 Map.of("impactType", "terrain", "hitPos", List.of(0.0, 64.0, 0.0), "dropHeight", 0.0),
                 lowVars, Set.of()
         );
-        for (ScriptStatement stmt : ifTerrain.thenBranch()) {
+        Assertions.assertTrue(ScriptExecutionContext.toBoolean(ifCombined.condition().evaluate(lowCtx)));
+        for (ScriptStatement stmt : ifCombined.thenBranch()) {
             if (!(stmt instanceof ScriptStatement.ActionStatement)) {
                 stmt.execute(lowCtx);
             }
@@ -284,13 +305,13 @@ public class Option1ObjectSyntaxAndParamVfxTest {
         Assertions.assertEquals(4.0, lowScale, 0.001);
 
         // Elevated drop impact (dropHeight = 6.0 -> clamp(4.0 + 6.0 * 0.35, 4.0, 8.5) = 6.1)
-        Map<String, Object> highVars = new LinkedHashMap<>(impactStaticsLow);
+        Map<String, Object> highVars = new HashMap<>(impactStaticsLow);
         ScriptExecutionContext highCtx = new ScriptExecutionContext(
                 null, null, null, null, null, "gs_impact_high",
                 Map.of("impactType", "terrain", "hitPos", List.of(0.0, 64.0, 0.0), "dropHeight", 6.0),
                 highVars, Set.of()
         );
-        for (ScriptStatement stmt : ifTerrain.thenBranch()) {
+        for (ScriptStatement stmt : ifCombined.thenBranch()) {
             if (!(stmt instanceof ScriptStatement.ActionStatement)) {
                 stmt.execute(highCtx);
             }
@@ -300,13 +321,13 @@ public class Option1ObjectSyntaxAndParamVfxTest {
         Assertions.assertTrue(highScale > lowScale);
 
         // Extreme drop height clamps safely at scale + maxBonusScale (4.0 + 4.5 = 8.5)
-        Map<String, Object> maxVars = new LinkedHashMap<>(impactStaticsLow);
+        Map<String, Object> maxVars = new HashMap<>(impactStaticsLow);
         ScriptExecutionContext maxCtx = new ScriptExecutionContext(
                 null, null, null, null, null, "gs_impact_max",
                 Map.of("impactType", "terrain", "hitPos", List.of(0.0, 64.0, 0.0), "dropHeight", 100.0),
                 maxVars, Set.of()
         );
-        for (ScriptStatement stmt : ifTerrain.thenBranch()) {
+        for (ScriptStatement stmt : ifCombined.thenBranch()) {
             if (!(stmt instanceof ScriptStatement.ActionStatement)) {
                 stmt.execute(maxCtx);
             }

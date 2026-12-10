@@ -80,8 +80,7 @@ public class Animator {
     }
 
     public static String getDefenseAnimationString(Player player) {
-        CombatItem override = CombatItemLoader.INSTANCE.getOverride(BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()));
-        if (override == null) override = ItemHelper.resolveScriptStats(player.getMainHandItem());
+        CombatItem override = FightStyleHelper.resolveEffectiveMainStats(player);
         if (override != null && override.stances != null) {
             boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
             if (isFirstPerson) {
@@ -104,7 +103,7 @@ public class Animator {
     }
 
     public static void playDashAnimation(Player player) {
-        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
         boolean inAir = !player.onGround();
         String anim = "dash";
         if (stances != null) {
@@ -115,7 +114,7 @@ public class Animator {
     }
 
     public static void playRollAnimation(Player player, boolean isGoingBackwards) {
-        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
         boolean inAir = !player.onGround();
         String defaultRoll = isGoingBackwards ? "roll_back" : "roll_front";
         String anim = defaultRoll;
@@ -140,20 +139,6 @@ public class Animator {
 
     public static void playDefenseAnimation(Player player) {
         startBlockingAnimation(player);
-    }
-
-    public static void playBashAnimation(Player player) {
-        StancesData offhandStances = ItemHelper.getStances(player.getOffhandItem());
-        StancesData mainhandStances = ItemHelper.getStances(player.getMainHandItem());
-
-        String anim = "hackersandslashers:bash"; // fallback
-        if (offhandStances != null && offhandStances.getOnBash(player) != null) {
-            anim = offhandStances.getOnBash(player);
-        } else if (mainhandStances != null && mainhandStances.getOnBash(player) != null) {
-            anim = mainhandStances.getOnBash(player);
-        }
-
-        playAnimation(player, anim, 1, false);
     }
 
     // Helper

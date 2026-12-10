@@ -524,15 +524,6 @@ public class ServerMobCombatManager {
                                 }
                             }
                             
-                            if (attack.step != null) {
-                                // Applies dashImpulseStrength
-                                if (attack.step.dashImpulseStrength != null && attack.step.dashImpulseStrength > 0) {
-                                    Vec3 look = attack.attacker.getLookAngle();
-                                    attack.attacker.setDeltaMovement(attack.attacker.getDeltaMovement().add(look.x * attack.step.dashImpulseStrength, 0, look.z * attack.step.dashImpulseStrength));
-                                    attack.attacker.hasImpulse = true;
-                                }
-                            }
-                            
                             // Restores base damage
                             if (dmgAttr != null) dmgAttr.setBaseValue(oldBaseDamage);
                         } finally {

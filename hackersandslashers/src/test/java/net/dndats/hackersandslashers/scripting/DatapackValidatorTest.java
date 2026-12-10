@@ -13,7 +13,6 @@ import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.MovesetActionData;
 import net.dndats.hackersandslashers.scripting.script_classes.MovesetData;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
@@ -112,10 +111,8 @@ public class DatapackValidatorTest {
                 ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "dummy_trail"),
                 new TrailDefinition(List.of(), List.of(), List.of(), List.of())
         );
-        MovesetActionData actionData = new MovesetActionData();
-        actionData.oneHanded = List.of(brokenStep);
         brokenStyle.moveset = new MovesetData();
-        brokenStyle.moveset.actions.put("primary", actionData);
+        brokenStyle.moveset.onBasicAttack = List.of(brokenStep);
         FightStyleLoader.INSTANCE.fightStyles.put(brokenStyle.getId(), brokenStyle);
 
         RuneDefinition brokenRune = new RuneDefinition(
@@ -171,10 +168,8 @@ public class DatapackValidatorTest {
         validStep.moveId = validMoveId.toString();
         validStep.weaponVfx = new WeaponTrailOverride();
         validStep.weaponVfx.base_vfx = validTrailId;
-        MovesetActionData actionData = new MovesetActionData();
-        actionData.oneHanded = List.of(validStep);
         style.moveset = new MovesetData();
-        style.moveset.actions.put("primary", actionData);
+        style.moveset.onBasicAttack = List.of(validStep);
         FightStyleLoader.INSTANCE.fightStyles.put(validStyleId, style);
 
         CombatItem weapon = new CombatItem(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "valid_blade"));

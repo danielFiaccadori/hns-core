@@ -15,122 +15,125 @@
             }
 
         moveset {
-                "hackersandslashers:hns_weapon_attack_event" {
-                    oneHanded = [
-                        {
-                            attack = "hackersandslashers:hnsattack_axe_hit"
-                            hitType = "SLAM"
-                            damageMultiplier = "1.0"
-                            haste = "1"
-                            weaponVfx = trail_slash
-                            events {
-                                onAttackHit {
-                                    knockback {
-                                        strength = [0.0, -0.65, 0.05]
-                                    }
+            onBasicAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_axe_hit"
+                        hitType = "SLAM"
+                        damageMultiplier = "1.0"
+                        haste = "1"
+                        weaponVfx = trail_slash
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, -0.65, 0.05]
                                 }
                             }
-                            sounds {
-                                swing = [
-                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
-                                ]
-                                impact = [
-                                    {
-                                        sound = "hackersandslashers:impact"
-                                        pitch = 1.0
-                                        volume = 1.0
-                                    }
-                                ]
-                            }
                         }
-                    ]
-                    dualHanded = [
-                        {
-                            attack = "hackersandslashers:hnsattack_axe_hit"
-                            hitType = "SLAM"
-                            usedHand = "RIGHT"
-                            damageMultiplier = "1"
-                            haste = "1"
-                            weaponVfx = trail_slash
-                            events {
-                                onAttackHit {
-                                    knockback {
-                                        strength = [0.0, -0.65, 0.05]
-                                    }
+                        sounds {
+                            swing = [
+                                swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                            ]
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+            ]
+            onMountedAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1.0"
+                        haste = "0.8"
+                        weaponVfx = trail_slash
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
                                 }
                             }
-                            sounds {
-                                swing = [
-                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
-                                ]
-                                impact = [
-                                    {
-                                        sound = "hackersandslashers:impact"
-                                        pitch = 1.0
-                                        volume = 1.0
-                                    }
-                                ]
-                            }
                         }
-                        {
-                            attack = "hackersandslashers:hnsattack_axe_hit"
-                            hitType = "SLASH"
-                            damageMultiplier = "1"
-                            usedHand = "LEFT"
-                            haste = "1"
-                            weaponVfx = trail_slash
-                            events {
-                                onAttackHit {
-                                    knockback {
-                                        strength = [0.0, 0.02, 0.1]
+                        sounds {
+                            swing = [
+                                swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                            ]
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    }
+            ]
+        }
+
+        withOffhand {
+            axe {
+                moveset {
+                    onBasicAttack = [
+                            {
+                                attack = "hackersandslashers:hnsattack_axe_hit"
+                                hitType = "SLAM"
+                                usedHand = "RIGHT"
+                                damageMultiplier = "1"
+                                haste = "1"
+                                weaponVfx = trail_slash
+                                events {
+                                    onAttackHit {
+                                        knockback {
+                                            strength = [0.0, -0.65, 0.05]
+                                        }
                                     }
                                 }
-                            }
-                            sounds {
-                                swing = [
-                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
-                                ]
-                                impact = [
-                                    {
-                                        sound = "hackersandslashers:impact"
-                                        pitch = 1.0
-                                        volume = 1.0
-                                    }
-                                ]
-                            }
-                        }
-                    ]
-                }
-                "hackersandslashers:hns_weapon_mounted_attack_event" {
-                    oneHanded = [
-                        {
-                            attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
-                            hitType = "SLASH"
-                            damageMultiplier = "1.0"
-                            haste = "0.8"
-                            weaponVfx = trail_slash
-                            events {
-                                onAttackHit {
-                                    knockback {
-                                        strength = [0.0, 0.02, 0.1]
-                                    }
+                                sounds {
+                                    swing = [
+                                        swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                    ]
+                                    impact = [
+                                        {
+                                            sound = "hackersandslashers:impact"
+                                            pitch = 1.0
+                                            volume = 1.0
+                                        }
+                                    ]
                                 }
                             }
-                            sounds {
-                                swing = [
-                                    swing { customSound = "hackersandslashers:metal_heavy_swing" }
-                                ]
-                                impact = [
-                                    {
-                                        sound = "hackersandslashers:impact"
-                                        pitch = 1.0
-                                        volume = 1.0
+                            {
+                                attack = "hackersandslashers:hnsattack_axe_hit"
+                                hitType = "SLASH"
+                                damageMultiplier = "1"
+                                usedHand = "LEFT"
+                                haste = "1"
+                                weaponVfx = trail_slash
+                                events {
+                                    onAttackHit {
+                                        knockback {
+                                            strength = [0.0, 0.02, 0.1]
+                                        }
                                     }
-                                ]
+                                }
+                                sounds {
+                                    swing = [
+                                        swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                    ]
+                                    impact = [
+                                        {
+                                            sound = "hackersandslashers:impact"
+                                            pitch = 1.0
+                                            volume = 1.0
+                                        }
+                                    ]
+                                }
                             }
-                        }
                     ]
                 }
             }
+        }
     }
 }

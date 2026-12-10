@@ -13,7 +13,6 @@ import net.dndats.hackersandslashers.scripting.components.AbilityActivationCompo
 import net.dndats.hackersandslashers.scripting.components.AbilityHudComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.AugmentVisualsComponent;
-import net.dndats.hackersandslashers.scripting.components.CombatSoundComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.MobCombatComponent;
 import net.dndats.hackersandslashers.scripting.components.MobPerceptionComponent;
@@ -22,7 +21,6 @@ import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComp
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
-import net.dndats.hackersandslashers.scripting.components.WeaponDisplayIconComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponent;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
@@ -116,16 +114,11 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("critBonus", "number", "0.0", null),
                 new ActionParamSpec("bypassArmor", "boolean", "false", null),
                 new ActionParamSpec("attack", "string", null, null),
-                new ActionParamSpec("attackCrit", "string", null, null),
                 new ActionParamSpec("hitType", "string", null, null),
                 new ActionParamSpec("knockbackMultiplier", "number", null, null),
                 new ActionParamSpec("haste", "number", null, null),
                 new ActionParamSpec("usedHand", "string", null, null),
                 new ActionParamSpec("attackRange", "number", null, null),
-                new ActionParamSpec("dashImpulseStrength", "number", null, null),
-                new ActionParamSpec("jumpImpulseStrength", "number", null, null),
-                new ActionParamSpec("isRootMotion", "boolean", null, null),
-                new ActionParamSpec("autoKickoff", "boolean", null, null),
                 new ActionParamSpec("cost", "object", null, null),
                 new ActionParamSpec("tag", "string", null, null),
                 new ActionParamSpec("respectCooldown", "boolean", null, null),
@@ -311,8 +304,6 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 WeaponHandlingComponent.class,
                 HitboxComponent.class,
                 ProgressionScalingComponent.class,
-                WeaponDisplayIconComponent.class,
-                CombatSoundComponent.class,
                 VisualTransformComponent.class,
                 AugmentVisualsComponent.class,
                 AbilityActivationComponent.class,

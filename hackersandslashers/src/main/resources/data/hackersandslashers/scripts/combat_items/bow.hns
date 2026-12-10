@@ -14,7 +14,9 @@ combat_item {
         parry
     ]
 
-    scale = 1.5
+    visualTransform {
+        scale = 1.5
+    }
 
     handling {
         weight = 0.5

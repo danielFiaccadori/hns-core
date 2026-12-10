@@ -290,7 +290,7 @@ public class PlayerAnimator {
 
         boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && player.getMainHandItem().isEmpty();
         boolean isWeaponLeftArm = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
-                || ItemHelper.getHandedness(player.getOffhandItem()).equals(WeaponHandedness.MULTI_HANDED)
+                || ItemHelper.canOffhandAttack(player.getOffhandItem())
                 || ItemHelper.isMeleeWeapon(player.getOffhandItem());
 
         boolean showRight = !player.getMainHandItem().isEmpty();

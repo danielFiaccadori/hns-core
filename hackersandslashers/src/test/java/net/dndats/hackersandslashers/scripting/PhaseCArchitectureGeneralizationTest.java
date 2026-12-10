@@ -76,7 +76,6 @@ public class PhaseCArchitectureGeneralizationTest {
                 move {
                     animation = "testpack:custom_thrust"
                     hitType = "THRUST"
-                    isRootMotion = true
                     impactSound = "testpack:thrust_hit"
                     swingSound = "testpack:thrust_swing"
                     weaponVfx = "hackersandslashers:trail_slash"
@@ -99,16 +98,14 @@ public class PhaseCArchitectureGeneralizationTest {
         Assertions.assertTrue(move.hasEventBlocks());
         Assertions.assertNotNull(move.getEventBlock("onAttackHit"));
         Assertions.assertEquals(HitType.THRUST, move.hitType);
-        Assertions.assertTrue(move.isRootMotion);
 
-        // Sparse combo step inherits hitType, weaponVfx, isRootMotion, and missing sounds while preserving overrides
+        // Sparse combo step inherits hitType, weaponVfx, and missing sounds while preserving overrides
         WeaponComboStep sparseStep = new WeaponComboStep();
         sparseStep.moveId = "testpack:custom_thrust";
         sparseStep.damageMultiplier = 1.6f;
 
         WeaponComboStep resolved = sparseStep.withMoveDefaults(move);
         Assertions.assertEquals(HitType.THRUST, resolved.hitType);
-        Assertions.assertEquals(Boolean.TRUE, resolved.isRootMotion);
         Assertions.assertNotNull(resolved.weaponVfx);
         Assertions.assertEquals("hackersandslashers:trail_slash", resolved.weaponVfx.base_vfx.toString());
         Assertions.assertTrue(resolved.sounds.containsKey("swing"));
@@ -119,10 +116,8 @@ public class PhaseCArchitectureGeneralizationTest {
         WeaponComboStep overrideStep = new WeaponComboStep();
         overrideStep.moveId = "testpack:custom_thrust";
         overrideStep.hitType = HitType.SLAM;
-        overrideStep.isRootMotion = false;
         WeaponComboStep resolvedOverride = overrideStep.withMoveDefaults(move);
         Assertions.assertEquals(HitType.SLAM, resolvedOverride.hitType);
-        Assertions.assertEquals(Boolean.FALSE, resolvedOverride.isRootMotion);
 
         // Sync round-trip preserves MoveDefinition events
         ScriptSyncHelper.SyncBundle bundle = new ScriptSyncHelper.SyncBundle();

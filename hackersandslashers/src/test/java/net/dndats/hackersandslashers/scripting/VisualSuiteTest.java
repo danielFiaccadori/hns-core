@@ -198,23 +198,23 @@ public class VisualSuiteTest {
         Assertions.assertEquals(-6.5f, rm1.zTranslation);
         Assertions.assertEquals(90.0f, rm1.rootYaw);
 
-        // Test WeaponComboStep fromJson with isRootMotion
+        // Test WeaponComboStep fromJson with attack and hitType
         JsonObject stepObj = new JsonObject();
         stepObj.addProperty("attack", "hackersandslashers:hnsattack_katana_ultimate");
-        stepObj.addProperty("isRootMotion", true);
+        stepObj.addProperty("hitType", "SLASH");
 
         WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(stepObj, null);
         Assertions.assertNotNull(step);
-        Assertions.assertEquals(Boolean.TRUE, step.isRootMotion);
+        Assertions.assertEquals("hackersandslashers:hnsattack_katana_ultimate", step.moveId);
 
-        // Test MoveDefinition fromJson with isRootMotion
+        // Test MoveDefinition fromJson with animation and hitType
         JsonObject moveObj = new JsonObject();
         moveObj.addProperty("animation", "hackersandslashers:hnsattack_katana_ultimate");
-        moveObj.addProperty("isRootMotion", true);
+        moveObj.addProperty("hitType", "SLAM");
 
         MoveDefinition move = HnsObjectSchema.of(MoveDefinition.class).fromJson(moveObj);
         Assertions.assertNotNull(move);
-        Assertions.assertTrue(move.isRootMotion);
+        Assertions.assertEquals("hackersandslashers:hnsattack_katana_ultimate", move.animation);
 
         // Test RootMotionHelper easing, motion window detection, and incremental delta
         TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline = new TreeMap<>();

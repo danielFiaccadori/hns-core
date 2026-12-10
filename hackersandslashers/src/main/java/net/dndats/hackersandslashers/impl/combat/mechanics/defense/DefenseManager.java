@@ -18,6 +18,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.DefenseModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -343,7 +344,7 @@ public class DefenseManager {
         if (player == null) {
             return false;
         }
-        StancesData stances = ItemHelper.getStances(player.getMainHandItem());
+        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
         if (stances == null || stances.getOnDefense(player) == null) {
             return false;
         }

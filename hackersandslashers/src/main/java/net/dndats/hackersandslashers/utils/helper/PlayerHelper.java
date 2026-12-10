@@ -96,12 +96,14 @@ public class PlayerHelper {
 
     public static float calculateAnimSpeed(Player player) {
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-        CombatItem override = ItemHelper.resolveScriptStats(weapon, player);
+        CombatItem override = FightStyleHelper.resolveEffectiveMainStats(player);
+        if (override == null) {
+            override = ItemHelper.resolveScriptStats(weapon, player);
+        }
 
         float haste = 1;
 
-        var attackAction = override != null && override.moveset != null ? override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event") : null;
-        if (attackAction != null && attackAction.hasAnySteps()) {
+        if (override != null && override.moveset != null && override.moveset.hasBasicAttackSteps()) {
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
             if (step != null && step.haste != null) {
                 haste = step.haste;
@@ -251,10 +253,8 @@ public class PlayerHelper {
 
     public static List<WeaponComboStep> buildAlternatingCombo(CombatItem main, CombatItem off) {
 
-        var mainAttack = main.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-        var offAttack = off.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-        List<WeaponComboStep> mainList = mainAttack != null ? mainAttack.oneHanded : new ArrayList<>();
-        List<WeaponComboStep> offList  = offAttack != null ? offAttack.oneHanded : new ArrayList<>();
+        List<WeaponComboStep> mainList = FightStyleHelper.getBasicAttackSteps(main);
+        List<WeaponComboStep> offList  = FightStyleHelper.getBasicAttackSteps(off);
 
         List<WeaponComboStep> result = new ArrayList<>();
 

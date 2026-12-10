@@ -13,11 +13,7 @@ import java.util.List;
  */
 public class CombatEventRegistry {
 
-    /**
-     * Ensures static combat event domain declarations are registered in {@link ScriptEventRegistry}.
-     */
     public static void ensureRegistered() {
-        // Static fields perform idempotent registration on class initialization.
     }
 
     // --- Core Combat Domains ---
@@ -202,12 +198,6 @@ public class CombatEventRegistry {
             .param("attackTag", String.class, "Optional tag set by the triggering attack step")
             .param("isLeftHand", Boolean.class, "Whether the impacting blade is the offhand weapon");
 
-    /**
-     * Registers a new combat event domain into the catalog.
-     *
-     * @param name The domain name.
-     * @return The created EventDomain instance for fluent configuration.
-     */
     public static EventDomain register(String name) {
         return ScriptEventRegistry.register(name);
     }

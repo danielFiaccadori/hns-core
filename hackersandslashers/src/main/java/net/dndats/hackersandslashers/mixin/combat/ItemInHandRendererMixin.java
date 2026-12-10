@@ -12,6 +12,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.*;
 import net.dndats.hackersandslashers.debug.DebugManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.*;
 import net.dndats.hnscript.utils.FancyLogger;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.WeaponMotionMathHelper;
@@ -300,26 +301,8 @@ public class ItemInHandRendererMixin {
                     if (playerLocal == Minecraft.getInstance().player) {
                         trailOverride = BladeTracker.getCachedTrailParticle();
                     } else if (override != null) {
-                        WeaponComboStep powerStep = null;
-                        if (override.moveset != null) {
-                            var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-                            if (attackAction != null) {
-                                int comboIndex = PlayerHelper.getComboIndex(playerLocal);
-                                boolean sameStyle = ItemHelper.isSameStyle(playerLocal.getMainHandItem(), playerLocal.getOffhandItem());
-                                List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-                                if (!attackList.isEmpty()) {
-                                    WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                                    if (currentStep != null && currentStep.onPowerAttack != null) {
-                                        powerStep = currentStep.onPowerAttack;
-                                    }
-                                }
-                            }
-                        }
-                        
                         var currentStep = PlayerHelper.lastComboStep(playerLocal);
-                        if ((attackShape == HitType.SLAM || attackShape == HitType.SPIN) && powerStep != null) {
-                            trailOverride = powerStep.weaponVfx;
-                        } else if (currentStep != null) {
+                        if (currentStep != null) {
                             trailOverride = currentStep.weaponVfx;
                         }
                     }

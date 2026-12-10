@@ -15,12 +15,6 @@ fightstyle {
             onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
             onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
             onDefense = "hackersandslashers:hns_rapier_parry"
-            oneHanded {
-            }
-            dualHanded {
-            }
-            twoHanded {
-            }
             onRoll = "hackersandslashers:roll_front"
             mounted {
                 onIdle = "hackersandslashers:two_handed_mounted_idle"
@@ -32,8 +26,7 @@ fightstyle {
         }
 
         moveset {
-            "hackersandslashers:hns_weapon_attack_event" {
-                oneHanded = [
+            onBasicAttack = [
                     {
                         attack = "hackersandslashers:hnsattack_rapier_fast_thrust1"
                         hitType = "THRUST"
@@ -100,11 +93,8 @@ fightstyle {
                             ]
                         }
                     }
-                ]
-                dualHanded = []
-            }
-            "hackersandslashers:hns_weapon_mounted_attack_event" {
-                oneHanded = [
+            ]
+            onMountedAttack = [
                     {
                         attack = "hackersandslashers:hnsattack_rapier_fast_thrust"
                         hitType = "THRUST"
@@ -127,8 +117,7 @@ fightstyle {
                             ]
                         }
                     }
-                ]
-            }
+            ]
         }
     }
 

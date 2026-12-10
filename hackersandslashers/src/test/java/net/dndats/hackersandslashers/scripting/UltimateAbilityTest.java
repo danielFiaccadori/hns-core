@@ -354,8 +354,6 @@ public class UltimateAbilityTest {
 
         Assertions.assertNotNull(rapierStyle);
         Assertions.assertTrue(rapierStyle.getAttachedAbilityIds().isEmpty());
-        Assertions.assertTrue(rapierStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded
-                .stream().noneMatch(step -> step.onPowerAttack != null));
 
         Assertions.assertNotNull(rapierUltimate);
         Assertions.assertTrue(rapierUltimate.isUltimate());
@@ -371,7 +369,7 @@ public class UltimateAbilityTest {
         Assertions.assertTrue(rapierUltStyle.hasEventBlocks());
         Assertions.assertNotNull(rapierUltStyle.getEventBlock("onChargeStart"));
         Assertions.assertNotNull(rapierUltStyle.getEventBlock("onCharging"));
-        var ultSteps = rapierUltStyle.moveset.actions.get("hackersandslashers:hns_weapon_attack_event").oneHanded;
+        var ultSteps = rapierUltStyle.moveset.onBasicAttack;
         Assertions.assertFalse(ultSteps.isEmpty());
         for (int i = 0; i < ultSteps.size(); i++) {
             Assertions.assertTrue(ultSteps.get(i).moveId.startsWith("hackersandslashers:hnsattack_rapier_fast_thrust"));

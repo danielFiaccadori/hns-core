@@ -15,7 +15,6 @@ import java.util.List;
 @HnsComponent(
         value = "visualTransform",
         targets = {CombatItem.class},
-        rootLevel = true,
         scope = PropertyScope.ROOT_ONLY
 )
 public class VisualTransformComponent implements ScriptComponent {

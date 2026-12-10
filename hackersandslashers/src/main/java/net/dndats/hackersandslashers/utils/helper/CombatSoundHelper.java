@@ -33,9 +33,7 @@ public class CombatSoundHelper {
             "customSound",
             "baseSound",
             "swingSound",
-            "impactSound",
-            "chargeSound",
-            "releaseSound"
+            "impactSound"
     );
 
     /**
@@ -54,8 +52,7 @@ public class CombatSoundHelper {
 
     /**
      * Extracts combat sound {@code sounds} blocks, arrays, scalar strings, and canonical shorthand keys
-     * ({@code swingSound}, {@code impactSound}, {@code chargeSound}, {@code releaseSound})
-     * into {@code target}, resolving entries through {@link HnsSoundHelper}.
+     * ({@code swingSound}, {@code impactSound}) into {@code target}, resolving entries through {@link HnsSoundHelper}.
      */
     public static void populateCombatSoundLayers(@Nullable JsonObject source, @Nullable Map<String, List<SoundLayer>> target) {
         if (source == null || target == null) {
@@ -63,8 +60,6 @@ public class CombatSoundHelper {
         }
         addScalarCombatSound(source, "swingSound", "swing", target);
         addScalarCombatSound(source, "impactSound", "impact", target);
-        addScalarCombatSound(source, "chargeSound", "charge", target);
-        addScalarCombatSound(source, "releaseSound", "release", target);
 
         if (!source.has("sounds") || source.get("sounds").isJsonNull()) {
             return;

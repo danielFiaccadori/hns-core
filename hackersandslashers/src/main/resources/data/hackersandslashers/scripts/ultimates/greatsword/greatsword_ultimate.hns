@@ -2,24 +2,40 @@ ability {
     setup {
         id = "hackersandslashers:greatsword_ultimate"
         type = "ULTIMATE"
-        durationTicks = 120
+        durationTicks = 0
 
         description {
             icon = "data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate_icon.png"
             title = "&bUltimate"
-            description = "&7Executes a powerful slam, dealing &c3.5x&7 of damage.\n"
+            description = "&7Executes a powerful slam, dealing much damage.\n"
         }
     }
 
     events {
         onAbilityCast {
-            redirectFightstyle {
-                style = "hackersandslashers:greatsword_ultimate_combo"
-            }
+            triggerAutoAttack {
+                    attack = "hackersandslashers:hnsattack_greatsword_slam"
+                    hitType = "SLAM"
+                    damageMultiplier = 3.0
+                    usedHand = "BOTH"
+                    sounds {
+                            swing = [
+                                swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                            ]
+                            impact = [
+                                {
+                                    sound = "hackersandslashers:impact"
+                                    pitch = 1.0
+                                    volume = 1.0
+                                }
+                            ]
+                        }
+                    weaponVfx = trail_greatsword_ultimate {
+                        shouldSpawnShockwave = true
+                    }
+                }
+
         }
 
-        onAbilityEnd {
-            resetFightstyle
-        }
     }
 }

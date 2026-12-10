@@ -83,17 +83,6 @@ public class EnvelopmentManager {
             return;
         }
 
-        ClientCombatState state = ComboManager.getState(player);
-        if (state != null && state.isPowerAttackCharging && state.currentChargingStep != null) {
-            if (state.currentChargingStep.usedHand == UsedHand.BOTH) {
-                applyEnvelopmentToHand(player, params, envelopmentId, false);
-                applyEnvelopmentToHand(player, params, envelopmentId, true);
-                return;
-            }
-            applyEnvelopmentToHand(player, params, envelopmentId, state.currentChargingStep.usedHand == UsedHand.LEFT);
-            return;
-        }
-
         WeaponComboStep lastStep = PlayerHelper.lastComboStep(player);
         if (lastStep != null && lastStep.usedHand == UsedHand.BOTH) {
             applyEnvelopmentToHand(player, params, envelopmentId, false);

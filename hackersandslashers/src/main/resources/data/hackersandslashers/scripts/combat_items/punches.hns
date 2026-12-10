@@ -3,7 +3,8 @@ combat_item {
         fightstyle = punches
         weaponCategory = "MELEE"
         weaponStyle = "PUNCHES"
-        handedness = "MULTI_HANDED"
+        handedness = "ONE_HANDED"
+        canOffhandAttack = true
         itemCategory = "UNARMED"
     }
 

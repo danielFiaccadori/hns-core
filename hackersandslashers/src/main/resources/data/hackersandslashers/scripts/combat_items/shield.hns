@@ -6,7 +6,8 @@ combat_item {
         applyTo {
             byKeywords = ["shield", "buckler", "tower_shield"]
         }
-        handedness = "MULTI_HANDED"
+        handedness = "ONE_HANDED"
+        canOffhandAttack = true
         itemCategory = "TOOL"
     }
 

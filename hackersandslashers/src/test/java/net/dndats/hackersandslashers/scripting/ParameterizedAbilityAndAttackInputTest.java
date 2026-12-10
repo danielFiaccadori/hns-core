@@ -463,7 +463,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         Assertions.assertNotNull(shieldStyle.stances);
         Assertions.assertEquals("hackersandslashers:hns_shield_block", shieldStyle.stances.getExplicitOnItemUse(null, false));
         Assertions.assertEquals("hackersandslashers:hns_shield_block_fp", shieldStyle.stances.getExplicitOnItemUse(null, true));
-        Assertions.assertTrue(shieldStyle.moveset == null || shieldStyle.moveset.actions.isEmpty());
+        Assertions.assertTrue(shieldStyle.moveset == null || shieldStyle.moveset.isEmpty());
 
         Assertions.assertTrue(
                 CombatEventRegistry.ATTACK.hasParameter(EventPhase.INPUT, "isOffhand"),

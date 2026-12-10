@@ -12,8 +12,7 @@ fightstyle {
         }
 
         moveset {
-            "hackersandslashers:hns_weapon_attack_event" {
-                oneHanded = [
+            onBasicAttack = [
                     {
                         attack = "hackersandslashers:hnsattack_punch"
                         hitType = "ON_HIT"
@@ -29,39 +28,45 @@ fightstyle {
                             ]
                         }
                     }
-                ]
-                dualHanded = [
-                    {
-                        attack = "hackersandslashers:hnsattack_punch"
-                        hitType = "ON_HIT"
-                        knockbackMultiplier = 0.8
-                        attackRange = 1.8
-                        usedHand = "RIGHT"
-                        sounds {
-                            swing = [
-                                swing {
-                                    customSound = "hackersandslashers:punch_swing"
-                                    baseSound = ""
+            ]
+        }
+
+        withOffhand {
+            empty {
+                moveset {
+                    onBasicAttack = [
+                            {
+                                attack = "hackersandslashers:hnsattack_punch"
+                                hitType = "ON_HIT"
+                                knockbackMultiplier = 0.8
+                                attackRange = 1.8
+                                usedHand = "RIGHT"
+                                sounds {
+                                    swing = [
+                                        swing {
+                                            customSound = "hackersandslashers:punch_swing"
+                                            baseSound = ""
+                                        }
+                                    ]
                                 }
-                            ]
-                        }
-                    }
-                    {
-                        attack = "hackersandslashers:hnsattack_punch"
-                        hitType = "ON_HIT"
-                        knockbackMultiplier = 0.8
-                        attackRange = 2.5
-                        usedHand = "LEFT"
-                        sounds {
-                            swing = [
-                                swing {
-                                    customSound = "hackersandslashers:punch_swing"
-                                    baseSound = ""
+                            }
+                            {
+                                attack = "hackersandslashers:hnsattack_punch"
+                                hitType = "ON_HIT"
+                                knockbackMultiplier = 0.8
+                                attackRange = 2.5
+                                usedHand = "LEFT"
+                                sounds {
+                                    swing = [
+                                        swing {
+                                            customSound = "hackersandslashers:punch_swing"
+                                            baseSound = ""
+                                        }
+                                    ]
                                 }
-                            ]
-                        }
-                    }
-                ]
+                            }
+                    ]
+                }
             }
         }
     }

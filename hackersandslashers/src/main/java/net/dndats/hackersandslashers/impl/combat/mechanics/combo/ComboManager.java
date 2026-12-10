@@ -33,11 +33,9 @@ import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
-import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.scripting.enums.WeaponMaterial;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
-import net.dndats.hackersandslashers.scripting.script_classes.MovesetActionData;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
@@ -46,7 +44,6 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverrid
 import org.joml.Vector3f;
 import net.dndats.hackersandslashers.events.HnSWeaponAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponEvent;
-import net.dndats.hackersandslashers.events.HnSWeaponPowerAttackEvent;
 import net.dndats.hackersandslashers.events.HnSWeaponUltimateAttackEvent;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
@@ -62,6 +59,7 @@ import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
@@ -195,11 +193,10 @@ public class ComboManager {
                         // Clear active charging envelopment so it does not linger after hold release
                         EnvelopmentManager.clearAllEnvelopments(clientPlayer);
 
-                        WeaponComboStep legacyChargingStep = state.currentChargingStep;
                         CombatEventDispatcher.dispatchHoldRelease(
                                 clientPlayer,
                                 clientPlayer.getMainHandItem(),
-                                legacyChargingStep,
+                                null,
                                 Map.of(
                                         "holdTicks", holdDurationTicks,
                                         "isUltimateActive", AbilityManager.isUltimateActive(clientPlayer),
@@ -207,12 +204,7 @@ public class ComboManager {
                                 )
                         );
 
-                        if (legacyChargingStep != null) {
-                            state.isNextAttackPowerAttack = true;
-                            ClientUtils.invokeStartAttack();
-                        } else {
-                            state.isNextAttackPowerAttack = false;
-                        }
+                        state.isNextAttackPowerAttack = false;
                         state.resetCharge();
                     } else if (holdDurationTicks < POWER_ATTACK_HOLD_TICKS) {
                         // Basic attack ↴
@@ -267,186 +259,16 @@ public class ComboManager {
     }
 
     /**
-     * Executes a charged power attack step for the local player.
+     * Cancels any residual power attack charge state when vanilla attack is triggered.
      */
     @OnlyIn(Dist.CLIENT)
     public static void powerAttackBehavior() {
         Player player = ClientUtils.getClientPlayer();
         if (player == null) return;
         ClientCombatState state = getState(player);
-
-        // Always cancel charging pose immediately upon entering power attack execution
+        state.isNextAttackPowerAttack = false;
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
-        Animator.cancelAnimation(player, PlayerAnimator.PARKOUR_LAYER);
-
-        // Reset parkour vault timer if active so in-air power attacks can execute immediately
-        if (state.vaultAnimStartTick != -1) {
-            state.vaultAnimStartTick = -1;
-        }
-
-        if (!player.onGround() && CombatHelper.isPerformingParkour(player)) {
-            CombatParkourManager.interruptAerialParkour(player);
-        } else if (CombatHelper.isPerformingParkour(player)) {
-            queueAttack(player, true);
-            return;
-        }
-        state.pendingTarget = Minecraft.getInstance().hitResult;
-
-        boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
-        if (state.currentMoveId != null && !hasEnded) {
-            queueAttack(player, true);
-            return;
-        }
-
-        var mainOverride = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
-        
-        float finalMultiplier = 2.0f;
-
-        int comboIndex = PlayerHelper.getComboIndex(player);
-        int maxComboLength = 1;
-
-        boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-        WeaponComboStep powerStep = null;
-        
-        if (state.grappledEntity != null && mainOverride != null && mainOverride.moveset != null) {
-            var grappleAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event");
-            if (grappleAction == null || (grappleAction.oneHanded.isEmpty() && grappleAction.dualHanded.isEmpty())) {
-                return;
-            }
-        }
-        
-        if (mainOverride != null && mainOverride.moveset != null) {
-            var attackAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-            if (attackAction != null) {
-                List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-                if (!attackList.isEmpty()) {
-                    final int weaponLevel = Math.max(1, BondingManager.getWeaponLevel(player.getMainHandItem()));
-                    
-                    List<WeaponComboStep> validSteps = attackList.stream().filter(s -> weaponLevel >= (s.requiredLevel != null ? s.requiredLevel : 0)).toList();
-
-                    if (!validSteps.isEmpty()) {
-                        maxComboLength = validSteps.size();
-                        WeaponComboStep baseStep = validSteps.get(comboIndex % validSteps.size());
-                        if (baseStep != null && baseStep.onPowerAttack != null && weaponLevel >= (baseStep.onPowerAttack.requiredLevel != null ? baseStep.onPowerAttack.requiredLevel : 0)) {
-                            powerStep = baseStep.onPowerAttack;
-                        } else {
-                            state.isNextAttackPowerAttack = false;
-                            Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
-                            ClientUtils.invokeStartAttack();
-                            state.resetCharge();
-                            return;
-                        }
-                    } else {
-                        state.isNextAttackPowerAttack = false;
-                        Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
-                        ClientUtils.invokeStartAttack();
-                        state.resetCharge();
-                        return;
-                    }
-                }
-            }
-        }
-
-        if (powerStep != null) {
-            ResourceCostSpec powerCostSpec = powerStep.resolveEffectiveCostSpec();
-            float cost = (float) powerCostSpec.extractEnergyCost();
-            if (!CombatResourceHelper.canAffordCostSpec(player, powerCostSpec)) {
-                Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
-                state.resetCharge();
-                return;
-            }
-
-            MoveDefinition move = powerStep.moveId != null ? MoveDefinitionLoader.getMove(powerStep.moveId) : null;
-            WeaponTrailOverride trailOverride = powerStep.weaponVfx != null ? powerStep.weaponVfx : (move != null ? move.weaponVfx : null);
-            BladeTracker.cacheAttackVisuals(powerStep.usedHand != null && powerStep.usedHand.equals(UsedHand.BOTH), trailOverride);
-            finalMultiplier = powerStep.damageMultiplier != null ? powerStep.damageMultiplier : 2.0f;
-
-            // Cache impulse values — they will be applied on attack window start
-            state.pendingDashImpulse = powerStep.dashImpulseStrength;
-            state.pendingJumpImpulse = powerStep.jumpImpulseStrength;
-            state.pendingImpulseRequiresForward = true;
-
-            Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
-
-            PacketDistributor.sendToServer(new C2S_PacketStartPowerAttack(cost));
-
-            String powerAnim = powerStep.moveId;
-
-            boolean useLeft = false;
-            ItemStack attackItem = player.getMainHandItem();
-
-            if (powerStep.usedHand != null) {
-                switch (powerStep.usedHand) {
-                    case LEFT -> {
-                        useLeft = true;
-                        attackItem = player.getOffhandItem();
-                    }
-                    case RIGHT -> {
-                        useLeft = false;
-                        attackItem = player.getMainHandItem();
-                    }
-                    case BOTH -> {
-                        useLeft = false;
-                        attackItem = player.getMainHandItem();
-                        // TODO: also fetch attributes from both hands
-                    }
-                }
-            }
-
-            if (NeoForge.EVENT_BUS.post(new HnSWeaponPowerAttackEvent(player, attackItem)).isCanceled()) {
-                if (state.grappledEntity != null) state.grapplePowerAttackCount--;
-                PlayerHelper.setComboIndex(player, comboIndex);
-                Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
-                state.resetCharge();
-                return;
-            }
-            CombatResourceHelper.consumeCostSpec(player, powerCostSpec, false, false);
-
-            int next = comboIndex + 1;
-            if (next >= maxComboLength) {
-                next = 0;
-            }
-            PlayerHelper.setComboIndex(player, next);
-            if (state.grappledEntity != null) {
-                state.grapplePowerAttackCount++;
-            }
-            state.powerComboOffset = 0;
-            state.currentLastAttackComboTicker = 0;
-
-            PlayerHelper.setLastHandLeft(player, useLeft);
-            PlayerHelper.setLastStep(player, powerStep);
-            PlayerHelper.setLastAttackItem(player, attackItem);
-
-            float finalAnimSpeed = calculateClampedSpeed(player, powerStep, move, false);
-
-            String animToPlay = (move != null && move.animation != null) ? move.animation : powerAnim;
-            AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
-            initializeRootMotion(player, state, animToPlay, powerStep, move);
-
-            List<SoundLayer> releaseSounds = null;
-            if (powerStep.sounds != null && powerStep.sounds.containsKey("release") && !powerStep.sounds.get("release").isEmpty()) {
-                releaseSounds = powerStep.sounds.get("release");
-            } else if (move != null && move.sounds != null && move.sounds.containsKey("release") && !move.sounds.get("release").isEmpty()) {
-                releaseSounds = move.sounds.get("release");
-            } else if (powerStep.sounds != null && powerStep.sounds.containsKey("swing") && !powerStep.sounds.get("swing").isEmpty()) {
-                releaseSounds = powerStep.sounds.get("swing");
-            } else if (move != null && move.sounds != null && move.sounds.containsKey("swing") && !move.sounds.get("swing").isEmpty()) {
-                releaseSounds = move.sounds.get("swing");
-            }
-
-            state.pendingAttackSounds.clear();
-            if (releaseSounds != null && !releaseSounds.isEmpty()) {
-                state.pendingAttackSounds.addAll(releaseSounds);
-            }
-
-            state.currentMoveId = powerAnim;
-            state.currentPowerAttackMultiplier = finalMultiplier;
-            state.currentAttackAnimSpeed = finalAnimSpeed;
-            state.currentAttackMovespeedReduction = powerStep.attackMovespeedReduction != null ? powerStep.attackMovespeedReduction : WeaponComboStep.MovespeedReductionData.defaultReduction();
-            
-            state.firedInstructions.clear();
-            handleAttackLogic(player, powerStep, move, finalAnimSpeed, state, false);
-        }
+        state.resetCharge();
     }
 
 
@@ -471,8 +293,10 @@ public class ComboManager {
         }
         state.pendingTarget = Minecraft.getInstance().hitResult;
 
-        var mainOverride = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
-        var offOverride = ItemHelper.resolveScriptStats(player.getOffhandItem(), player);
+        ItemStack offHandStack = player.getOffhandItem();
+        var rawMainOverride = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
+        var offOverride = offHandStack.isEmpty() ? null : ItemHelper.resolveScriptStats(offHandStack, player);
+        var mainOverride = FightStyleHelper.resolveEffectiveStats(player, rawMainOverride, offHandStack, offOverride);
 
         boolean isGrappling = state.grappledEntity != null;
         boolean isMounted = PlayerHelper.isMounted(player);
@@ -483,7 +307,7 @@ public class ComboManager {
         Map<String, Object> attackInputParams = buildAttackInputParams(
                 player, mainOverride, offOverride, isGrappling, isMounted, isGuarding, isJumping
         );
-        if (CombatEventDispatcher.dispatchAttackInput(player, player.getMainHandItem(), player.getOffhandItem(), attackInputParams)) {
+        if (CombatEventDispatcher.dispatchAttackInput(player, player.getMainHandItem(), offHandStack, attackInputParams)) {
             return;
         }
 
@@ -491,49 +315,36 @@ public class ComboManager {
             return;
         }
 
-        String eventKey = isMounted
-                ? "hackersandslashers:hns_weapon_mounted_attack_event"
-                : "hackersandslashers:hns_weapon_attack_event";
+        boolean mainHasMounted = isMounted && mainOverride != null && mainOverride.moveset != null && mainOverride.moveset.hasMountedAttackSteps();
+        List<WeaponComboStep> mainSteps = (mainOverride != null && mainOverride.moveset != null)
+                ? (isMounted ? mainOverride.moveset.getEffectiveMountedSteps() : mainOverride.moveset.onBasicAttack)
+                : List.of();
 
-        MovesetActionData mainRawAction = (mainOverride != null && mainOverride.moveset != null) ? mainOverride.moveset.actions.get(eventKey) : null;
-        boolean mainHasEvent = mainRawAction != null && mainRawAction.hasAnySteps();
-        MovesetActionData mainAction = mainHasEvent ? mainRawAction : null;
-        if (mainAction == null && mainOverride != null && mainOverride.moveset != null) {
-            mainAction = mainOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-        }
-        
-        MovesetActionData offRawAction = (offOverride != null && offOverride.moveset != null) ? offOverride.moveset.actions.get(eventKey) : null;
-        boolean offHasEvent = offRawAction != null && offRawAction.hasAnySteps();
-        MovesetActionData offAction = offHasEvent ? offRawAction : null;
-        if (offAction == null && offOverride != null && offOverride.moveset != null) {
-            offAction = offOverride.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-        }
+        boolean offHasMounted = isMounted && offOverride != null && offOverride.moveset != null && offOverride.moveset.hasMountedAttackSteps();
+        List<WeaponComboStep> offSteps = (offOverride != null && offOverride.moveset != null)
+                ? (isMounted ? offOverride.moveset.getEffectiveMountedSteps() : offOverride.moveset.onBasicAttack)
+                : List.of();
 
-        boolean hasMain = mainAction != null && mainAction.hasAnySteps();
-        boolean hasOff = offAction != null && offAction.hasAnySteps();
-        boolean isOffhandMultiHanded = offOverride != null && offOverride.handedness == WeaponHandedness.MULTI_HANDED;
-        boolean isMainhandMultiHanded = mainOverride != null && mainOverride.handedness == WeaponHandedness.MULTI_HANDED;
+        boolean hasMain = mainSteps != null && !mainSteps.isEmpty();
+        boolean hasOff = offSteps != null && !offSteps.isEmpty();
+        boolean isOffhandIndependent = offOverride != null && offOverride.canOffhandAttack;
+        boolean isMainhandIndependent = mainOverride != null && mainOverride.canOffhandAttack;
 
-        // If the offhand natively supports the current special event (like bash_event) but the main hand does not, prioritize offhand.
-        boolean forceOffhand = !eventKey.equals("hackersandslashers:hns_weapon_attack_event") && offHasEvent && !mainHasEvent;
+        // If the offhand natively supports mounted attacks while the main hand does not, prioritize offhand.
+        boolean forceOffhand = isMounted && offHasMounted && !mainHasMounted;
 
-        if (!hasMain && (!isMounted && !isOffhandMultiHanded && !isMainhandMultiHanded || !hasOff) && !forceOffhand) return;
+        if (!hasMain && (!isMounted && !isOffhandIndependent && !isMainhandIndependent || !hasOff) && !forceOffhand) return;
 
         state.isJumpAttack = false;
-
-        boolean sameStyle = hasOff && mainOverride != null && mainOverride.weaponStyle != null && mainOverride.weaponStyle == offOverride.weaponStyle;
-        boolean hasSpecialDualCombo = sameStyle && mainAction != null && !mainAction.dualHanded.isEmpty();
 
         List<WeaponComboStep> comboList;
         boolean offHandOnly = false;
 
-        if (forceOffhand || (!hasMain && (isMounted || isOffhandMultiHanded || isMainhandMultiHanded) && hasOff)) {
-            comboList = !offAction.oneHanded.isEmpty() ? offAction.oneHanded : offAction.dualHanded;
+        if (forceOffhand || (!hasMain && (isMounted || isOffhandIndependent || isMainhandIndependent) && hasOff)) {
+            comboList = offSteps;
             offHandOnly = true;
-        } else if (hasSpecialDualCombo) {
-            comboList = mainAction.dualHanded;
         } else {
-            comboList = (mainAction != null && !mainAction.oneHanded.isEmpty()) ? mainAction.oneHanded : (mainAction != null ? mainAction.dualHanded : List.of());
+            comboList = mainSteps;
         }
 
         int comboIndex = PlayerHelper.getComboIndex(player);
@@ -668,32 +479,7 @@ public class ComboManager {
             }
         }
 
-        boolean hasMoveCritCandidate = step.moveCritId != null;
         String resolvedMoveId = step.moveId;
-        if (hasMoveCritCandidate) {
-            double range = player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
-            WeaponStatsData stats = ItemHelper.getOrCalculateWeaponStats(attackItem, player);
-            double attackRange = range * (stats != null ? stats.rangeMultiplier() : 1.0);
-
-            AABB sweepBox = player.getBoundingBox().inflate(attackRange);
-            List<LivingEntity> nearbyEntities = player.level().getEntitiesOfClass(LivingEntity.class, sweepBox, e -> e != player && e.isAlive() && !e.isSpectator());
-
-            for (LivingEntity livingTarget : nearbyEntities) {
-                if (player.hasLineOfSight(livingTarget) && StealthHelper.isOnFov(player, livingTarget, 180)) {
-                    if (livingTarget.hasEffect(ModMobEffects.STAGGER)
-                            || HnsEntityHelper.isUnaware(livingTarget, player)
-                            || Boolean.TRUE.equals(step.isCrit)) {
-                        resolvedMoveId = step.moveCritId;
-
-                        // Consume Stagger effect locally to prevent infinite client-side crit loops
-                        if (livingTarget.level().isClientSide && livingTarget.hasEffect(ModMobEffects.STAGGER)) {
-                            livingTarget.removeEffect(ModMobEffects.STAGGER);
-                        }
-                        break;
-                    }
-                }
-            }
-        }
 
         MoveDefinition move = MoveDefinitionLoader.getMove(resolvedMoveId);
         String animToPlay = (move != null && move.animation != null) ? move.animation : resolvedMoveId;
@@ -728,24 +514,9 @@ public class ComboManager {
             DamageModificationHelper.popComboStepScope(prevStepScope);
         }
 
-        if (Boolean.TRUE.equals(step.isCrit) && step.moveCritId != null) {
-            resolvedMoveId = step.moveCritId;
-            MoveDefinition critMove = MoveDefinitionLoader.getMove(resolvedMoveId);
-            String critAnim = (critMove != null && critMove.animation != null) ? critMove.animation : resolvedMoveId;
-            if (hasRegisteredAnimation(critAnim)) {
-                move = critMove;
-                animToPlay = critAnim;
-            }
-        }
-
         PlayerHelper.setLastHandLeft(player, useLeft);
         PlayerHelper.setLastStep(player, step);
         PlayerHelper.setLastAttackItem(player, attackItem);
-
-        // Cache impulse values — they will be applied on attack window start
-        state.pendingDashImpulse = step.dashImpulseStrength;
-        state.pendingJumpImpulse = step.jumpImpulseStrength;
-        state.pendingImpulseRequiresForward = true;
 
         WeaponTrailOverride trailOverride = step.weaponVfx != null ? step.weaponVfx : (move != null ? move.weaponVfx : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
@@ -1159,29 +930,6 @@ public class ComboManager {
                     if (layer instanceof HnSPlayerAttackController animCtrl && state.currentRootMotionAnim == null) {
                         animCtrl.speedModifier.setDynamicSpeed(0.8f);
                     }
-                    
-                    if (state.isPowerAttackCharging) {
-                        var override = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
-                        String animId = resolveChargeAnimation(player, override, false);
-                        if (animId != null) {
-                            boolean useLeft = false;
-                            if (override != null && override.moveset != null) {
-                                var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-                                if (attackAction != null) {
-                                    int comboIndex = PlayerHelper.getComboIndex(player);
-                                    boolean isSameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                                    List<WeaponComboStep> attackList = isSameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-                                    if (!attackList.isEmpty()) {
-                                        WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                                        if (currentStep != null && currentStep.onPowerAttack != null) {
-                                            useLeft = currentStep.onPowerAttack.usedHand == UsedHand.LEFT;
-                                        }
-                                    }
-                                }
-                            }
-                            Animator.playPowerAttackChargeAnimation(player, animId, useLeft);
-                        }
-                    }
                 }
             }
 
@@ -1250,7 +998,7 @@ public class ComboManager {
                 // Tick continuous onAttackHolding / onCharging actions across active hold listeners
                 if (state.isPowerAttackCharging) {
                     CombatEventDispatcher.dispatchHoldTick(
-                            player, player.getMainHandItem(), state.currentChargingStep,
+                            player, player.getMainHandItem(), null,
                             state.chargingActionTimers, holdTicks, false,
                             Map.of(
                                     "isUltimateActive", isUltimate,
@@ -1265,46 +1013,12 @@ public class ComboManager {
                     EnvelopmentManager.clearAllEnvelopments(player);
                     state.resetCharge();
                 } else if (heldTimeTicks >= POWER_ATTACK_HOLD_TICKS && !state.isPowerAttackCharging) {
-                    boolean canCharge = true;
-                    boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                    var override = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
-                    WeaponComboStep legacyPowerStep = null;
-
-                    if (override != null && override.moveset != null) {
-                        var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-                        var grappleAction = override.moveset.actions.get("hackersandslashers:hns_weapon_grapple_attack_event");
-
-                        if (state.grappledEntity != null && (grappleAction == null || (grappleAction.oneHanded.isEmpty() && grappleAction.dualHanded.isEmpty()))) {
-                            canCharge = false;
-                        } else if (attackAction != null) {
-                            List<WeaponComboStep> pList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-
-                            if (!pList.isEmpty()) {
-                                final int weaponLevel = Math.max(1, BondingManager.getWeaponLevel(player.getMainHandItem()));
-
-                                List<WeaponComboStep> validSteps = pList.stream().filter(s -> weaponLevel >= (s.requiredLevel != null ? s.requiredLevel : 0)).toList();
-
-                                if (!validSteps.isEmpty()) {
-                                    int comboIndex = PlayerHelper.getComboIndex(player);
-                                    WeaponComboStep currentStep = validSteps.get(comboIndex % validSteps.size());
-
-                                    if (currentStep != null && currentStep.onPowerAttack != null
-                                            && weaponLevel >= (currentStep.onPowerAttack.requiredLevel != null ? currentStep.onPowerAttack.requiredLevel : 0)
-                                            && !(state.grappledEntity != null && state.grapplePowerAttackCount >= validSteps.size())) {
-                                        legacyPowerStep = currentStep.onPowerAttack;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     boolean hasScriptedHold = CombatEventDispatcher.hasScriptedHoldListeners(player, player.getMainHandItem());
-                    if (!canCharge || (legacyPowerStep == null && !hasScriptedHold) || (isUltimate && !hasScriptedHold)) {
+                    if (!hasScriptedHold) {
                         return;
                     }
 
                     state.isPowerAttackCharging = true;
-                    state.currentChargingStep = legacyPowerStep;
                     state.chargingActionTimers.clear();
 
                     Map<String, Object> holdParams = Map.of(
@@ -1313,21 +1027,13 @@ public class ComboManager {
                     );
 
                     // Fire onAttackHoldStart / onChargeStart (1x)
-                    CombatEventDispatcher.dispatchHoldStart(player, player.getMainHandItem(), legacyPowerStep, holdParams);
+                    CombatEventDispatcher.dispatchHoldStart(player, player.getMainHandItem(), null, holdParams);
 
                     // Fire initial execution of onAttackHolding / onCharging actions and seed timers
                     CombatEventDispatcher.dispatchHoldTick(
-                            player, player.getMainHandItem(), legacyPowerStep,
+                            player, player.getMainHandItem(), null,
                             state.chargingActionTimers, 0, true, holdParams
                     );
-
-                    if (legacyPowerStep != null) {
-                        boolean useLeft = legacyPowerStep.usedHand == UsedHand.LEFT;
-                        String animId = resolveChargeAnimation(player, override, false);
-                        if (animId != null && state.attackSlowdownTicks == 0) {
-                            Animator.playPowerAttackChargeAnimation(player, animId, useLeft);
-                        }
-                    }
                 }
             }
 
@@ -1501,26 +1207,6 @@ public class ComboManager {
         if (step != null) {
             ActionExecutor.executeEvent(localPlayer, null, step, "onAttackRelease");
         }
-        
-        // Apply cached impulses at attack window start
-        if (state.pendingDashImpulse != null && state.pendingDashImpulse > 0.0f && (!state.pendingImpulseRequiresForward || localPlayer.input.up)) {
-            Vec3 look = localPlayer.getLookAngle();
-            Vec3 dashVec;
-            if (localPlayer.isInWater()) {
-                dashVec = look.scale(state.pendingDashImpulse);
-            } else {
-                dashVec = localPlayer.onGround()
-                    ? new Vec3(look.x, 0.0, look.z).normalize().scale(state.pendingDashImpulse)
-                    : look.scale(state.pendingDashImpulse);
-            }
-            ClientMovementHelper.applyDashEffects(localPlayer, localPlayer.getDeltaMovement().add(dashVec), false, 0, true);
-        }
-        if (state.pendingJumpImpulse != null && state.pendingJumpImpulse > 0.0f && !localPlayer.onGround()) {
-            localPlayer.setDeltaMovement(localPlayer.getDeltaMovement().add(0, state.pendingJumpImpulse, 0));
-            localPlayer.hasImpulse = true;
-        }
-        state.pendingDashImpulse = null;
-        state.pendingJumpImpulse = null;
 
         float attackDamageMultiplier = state.currentPowerAttackMultiplier > 0.0f
                 ? state.currentPowerAttackMultiplier
@@ -1613,24 +1299,6 @@ public class ComboManager {
 
         if (state.pressStartTick != -1 && !state.isNextAttackPowerAttack) {
             float duringReduction = state.holdMovespeedReduction > 0.0f ? state.holdMovespeedReduction : -1.0f;
-            if (duringReduction < 0.0f) {
-                var override = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
-                if (override != null && override.moveset != null) {
-                    var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-                    if (attackAction != null) {
-                        int comboIndex = PlayerHelper.getComboIndex(player);
-                        boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                        List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-                        if (!attackList.isEmpty()) {
-                            WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                            if (currentStep != null && currentStep.onPowerAttack != null
-                                    && currentStep.onPowerAttack.attackMovespeedReduction != null) {
-                                duringReduction = currentStep.onPowerAttack.attackMovespeedReduction.duringAttack;
-                            }
-                        }
-                    }
-                }
-            }
             if (duringReduction > 0.0f) {
                 int holdDurationTicks = player.tickCount - state.pressStartTick;
                 float targetSpeed = 1.0f - Mth.clamp(duringReduction, 0.0f, 1.0f);
@@ -1647,43 +1315,6 @@ public class ComboManager {
      */
     public static boolean isChargingPowerAttack(Player player) {
         return getState(player).pressStartTick != -1;
-    }
-
-    /**
-     * Resolves the power attack charge animation for the player using the current camera perspective.
-     */
-    @OnlyIn(Dist.CLIENT)
-    public static String resolveChargeAnimation(Player player, CombatItem override) {
-        boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
-        return resolveChargeAnimation(player, override, isFirstPerson);
-    }
-
-    /**
-     * Resolves the power attack charge animation for the player for either first-person or third-person view.
-     */
-    @OnlyIn(Dist.CLIENT)
-    public static String resolveChargeAnimation(Player player, CombatItem override, boolean isFirstPerson) {
-        if (override != null && override.moveset != null) {
-            var attackAction = override.moveset.actions.get("hackersandslashers:hns_weapon_attack_event");
-            if (attackAction != null) {
-                int comboIndex = PlayerHelper.getComboIndex(player);
-                boolean sameStyle = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                List<WeaponComboStep> attackList = sameStyle && !attackAction.dualHanded.isEmpty() ? attackAction.dualHanded : attackAction.oneHanded;
-                if (!attackList.isEmpty()) {
-                    WeaponComboStep currentStep = attackList.get(comboIndex % attackList.size());
-                    if (currentStep != null && currentStep.onPowerAttack != null) {
-                        String anim = currentStep.onPowerAttack.getChargeAnimation(isFirstPerson);
-                        if (anim != null) {
-                            return anim;
-                        }
-                    }
-                }
-            }
-        }
-        if (override != null && override.stances != null) {
-            return override.stances.getOnPowerCharge(player, isFirstPerson);
-        }
-        return null;
     }
 
     /**
@@ -1718,8 +1349,6 @@ public class ComboManager {
             state.attackSlowdownTicks = 0;
             state.activeAttackTag = null;
             state.currentLerpedMovespeedReduction = 0.0f;
-            state.pendingDashImpulse = null;
-            state.pendingJumpImpulse = null;
             state.activeImpulseBrakeOnHit = false;
             state.impulseBrakingTicks = 0;
             state.firedInstructions.clear();
@@ -1965,16 +1594,6 @@ public class ComboManager {
             ActionExecutor.executeEvent(player, null, step, "onAttackStart");
         } finally {
             DamageModificationHelper.popComboStepScope(prevStepScope);
-        }
-
-        if (Boolean.TRUE.equals(step.isCrit) && step.moveCritId != null) {
-            chosenMoveId = step.moveCritId;
-            MoveDefinition critMove = MoveDefinitionLoader.getMove(chosenMoveId);
-            String critAnim = (critMove != null && critMove.animation != null) ? critMove.animation : chosenMoveId;
-            if (hasRegisteredAnimation(critAnim)) {
-                move = critMove;
-                animToPlay = critAnim;
-            }
         }
 
         PlayerHelper.setLastHandLeft(player, useLeft);

@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -102,9 +101,6 @@ public class StancesData {
         /** Obstacle vault animation identifier. */
         @HnsProperty("onVault")
         public StanceAnimation onVault;
-        /** Shield/weapon bash animation identifier. */
-        @HnsProperty("onBash")
-        public StanceAnimation onBash;
         /** Defense guard stance animation identifier. */
         @HnsProperty("onDefense")
         public StanceAnimation onDefense;
@@ -115,9 +111,6 @@ public class StancesData {
         /** Grapple move animation identifier. */
         @HnsProperty("onGrappleMove")
         public StanceAnimation onGrappleMove;
-        /** One-handed power attack charge animation identifier. */
-        @HnsProperty("onPowerCharge")
-        public StanceAnimation onPowerCharge;
 
         @HnsProperty("onItemUse")
         public StanceAnimation onItemUse;
@@ -126,40 +119,12 @@ public class StancesData {
         @HnsProperty("onRightClickItem")
         public StanceAnimation onRightClickItem;
 
-        @HnsProperty("onUltimateStance")
-        public Map<String, StanceAnimation> onUltimateStance = new HashMap<>();
-
         @HnsProperty("mounted")
         public Map<String, StanceAnimation> mounted = new HashMap<>();
 
-        @HnsProperty("oneHanded")
-        public Map<String, StanceAnimation> oneHanded = new HashMap<>();
-        @HnsProperty("dualHanded")
-        public Map<String, StanceAnimation> dualHanded = new HashMap<>();
-        @HnsProperty("twoHanded")
-        public Map<String, StanceAnimation> twoHanded = new HashMap<>();
-
         private String getContextualAnim(Player player, boolean isFirstPerson, String key, StanceAnimation fallback) {
             if (isMounted(player) && mounted.containsKey(key)) return mounted.get(key).get(isFirstPerson);
-            if (hasUltimateStance(player) && onUltimateStance.containsKey(key)) return onUltimateStance.get(key).get(isFirstPerson);
-
-            if (player != null) {
-                boolean dual = ItemHelper.isSameStyle(player.getMainHandItem(), player.getOffhandItem());
-                if (dual && dualHanded.containsKey(key)) return dualHanded.get(key).get(isFirstPerson);
-                
-                boolean offhandEmpty = player.getOffhandItem().isEmpty();
-                CombatItem mainStats = ItemHelper.resolveScriptStats(player.getMainHandItem());
-                boolean isTwoHanded = mainStats != null && mainStats.handedness == WeaponHandedness.TWO_HANDED && offhandEmpty;
-                
-                if (isTwoHanded && twoHanded.containsKey(key)) return twoHanded.get(key).get(isFirstPerson);
-                if (!isTwoHanded && oneHanded.containsKey(key)) return oneHanded.get(key).get(isFirstPerson);
-            }
             return fallback != null ? fallback.get(isFirstPerson) : null;
-        }
-
-
-        private boolean hasUltimateStance(Player player) {
-            return player != null && !onUltimateStance.isEmpty() && AbilityManager.isUltimateActive(player);
         }
 
         private boolean isMounted(Player player) {
@@ -317,24 +282,6 @@ public class StancesData {
             return getContextualAnim(player, isFirstPerson, "onDefense", onDefense);
         }
 
-        public String getOnBash(Player player) {
-            return getOnBash(player, false);
-        }
-        public String getOnBash(Player player, boolean isFirstPerson) {
-            String anim = getContextualAnim(player, isFirstPerson, "onBash", onBash);
-            if (anim == null && isFirstPerson) return getOnIdle(player, true);
-            return anim;
-        }
-
-        public String getOnPowerCharge(Player player) {
-            return getOnPowerCharge(player, false);
-        }
-        public String getOnPowerCharge(Player player, boolean isFirstPerson) {
-            String anim = getContextualAnim(player, isFirstPerson, "onPowerCharge", onPowerCharge);
-            if (anim == null && isFirstPerson) return getOnIdle(player, true);
-            return anim;
-        }
-
         public String getOnGrappleHold(Player player) {
             return getOnGrappleHold(player, false);
         }
@@ -408,18 +355,12 @@ public class StancesData {
             this.onAirDash = prune(this.onAirDash);
             this.onAirRoll = prune(this.onAirRoll);
             this.onVault = prune(this.onVault);
-            this.onBash = prune(this.onBash);
             this.onDefense = prune(this.onDefense);
             this.onGrappleHold = prune(this.onGrappleHold);
             this.onGrappleMove = prune(this.onGrappleMove);
-            this.onPowerCharge = prune(this.onPowerCharge);
             this.onItemUse = prune(this.onItemUse);
             this.onItemRelease = prune(this.onItemRelease);
             this.onRightClickItem = prune(this.onRightClickItem);
-            pruneMap(this.onUltimateStance);
-            pruneMap(this.oneHanded);
-            pruneMap(this.dualHanded);
-            pruneMap(this.twoHanded);
             pruneMap(this.mounted);
         }
 
@@ -458,12 +399,10 @@ public class StancesData {
             merged.onAirDash = this.onAirDash != null ? this.onAirDash.mergeWith(fallback.onAirDash) : fallback.onAirDash;
             merged.onAirRoll = this.onAirRoll != null ? this.onAirRoll.mergeWith(fallback.onAirRoll) : fallback.onAirRoll;
             merged.onVault = this.onVault != null ? this.onVault.mergeWith(fallback.onVault) : fallback.onVault;
-            merged.onBash = this.onBash != null ? this.onBash.mergeWith(fallback.onBash) : fallback.onBash;
             merged.onDefense = this.onDefense != null ? this.onDefense.mergeWith(fallback.onDefense) : fallback.onDefense;
 
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold.mergeWith(fallback.onGrappleHold) : fallback.onGrappleHold;
             merged.onGrappleMove = this.onGrappleMove != null ? this.onGrappleMove.mergeWith(fallback.onGrappleMove) : fallback.onGrappleMove;
-            merged.onPowerCharge = this.onPowerCharge != null ? this.onPowerCharge.mergeWith(fallback.onPowerCharge) : fallback.onPowerCharge;
             merged.onItemUse = this.onItemUse != null ? this.onItemUse.mergeWith(fallback.onItemUse) : fallback.onItemUse;
             merged.onItemRelease = this.onItemRelease != null ? this.onItemRelease.mergeWith(fallback.onItemRelease) : fallback.onItemRelease;
             merged.onRightClickItem = this.onRightClickItem != null ? this.onRightClickItem.mergeWith(fallback.onRightClickItem) : fallback.onRightClickItem;
@@ -473,28 +412,6 @@ public class StancesData {
                     merged.mounted.putIfAbsent(entry.getKey(), entry.getValue());
                 }
             }
-
-            merged.oneHanded.putAll(this.oneHanded);
-            if (fallback.oneHanded != null) {
-                for (Map.Entry<String, StanceAnimation> entry : fallback.oneHanded.entrySet()) {
-                    merged.oneHanded.putIfAbsent(entry.getKey(), entry.getValue());
-                }
-            }
-
-            merged.dualHanded.putAll(this.dualHanded);
-            if (fallback.dualHanded != null) {
-                for (Map.Entry<String, StanceAnimation> entry : fallback.dualHanded.entrySet()) {
-                    merged.dualHanded.putIfAbsent(entry.getKey(), entry.getValue());
-                }
-            }
-
-            merged.twoHanded.putAll(this.twoHanded);
-            if (fallback.twoHanded != null) {
-                for (Map.Entry<String, StanceAnimation> entry : fallback.twoHanded.entrySet()) {
-                    merged.twoHanded.putIfAbsent(entry.getKey(), entry.getValue());
-                }
-            }
-            
             return merged;
         }
     }
