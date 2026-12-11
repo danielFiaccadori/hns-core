@@ -147,4 +147,58 @@ public final class CombatActionSupport {
         }
         return y;
     }
+
+    /**
+     * Computes a world-space impulse vector supporting cursor tracking, directional WASD movement
+     * projection (defaulting forward when stationary), or static entity-yaw-relative {@code xyz} offsets.
+     *
+     * @param yawDegrees          Entity yaw rotation in degrees.
+     * @param moveForward         Normalized forward/backward input in {@code [-1, 1]}.
+     * @param moveStrafe          Normalized left/right strafe input in {@code [-1, 1]}.
+     * @param ix                  Configured lateral impulse magnitude.
+     * @param iy                  Configured vertical impulse magnitude.
+     * @param iz                  Configured forward impulse magnitude.
+     * @param followMovementInput Whether to project the impulse along the player's WASD direction.
+     * @param followCursor        Whether to project along the entity's look vector.
+     * @param lookAngle           Normalized look vector of the actor.
+     * @param use3dLook           Whether cursor tracking may include pitch (airborne/in water).
+     * @return Computed world-space impulse vector.
+     */
+    public static Vec3 computeDirectionalImpulse(
+            float yawDegrees,
+            float moveForward,
+            float moveStrafe,
+            double ix,
+            double iy,
+            double iz,
+            boolean followMovementInput,
+            boolean followCursor,
+            @Nullable Vec3 lookAngle,
+            boolean use3dLook
+    ) {
+        if (followCursor && lookAngle != null) {
+            double scale = Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz));
+            if (use3dLook) {
+                return lookAngle.scale(scale);
+            }
+            Vec3 horizontalLook = new Vec3(lookAngle.x, 0.0, lookAngle.z);
+            return horizontalLook.lengthSqr() > 1.0E-6 ? horizontalLook.normalize().scale(scale) : Vec3.ZERO;
+        }
+
+        float yawRad = -yawDegrees * ((float) Math.PI / 180F);
+        if (followMovementInput) {
+            double forwardDir = Math.abs(moveForward) < 0.01 && Math.abs(moveStrafe) < 0.01 ? 1.0 : moveForward;
+            double strafeDir = moveStrafe;
+            double lenSq = forwardDir * forwardDir + strafeDir * strafeDir;
+            double invLen = lenSq > 1.0E-6 ? 1.0 / Math.sqrt(lenSq) : 1.0;
+
+            double forwardScale = Math.abs(iz) > 1.0E-4 ? Math.abs(iz) : Math.abs(ix);
+            double sideScale = Math.abs(ix) > 1.0E-4 ? Math.abs(ix) : Math.abs(iz);
+            double localX = (strafeDir * invLen) * sideScale;
+            double localZ = (forwardDir * invLen) * forwardScale;
+            return new Vec3(localX, iy, localZ).yRot(yawRad);
+        }
+
+        return new Vec3(ix, iy, iz).yRot(yawRad);
+    }
 }

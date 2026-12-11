@@ -194,7 +194,7 @@ public class DynamicAnimationHandler {
         if (actionLayer instanceof HnSPlayerActionController actCtrl) {
             if (actCtrl.isActive() && actCtrl.currentAnim != null) {
                 String path = actCtrl.currentAnim.getPath();
-                isAction = !path.equals("idle") && !path.contains("dash") && !path.contains("roll");
+                isAction = !path.equals("idle") && !path.contains("roll");
             }
         }
         
@@ -206,10 +206,9 @@ public class DynamicAnimationHandler {
             var stances = customIdle.stances;
             
             boolean isGrappling = state != null && state.grappledEntity != null;
-            boolean isVaulting = state != null && state.vaultAnimStartTick != -1;
             boolean isDodging = PlayerHelper.isDodging(player);
             boolean isCharging = state != null && state.isPowerAttackCharging && state.attackSlowdownTicks == 0;
-            
+
             if (isGrappling) {
                 boolean canClimbVertically = state.grappledEntity.getBbHeight() >= player.getBbHeight() + 1.0;
                 boolean isGrappleMoving = canClimbVertically
@@ -226,12 +225,9 @@ public class DynamicAnimationHandler {
                     animPathTp = stances.getOnIdle(player, false);
                     animPathFp = stances.getOnIdle(player, true);
                 }
-            } else if (isVaulting) {
-                animPathTp = stances.getOnVault(player, false);
-                animPathFp = stances.getOnVault(player, true);
             } else if (isDodging) {
-                // PARKOUR_LAYER handles roll and dash animations exclusively (priority 2100).
-                // POSE_LAYER maintains base stance so it does not unroll when dodge finishes.
+                // PARKOUR_LAYER handles roll animations exclusively (priority 2100).
+                // POSE_LAYER maintains base stance so it does not unroll when roll finishes.
                 animPathTp = stances.getOnIdle(player, false);
                 animPathFp = stances.getOnIdle(player, true);
             } else if (isCharging) {
@@ -288,7 +284,7 @@ public class DynamicAnimationHandler {
                 }
             } else if (isAirborne) {
                 String customJump = stances.getOnJump(player, false);
-                boolean hasJumped = (state != null && state.hasJumpedFromGround)
+                boolean hasJumped = PlayerHelper.hasJumpedFromGround(player)
                         || (poseLayer.jumpState != HnSPlayerPoseController.JumpCycleState.GROUNDED);
 
                 if (customJump != null && hasJumped) {
@@ -539,7 +535,7 @@ public class DynamicAnimationHandler {
             }
         }
 
-        // PARKOUR_LAYER: Should only be active during dodge/roll/dash
+        // PARKOUR_LAYER: Should only be active during dodge/roll
         var parkourLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
         if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
             pkCtrl.stepOrphanedFadeOut();

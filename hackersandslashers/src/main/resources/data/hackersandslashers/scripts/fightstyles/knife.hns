@@ -6,9 +6,7 @@ fightstyle {
                     firstPerson = "hackersandslashers:hns_knife_idle_fp"
                 }
                 onSprint = "hackersandslashers:hns_dagger_sprint"
-                onDash = "hackersandslashers:one_handed_dash"
                 onWalk = "hackersandslashers:hns_dagger_walk"
-                onKickOff = "hackersandslashers:one_handed_kick_off"
                 onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
                 onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
                 onDefense = "hackersandslashers:hns_dagger_parry"
@@ -18,7 +16,6 @@ fightstyle {
                     onWalk = "hackersandslashers:one_handed_mounted_walk"
                     onSprint = "hackersandslashers:one_handed_mounted_sprint"
                 }
-                onAirDash = "hackersandslashers:one_handed_dash"
                 onAirRoll = "hackersandslashers:roll_front"
             }
 

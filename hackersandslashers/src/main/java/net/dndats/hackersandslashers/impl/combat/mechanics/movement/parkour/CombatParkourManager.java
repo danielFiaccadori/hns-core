@@ -1,52 +1,47 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour;
 
-import net.dndats.hackersandslashers.animations.HnSPlayerParkourController;
 import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketParkourHit;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetInvulnerable;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
-import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
-import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
-import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.client.utils.ClientModelHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import java.util.List;
-
 public class CombatParkourManager {
+
+    /**
+     * Feature flag enabling grapple climbing onto large entities. Disabled by default.
+     */
+    public static boolean ENABLE_GRAPPLE = false;
+
+    /**
+     * Feature flag enabling crouch peek leaning. Disabled by default.
+     */
+    public static boolean ENABLE_LEAN = false;
 
     private static int parkourCooldown = 0;
     private static int dodgeCooldown = 0;
@@ -77,38 +72,31 @@ public class CombatParkourManager {
     }
 
     /**
-     * Handles lean and peeking input updates when crouching.
-     * Anchors the player in place when the dash key is held and updates directional lean offsets.
+     * Handles lean and peeking input updates when crouching (guarded by {@link #ENABLE_LEAN}).
      *
      * @param player the player performing the action
      * @param input the player movement input
-     * @param isDashDown whether the dash key is currently held
+     * @param isLeanDown whether the lean modifier input is held
      */
-    public static void handleLeanInput(Player player, Input input, boolean isDashDown) {
+    public static void handleLeanInput(Player player, Input input, boolean isLeanDown) {
         ClientCombatState state = ComboManager.getState(player);
         if (state == null) {
             return;
         }
 
-        if (player.isCrouching()) {
-            if (isDashDown) {
-                input.forwardImpulse = 0.0f;
-                input.leftImpulse = 0.0f;
-                player.setDeltaMovement(0.0, player.getDeltaMovement().y, 0.0);
+        if (ENABLE_LEAN && player.isCrouching() && isLeanDown) {
+            input.forwardImpulse = 0.0f;
+            input.leftImpulse = 0.0f;
+            player.setDeltaMovement(0.0, player.getDeltaMovement().y, 0.0);
 
-                if (input.left && !input.right) {
-                    state.isLeaningLeft = true;
-                    state.isLeaningRight = false;
-                    state.targetLeanX = -0.45f;
-                } else if (input.right && !input.left) {
-                    state.isLeaningRight = true;
-                    state.isLeaningLeft = false;
-                    state.targetLeanX = 0.45f;
-                } else {
-                    state.isLeaningLeft = false;
-                    state.isLeaningRight = false;
-                    state.targetLeanX = 0.0f;
-                }
+            if (input.left && !input.right) {
+                state.isLeaningLeft = true;
+                state.isLeaningRight = false;
+                state.targetLeanX = -0.45f;
+            } else if (input.right && !input.left) {
+                state.isLeaningRight = true;
+                state.isLeaningLeft = false;
+                state.targetLeanX = 0.45f;
             } else {
                 state.isLeaningLeft = false;
                 state.isLeaningRight = false;
@@ -122,22 +110,12 @@ public class CombatParkourManager {
     }
 
     /**
-     * Updates movement states for dashing and rolling on each client tick.
-     * Halts dash momentum when colliding with an entity and synchronizes dodge completion with the server.
+     * Updates dodge roll state on each client tick and synchronizes roll completion with the server.
      *
      * @param player The target player.
      */
     public static void tickState(Player player) {
         ClientCombatState state = ComboManager.getState(player);
-        if (state != null && state.isDashing) {
-            AABB searchBox = player.getBoundingBox().inflate(0.1);
-            List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
-            if (!entities.isEmpty()) {
-                player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
-                state.isDashing = false;
-            }
-        }
-
         if (state != null && state.isRolling) {
             RollVfxManager.tickRoll(player);
             int elapsed = player.tickCount - state.rollStartTick;
@@ -152,23 +130,9 @@ public class CombatParkourManager {
                 }
                 Animator.cancelAnimation(player, PlayerAnimator.PARKOUR_LAYER);
             }
-        } else if (state != null && state.isDashing) {
-            RollVfxManager.tickRoll(player);
-            int elapsed = player.tickCount - state.dashStartTick;
-            if (state.dashStartTick != -1 && elapsed >= 6) {
-                state.isDashing = false;
-                state.dashStartTick = -1;
-                RollVfxManager.endRoll();
-                var playerData = player.getData(ModDataAttachments.IS_DODGING);
-                if (playerData.getIsDodging()) {
-                    playerData.setDodging(false);
-                    PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
-                }
-            }
         } else if (RollVfxManager.isActive()) {
             RollVfxManager.tickRoll(player);
         } else if (!PlayerHelper.isDodging(player) && state != null) {
-            state.isDashing = false;
             if (state.isRolling) {
                 RollVfxManager.endRoll();
             }
@@ -185,7 +149,7 @@ public class CombatParkourManager {
      * @param state the combat state of the player
      */
     public static void startGrapple(Player player, LivingEntity target, ClientCombatState state) {
-        if (player == null || target == null || state == null) return;
+        if (!ENABLE_GRAPPLE || player == null || target == null || state == null) return;
 
         state.grappledEntity = target;
         state.grappleTicks = 0;
@@ -220,27 +184,28 @@ public class CombatParkourManager {
     }
 
     /**
-     * Handles movement input updates, resetting aerial dodge flags on landing,
+     * Handles movement input updates, resetting aerial roll flags on landing,
      * enforcing sneak disabling while grappled, and delegating lean logic.
      *
      * @param player the local player
      * @param input the player's movement input
-     * @param isDashDown whether the dash key is currently down
+     * @param isLeanDown whether the lean key is currently down
      */
-    public static void handleMovementInput(LocalPlayer player, Input input, boolean isDashDown) {
+    public static void handleMovementInput(LocalPlayer player, Input input, boolean isLeanDown) {
         if (player == null || input == null) return;
 
         ClientCombatState state = ComboManager.getState(player);
         if (state != null && (player.onGround() || player.isInWater() || PlayerHelper.isFlying(player))) {
             state.hasPerformedAirRoll = false;
-            state.hasPerformedAirDash = false;
         }
 
-        if (PlayerHelper.isGrappling(player)) {
+        if (ENABLE_GRAPPLE && PlayerHelper.isGrappling(player)) {
             input.shiftKeyDown = false;
+        } else if (!ENABLE_GRAPPLE && state != null && state.grappledEntity != null) {
+            endGrapple(player, state);
         }
 
-        handleLeanInput(player, input, isDashDown);
+        handleLeanInput(player, input, isLeanDown);
     }
 
     public static void endGrapple(Player player, ClientCombatState state) {
@@ -457,7 +422,7 @@ public class CombatParkourManager {
         if (!(event.getEntity() instanceof Player player)) return;
         
         // Check for dodge / invulnerability frames
-        if ((PlayerHelper.isDodging(player) || PlayerHelper.isInvulnerable(player)) && shouldDodgeDamage(event.getSource())) {
+        if ((PlayerHelper.isDodging(player) || PlayerHelper.isInvulnerable(player)) && shouldDodgeDamage(player, event.getSource())) {
             event.setCanceled(true);
 
             DamageSource source = event.getSource();
@@ -486,38 +451,6 @@ public class CombatParkourManager {
     }
 
     /**
-     * Triggers an evasive dash maneuver for the player.
-     * Plays the dash animation, applies movement impulses, cancels attack startup, and registers the dash timestamp.
-     *
-     * @param player The player performing the dash.
-     */
-    public static void triggerDash(Player player) {
-        if (player == null) return;
-        if (player instanceof Player localPlayer) {
-            Vec3 impulse = calculateDodgeVector(localPlayer, true);
-            Animator.playDashAnimation(player);
-
-            ClientMovementHelper.applyDashEffects(localPlayer, impulse, false, 0, true);
-            ComboManager.performFeint(player);
-
-            ClientCombatState state = ComboManager.getState(player);
-            if (state != null) {
-                state.isDashing = true;
-                state.isRolling = false;
-                state.dashStartTick = localPlayer.tickCount;
-                if (!player.onGround()) {
-                    state.hasPerformedAirDash = true;
-                    state.hasJumpedFromGround = true;
-                }
-            }
-
-            var playerData = localPlayer.getData(ModDataAttachments.IS_DODGING);
-            playerData.setDodging(true);
-            PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, impulse.x, impulse.y, impulse.z));
-        }
-    }
-
-    /**
      * Triggers a roll maneuver for the player.
      * Plays the roll animation, applies movement impulses, cancels attack startup, registers the roll timestamp,
      * and synchronizes a 10-tick dodge duration with the server.
@@ -527,9 +460,9 @@ public class CombatParkourManager {
     public static void triggerRoll(Player player) {
         if (player == null) return;
         if (player instanceof Player localPlayer) {
-            Vec3 impulse = calculateDodgeVector(localPlayer, false);
+            Vec3 impulse = calculateDodgeVector(localPlayer);
             boolean isGoingBackwards = ClientUtils.getForwardImpulse() < 0;
-            Animator.playDodgeAnimation(player, isGoingBackwards);
+            Animator.playRollAnimation(player, isGoingBackwards);
 
             ClientMovementHelper.applyDashEffects(localPlayer, impulse, true, 10, true);
             ComboManager.performFeint(player);
@@ -537,11 +470,9 @@ public class CombatParkourManager {
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
                 state.isRolling = true;
-                state.isDashing = false;
                 state.rollStartTick = localPlayer.tickCount;
                 if (!player.onGround()) {
                     state.hasPerformedAirRoll = true;
-                    state.hasJumpedFromGround = true;
                 }
             }
 
@@ -552,34 +483,20 @@ public class CombatParkourManager {
     }
 
     /**
-     * Cancels any active attack, delegating directly to the centralized feint system.
+     * Interrupts an active aerial roll, synchronizing dodge cancellation with the server
+     * and clearing the parkour layer animation.
      *
-     * @param player The player whose attack is being canceled.
-     */
-    private static void cancelAttack(Player player) {
-        ComboManager.performFeint(player);
-    }
-
-    /**
-     * Interrupts any active aerial parkour maneuver (air dash, air roll, or vault),
-     * synchronizing dodge cancellation with the server, clearing action layer animation,
-     * and setting aerial attack eligibility.
-     *
-     * @param player The player canceling the aerial maneuver.
+     * @param player The player canceling the aerial roll.
      */
     public static void interruptAerialParkour(Player player) {
         if (player == null) return;
         ClientCombatState state = ComboManager.getState(player);
         if (state != null) {
-            state.isDashing = false;
             if (state.isRolling) {
                 RollVfxManager.endRoll();
             }
             state.isRolling = false;
-            state.dashStartTick = -1;
             state.rollStartTick = -1;
-            state.vaultAnimStartTick = -1;
-            state.hasJumpedFromGround = true;
 
             Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
@@ -591,8 +508,12 @@ public class CombatParkourManager {
         }
     }
 
-    private static boolean shouldDodgeDamage(DamageSource source) {
+    private static boolean shouldDodgeDamage(Player player, DamageSource source) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+
+        if (source.is(DamageTypes.FALL)) {
+            return PlayerHelper.canNegateFallDamage(player);
+        }
 
         if (source.is(DamageTypeTags.BYPASSES_ARMOR) && !source.is(DamageTypes.MAGIC)) {
             if (source.is(DamageTypes.STARVE) || source.is(DamageTypes.DROWN)) return false;
@@ -601,7 +522,7 @@ public class CombatParkourManager {
         return true;
     }
 
-    private static Vec3 calculateDodgeVector(Player player, boolean isDash) {
+    private static Vec3 calculateDodgeVector(Player player) {
         boolean up = ClientUtils.getOptions().keyUp.isDown();
         boolean down = ClientUtils.getOptions().keyDown.isDown();
         boolean left = ClientUtils.getOptions().keyLeft.isDown();
@@ -614,7 +535,7 @@ public class CombatParkourManager {
             forward *= 0.3F;
             strafe *= 0.3F;
         }
-        float strength = isDash ? 0.75F : 0.85F;
+        float strength = 0.85F;
 
         if (forward == 0 && strafe == 0) {
             forward = 1.0f;
@@ -646,59 +567,15 @@ public class CombatParkourManager {
     }
 
     /**
-     * Determines whether the player can initiate a dash.
-     * Prevents dashing while inside an active attack damage window.
-     *
-     * @param player The target player.
-     * @return True if the player is eligible to dash.
-     */
-    public static boolean canDash(Player player) {
-        if (PlayerHelper.isFlying(player)) return false;
-        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
-        if (stances == null) return false;
-        if (!player.onGround()) {
-            if (stances.getOnAirDash(player) == null) return false;
-        } else {
-            if (stances.getOnDash(player) == null) return false;
-        }
-
-        if (player.level().isClientSide()) {
-            ClientCombatState state = ComboManager.getState(player);
-            if (state != null) {
-                if (CombatHelper.isInActiveHitbox(player)) {
-                    return false;
-                }
-                if (!player.onGround() && state.hasPerformedAirDash) {
-                    return false;
-                }
-            }
-            if (parkourCooldown > 0) {
-                return false;
-            }
-        }
-        return !PlayerHelper.isDodging(player)
-                && !player.isPassenger()
-                && !PlayerHelper.isFlying(player)
-                && !player.hasEffect(ModMobEffects.STAGGER);
-    }
-
-    /**
      * Determines whether the player can initiate a roll.
-     * Prevents rolling while inside an active attack damage window.
+     * Supports both armed combat items and unarmed (empty hand / non-combat item) states.
      *
      * @param player The target player.
      * @return True if the player is eligible to roll.
      */
     public static boolean canRoll(Player player) {
-        if (PlayerHelper.isFlying(player)) return false;
-        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
-        if (stances == null) return false;
-        if (!player.onGround()) {
-            if (stances.getOnAirRoll(player) == null) return false;
-        } else {
-            if (stances.getOnRoll(player) == null) return false;
-        }
-        
+        if (player == null || PlayerHelper.isFlying(player)) return false;
+
         if (player.level().isClientSide()) {
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
@@ -720,135 +597,14 @@ public class CombatParkourManager {
                 && !player.hasEffect(ModMobEffects.STAGGER);
     }
 
-    public static void performKickOff(Player player, LivingEntity target) {
-        // Makes player invulnerable to prevent knockback
-        PlayerHelper.setInvulnerable(player, 5);
-
-        // Uses enemy as a trampoline to jump backwards
-        Vec3 toTarget = target.position().subtract(player.position()).normalize();
-        
-        // Jump backwards and upwards
-        Vec3 jumpBack = toTarget.scale(-0.6).add(0, 0.4, 0);
-        player.setNoGravity(false);
-        player.setDeltaMovement(jumpBack);
-
-        // Animation and Effects
-        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
-        String anim = (stances != null && stances.getOnKickOff(player) != null) ? stances.getOnKickOff(player) : "kick_off";
-        Animator.playAnimation(player, anim, 1, false);
-
-        Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
-        PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, EnergyCosts.KICK_OFF));
-
-        if (player.isInWater()) {
-            player.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.2f);
-        } else {
-            player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.2f);
-        }
-
-        // Interrupts Creeper explosion and resets its timer
-        if (target instanceof Creeper creeper) {
-            creeper.setSwellDir(-1);
-            ((CreeperAccessor) creeper).setSwell(0);
-        }
-
-        ClientCombatState state = ComboManager.getState(player);
-        if (state != null) {
-            state.hasPerformedAirRoll = false;
-            state.hasPerformedAirDash = false;
-            state.hasJumpedFromGround = true;
-        }
-    }
-
     /**
-     * Handles releasing from a grapple hold when the jump key is released.
-     * Executes kick-off if moving backwards (S), vault in crosshair direction if moving forward (W),
-     * or detaches cleanly with standard falling physics if neither W nor S is held.
+     * Detaches the player from an active grapple hold cleanly.
      *
      * @param player the player releasing the grapple
      * @param state the client combat state
      */
     public static void handleGrappleRelease(Player player, ClientCombatState state) {
         if (player == null || state == null || state.grappledEntity == null) return;
-
-        if (!PlayerHelper.isFlying(player)) {
-            var options = ClientUtils.getOptions();
-            boolean isMoveBackwardDown = options.keyDown.isDown();
-            boolean isMoveForwardDown = options.keyUp.isDown();
-
-            StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
-
-            if (isMoveBackwardDown) {
-                if (stances != null && stances.getOnKickOff(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.KICK_OFF)) {
-                    ComboManager.performFeint(player);
-                    performKickOff(player, state.grappledEntity);
-                    setParkourCooldown(5);
-                }
-            } else if (isMoveForwardDown) {
-                if (stances != null && stances.getOnVault(player) != null && EnergyHelper.tryConsume(player, EnergyCosts.VAULT)) {
-                    ComboManager.performFeint(player);
-                    performVault(player, state.grappledEntity);
-                    setParkourCooldown(5);
-                }
-            }
-        }
-
         endGrapple(player, state);
-    }
-
-    /**
-     * Executes a parkour vault in the horizontal direction of the player's crosshair.
-     * Applies horizontal impulse, animates the vault, and pushes the target entity.
-     *
-     * @param player the player performing the vault
-     * @param target the target entity being vaulted over
-     */
-    public static void performVault(Player player, LivingEntity target) {
-        if (player == null) return;
-
-        Vec3 look = player.getLookAngle();
-        Vec3 horizontalLook = new Vec3(look.x, 0.0, look.z);
-        if (horizontalLook.lengthSqr() < 0.0001) {
-            float f = player.getYRot() * ((float) Math.PI / 180F);
-            horizontalLook = new Vec3(-Math.sin(f), 0.0, Math.cos(f));
-        }
-
-        Vec3 vaultDir = horizontalLook.normalize();
-        Vec3 vaultJump = vaultDir.scale(0.8);
-        player.setNoGravity(false);
-        player.setDeltaMovement(vaultJump);
-
-        String anim = "roll_front";
-        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
-        if (stances != null && stances.getOnVault(player) != null) {
-            anim = stances.getOnVault(player);
-        }
-
-        Animator.playAnimation(player, anim, 1, false);
-
-        if (target != null) {
-            Vec3 toTarget = target.position().subtract(player.position());
-            if (toTarget.lengthSqr() > 0.0001) {
-                toTarget = toTarget.normalize();
-                Vec3 targetPush = toTarget.scale(0.5).add(0, 0.2, 0);
-                PacketDistributor.sendToServer(new C2S_PacketParkourHit(target.getId(), targetPush.x, targetPush.y, targetPush.z, EnergyCosts.VAULT));
-            }
-        }
-
-        if (player.isInWater()) {
-            player.playSound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.0f, 1.5f);
-        } else {
-            player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 1.5f);
-        }
-
-        ClientCombatState state = ComboManager.getState(player);
-        if (state != null) {
-            state.hasPerformedAirRoll = false;
-            state.hasPerformedAirDash = false;
-            state.vaultTiltX = 0f;
-            state.vaultTiltZ = 1f;
-            state.vaultAnimStartTick = player.tickCount;
-            state.hasJumpedFromGround = true;
-        }
     }
 }

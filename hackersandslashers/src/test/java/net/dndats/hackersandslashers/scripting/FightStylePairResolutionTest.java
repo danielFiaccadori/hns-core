@@ -147,7 +147,7 @@ public class FightStylePairResolutionTest {
                 parseStyle("""
                         fightstyle {
                             setup {
-                                stances { onDash = "one_handed_dash" }
+                                stances { onRoll = "roll_front" }
                                 moveset {
                                     onBasicAttack = [{ attack = "hackersandslashers:single_punch", usedHand = "RIGHT" }]
                                 }

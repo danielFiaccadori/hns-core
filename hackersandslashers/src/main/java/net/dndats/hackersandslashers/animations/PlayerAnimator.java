@@ -188,10 +188,7 @@ public class PlayerAnimator {
 
         boolean hasFirstPersonVariant = firstPersonAnimationId != null && !firstPersonAnimationId.isBlank();
         boolean isDefenseAnim;
-        boolean isDash;
-        boolean isVault;
         boolean isRoll;
-        boolean isKickOff;
         boolean isParkour;
         boolean isPoseActionAnim;
         boolean isAttackAnim;
@@ -209,11 +206,8 @@ public class PlayerAnimator {
             isBash = false;
         } else {
             isDefenseAnim = animationId.contains("parry");
-            isDash = animationId.contains("dash");
-            isVault = animationId.contains("vault");
             isRoll = animationId.contains("roll");
-            isKickOff = animationId.contains("kick_off");
-            isParkour = isDash || isVault || isRoll || isKickOff;
+            isParkour = isRoll;
 
             isPoseActionAnim = animationId.contains("ult_activate") || animationId.contains("ultimate_activate") || animationId.contains("ult_deactivate") || animationId.contains("ultimate_deactivate");
             isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");

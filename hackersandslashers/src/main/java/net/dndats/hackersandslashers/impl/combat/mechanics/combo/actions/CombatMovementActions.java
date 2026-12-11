@@ -1,17 +1,21 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSyncCollisionModifier;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncCollisionModifier;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerClientScriptAction;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.OnHitEffectManager;
 import net.dndats.hackersandslashers.mixin.accessor.CreeperAccessor;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hnscript.api.annotations.HnsAction;
 import net.dndats.hnscript.api.annotations.HnsParam;
 import net.dndats.hnscript.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -54,6 +58,8 @@ public final class CombatMovementActions {
             ActionParams params,
             @HnsParam(value = "triggerOnMovement", defaultBoolean = false) boolean triggerOnMovement,
             @HnsParam(value = "followCursorDirection", defaultBoolean = false) boolean followCursor,
+            @HnsParam(value = "followMovementInput", defaultBoolean = false) boolean followMovementInput,
+            @HnsParam(value = "dashEffects", defaultBoolean = false) boolean dashEffects,
             @HnsParam(value = "canPassThroughTargets", defaultBoolean = false) boolean canPassThroughTargets
     ) {
         if (!(CombatActionSupport.resolveActorSubject(context) instanceof LivingEntity actor)) {
@@ -64,23 +70,35 @@ public final class CombatMovementActions {
         }
 
         Vec3 xyz = params.getVec3("xyz");
-        float ix = xyz != null ? (float) xyz.x : 0.0f;
-        float iy = xyz != null ? (float) xyz.y : 0.0f;
-        float iz = xyz != null ? (float) xyz.z : 0.0f;
+        double ix = xyz != null ? xyz.x : 0.0;
+        double iy = xyz != null ? xyz.y : 0.0;
+        double iz = xyz != null ? xyz.z : 0.0;
 
-        Vec3 dashVec;
-        if (followCursor) {
-            Vec3 look = actor.getLookAngle();
-            double scale = Math.max(Math.max(Math.abs(ix), Math.abs(iy)), Math.abs(iz));
-            if (!actor.onGround() || actor.isInWater()) {
-                dashVec = look.scale(scale);
-            } else {
-                dashVec = new Vec3(look.x, 0.0, look.z).normalize().scale(scale);
+        float moveForward = (float) ScriptExecutionContext.toDouble(context.getParameter("moveForward"));
+        float moveStrafe = (float) ScriptExecutionContext.toDouble(context.getParameter("moveStrafe"));
+        if (followMovementInput && Math.abs(moveForward) < 0.01f && Math.abs(moveStrafe) < 0.01f
+                && actor.level().isClientSide() && actor instanceof Player) {
+            ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+            if (bridge != null) {
+                float[] liveInput = bridge.getClientMovementInput();
+                moveForward = liveInput[0];
+                moveStrafe = liveInput[1];
             }
-        } else {
-            float yawRad = -actor.getYRot() * ((float) Math.PI / 180F);
-            dashVec = new Vec3(ix, iy, iz).yRot(yawRad);
         }
+
+        boolean use3dLook = !actor.onGround() || actor.isInWater();
+        Vec3 dashVec = CombatActionSupport.computeDirectionalImpulse(
+                actor.getYRot(),
+                moveForward,
+                moveStrafe,
+                ix,
+                iy,
+                iz,
+                followMovementInput,
+                followCursor,
+                actor.getLookAngle(),
+                use3dLook
+        );
 
         if (dashVec.lengthSqr() <= 0.0001) {
             return;
@@ -89,6 +107,14 @@ public final class CombatMovementActions {
             sp.setDeltaMovement(sp.getDeltaMovement().add(dashVec));
             sp.hurtMarked = true;
             sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
+            if (dashEffects) {
+                JsonObject vfxPayload = new JsonObject();
+                vfxPayload.addProperty("vx", dashVec.x);
+                vfxPayload.addProperty("vy", dashVec.y);
+                vfxPayload.addProperty("vz", dashVec.z);
+                vfxPayload.addProperty("canPassThroughTargets", canPassThroughTargets);
+                PacketDistributor.sendToPlayer(sp, new S2C_PacketTriggerClientScriptAction("applyDashEffects", vfxPayload.toString()));
+            }
         } else if (actor.level().isClientSide() && actor instanceof Player player) {
             ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
             if (bridge != null) {
@@ -98,6 +124,24 @@ public final class CombatMovementActions {
             actor.setDeltaMovement(actor.getDeltaMovement().add(dashVec));
             actor.hasImpulse = true;
             actor.hurtMarked = true;
+        }
+    }
+
+    @HnsAction(value = "applyDashEffects", visualSafe = true)
+    public static void applyDashEffects(
+            CombatContext context,
+            @HnsParam(value = "vx", defaultDouble = 0.0) double vx,
+            @HnsParam(value = "vy", defaultDouble = 0.0) double vy,
+            @HnsParam(value = "vz", defaultDouble = 0.0) double vz,
+            @HnsParam(value = "canPassThroughTargets", defaultBoolean = false) boolean canPassThroughTargets
+    ) {
+        Player player = CombatActionSupport.resolvePlayerActor(context);
+        if (player == null || !player.level().isClientSide()) {
+            return;
+        }
+        ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+        if (bridge != null) {
+            bridge.triggerDashVisuals(player, new Vec3(vx, vy, vz), canPassThroughTargets);
         }
     }
 
@@ -228,6 +272,10 @@ public final class CombatMovementActions {
         );
         livingTarget.hasImpulse = true;
         livingTarget.hurtMarked = true;
+
+        if (livingTarget instanceof Player targetPlayer) {
+            PlayerHelper.interruptJump(targetPlayer);
+        }
 
         if (livingTarget instanceof ServerPlayer serverTarget) {
             serverTarget.connection.send(new ClientboundSetEntityMotionPacket(serverTarget));

@@ -86,21 +86,9 @@ public class StancesData {
         /** Dodge roll animation identifier. */
         @HnsProperty("onRoll")
         public StanceAnimation onRoll;
-        /** Dash animation identifier. */
-        @HnsProperty("onDash")
-        public StanceAnimation onDash;
-        /** Kick-off maneuver animation identifier. */
-        @HnsProperty("onKickOff")
-        public StanceAnimation onKickOff;
-        /** Air dash animation identifier. */
-        @HnsProperty("onAirDash")
-        public StanceAnimation onAirDash;
         /** Air roll animation identifier. */
         @HnsProperty("onAirRoll")
         public StanceAnimation onAirRoll;
-        /** Obstacle vault animation identifier. */
-        @HnsProperty("onVault")
-        public StanceAnimation onVault;
         /** Defense guard stance animation identifier. */
         @HnsProperty("onDefense")
         public StanceAnimation onDefense;
@@ -210,36 +198,6 @@ public class StancesData {
             return anim;
         }
 
-        public String getOnDash(Player player) {
-            return getOnDash(player, false);
-        }
-        public String getOnDash(Player player, boolean isFirstPerson) {
-            String anim = getContextualAnim(player, isFirstPerson, "onDash", onDash);
-            if (anim == null && isFirstPerson) return getOnIdle(player, true);
-            return anim;
-        }
-
-        public String getOnKickOff(Player player) {
-            return getOnKickOff(player, false);
-        }
-        public String getOnKickOff(Player player, boolean isFirstPerson) {
-            String anim = getContextualAnim(player, isFirstPerson, "onKickOff", onKickOff);
-            if (anim == null && isFirstPerson) return getOnIdle(player, true);
-            return anim;
-        }
-
-        public String getOnAirDash(Player player) {
-            return getOnAirDash(player, false);
-        }
-        public String getOnAirDash(Player player, boolean isFirstPerson) {
-            String anim = getContextualAnim(player, isFirstPerson, "onAirDash", onAirDash);
-            if (anim == null && isFirstPerson) {
-                String dash = getOnDash(player, true);
-                return dash != null ? dash : getOnIdle(player, true);
-            }
-            return anim;
-        }
-
         public String getOnAirRoll(Player player) {
             return getOnAirRoll(player, false);
         }
@@ -249,15 +207,6 @@ public class StancesData {
                 String roll = getOnRoll(player, true);
                 return roll != null ? roll : getOnIdle(player, true);
             }
-            return anim;
-        }
-
-        public String getOnVault(Player player) {
-            return getOnVault(player, false);
-        }
-        public String getOnVault(Player player, boolean isFirstPerson) {
-            String anim = getContextualAnim(player, isFirstPerson, "onVault", onVault);
-            if (anim == null && isFirstPerson) return getOnIdle(player, true);
             return anim;
         }
 
@@ -350,11 +299,7 @@ public class StancesData {
             this.onJump = prune(this.onJump);
             this.onSneak = prune(this.onSneak);
             this.onRoll = prune(this.onRoll);
-            this.onDash = prune(this.onDash);
-            this.onKickOff = prune(this.onKickOff);
-            this.onAirDash = prune(this.onAirDash);
             this.onAirRoll = prune(this.onAirRoll);
-            this.onVault = prune(this.onVault);
             this.onDefense = prune(this.onDefense);
             this.onGrappleHold = prune(this.onGrappleHold);
             this.onGrappleMove = prune(this.onGrappleMove);
@@ -394,11 +339,7 @@ public class StancesData {
             merged.onJump = this.onJump != null ? this.onJump.mergeWith(fallback.onJump) : fallback.onJump;
             merged.onSneak = this.onSneak != null ? this.onSneak.mergeWith(fallback.onSneak) : fallback.onSneak;
             merged.onRoll = this.onRoll != null ? this.onRoll.mergeWith(fallback.onRoll) : fallback.onRoll;
-            merged.onDash = this.onDash != null ? this.onDash.mergeWith(fallback.onDash) : fallback.onDash;
-            merged.onKickOff = this.onKickOff != null ? this.onKickOff.mergeWith(fallback.onKickOff) : fallback.onKickOff;
-            merged.onAirDash = this.onAirDash != null ? this.onAirDash.mergeWith(fallback.onAirDash) : fallback.onAirDash;
             merged.onAirRoll = this.onAirRoll != null ? this.onAirRoll.mergeWith(fallback.onAirRoll) : fallback.onAirRoll;
-            merged.onVault = this.onVault != null ? this.onVault.mergeWith(fallback.onVault) : fallback.onVault;
             merged.onDefense = this.onDefense != null ? this.onDefense.mergeWith(fallback.onDefense) : fallback.onDefense;
 
             merged.onGrappleHold = this.onGrappleHold != null ? this.onGrappleHold.mergeWith(fallback.onGrappleHold) : fallback.onGrappleHold;

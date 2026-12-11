@@ -61,11 +61,28 @@ public class ClientMovementHelper {
      */
     public static void applyDashEffects(Player player, Vec3 impulse, boolean isInvulnerable, int invulnDuration, boolean spawnSpeedLines) {
         if (player == null) return;
-        Minecraft mc = Minecraft.getInstance();
 
         // 1. Apply Impulse
         player.setDeltaMovement(impulse);
         player.hasImpulse = true;
+
+        triggerDashVisuals(player, impulse, isInvulnerable, invulnDuration, spawnSpeedLines);
+    }
+
+    /**
+     * Triggers camera dash tilt, smoke particles, speed lines, and procedural animation timers
+     * without overwriting the player's current velocity vector.
+     *
+     * @param player The local player.
+     * @param impulse The impulse direction vector used for particle trails and sprint dust VFX.
+     * @param isInvulnerable Whether to grant invulnerability (in ticks).
+     * @param invulnDuration Invulnerability duration in ticks.
+     * @param spawnSpeedLines Whether to spawn speedlines on screen (first-person only).
+     */
+    public static void triggerDashVisuals(Player player, Vec3 impulse, boolean isInvulnerable, int invulnDuration, boolean spawnSpeedLines) {
+        if (player == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
 
         // 2. Trigger Procedural Dash Leg Timer
         ClientCombatState state = ComboManager.getState(player);

@@ -6,6 +6,8 @@ import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.movement.jump.JumpOrigin;
+import net.dndats.hackersandslashers.impl.combat.mechanics.movement.jump.JumpStateManager;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.impl.manager.TemporaryAttributeManager;
@@ -426,6 +428,13 @@ public class ClientPayloadHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && message != null) {
             FightStyleManager.applyClientSync(player, message.styleId());
+        }
+    }
+
+    public static void handle(S2C_PacketSyncJumpState message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && message != null) {
+            JumpStateManager.applySyncedOrigin(player, JumpOrigin.fromOrdinal(message.originOrdinal()));
         }
     }
 }

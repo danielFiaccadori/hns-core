@@ -11,6 +11,7 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.ScriptAttributeModifier;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.impl.item.RuneItem;
+import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,9 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 
@@ -242,5 +245,31 @@ public class RuneManager {
             }
         }
         return definitions;
+    }
+
+    /**
+     * Retrieves all equipped player augments mapped by slot index as generic {@link ScriptableObject}s,
+     * keeping rune storage details encapsulated from event dispatchers.
+     */
+    public static Map<Integer, ScriptableObject> getEquippedAugmentSlots(Player player) {
+        if (player == null) {
+            return Collections.emptyMap();
+        }
+        PlayerRuneData data = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
+        if (data == null || !data.hasAnyRunes()) {
+            return Collections.emptyMap();
+        }
+        List<ItemStack> runes = data.getAllRunes();
+        Map<Integer, ScriptableObject> slots = new LinkedHashMap<>();
+        for (int i = 0; i < runes.size(); i++) {
+            ItemStack runeStack = runes.get(i);
+            if (!runeStack.isEmpty()) {
+                RuneDefinition def = getRuneDefinition(runeStack);
+                if (def != null) {
+                    slots.put(i, def);
+                }
+            }
+        }
+        return slots;
     }
 }

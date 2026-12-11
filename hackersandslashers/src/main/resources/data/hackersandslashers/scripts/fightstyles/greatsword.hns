@@ -8,7 +8,6 @@ fightstyle {
                 onWalk = "hackersandslashers:dual_handed_walk"
                 onJump = "hackersandslashers:hns_greatsword_jump"
                 onSprint = "hackersandslashers:dual_handed_sprint"
-                onDash = "hackersandslashers:hns_greatsword_dash"
                 onDefense = "hackersandslashers:hns_greatsword_parry"
                 mounted {
                     onIdle = "hackersandslashers:two_handed_mounted_idle"
@@ -16,7 +15,6 @@ fightstyle {
                     onSprint = "hackersandslashers:two_handed_mounted_sprint"
                 }
                 onRoll = "hackersandslashers:roll_front"
-                onAirDash = "hackersandslashers:hns_greatsword_dash"
                 onAirRoll = "hackersandslashers:roll_front"
             }
 

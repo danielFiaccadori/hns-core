@@ -61,6 +61,7 @@ public class NetworkHandler {
         addPayload(S2C_PacketTriggerClientScriptAction.TYPE, S2C_PacketTriggerClientScriptAction.STREAM_CODEC, S2C_PacketTriggerClientScriptAction::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncCombatResource.TYPE, S2C_PacketSyncCombatResource.STREAM_CODEC, S2C_PacketSyncCombatResource::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncRedirectedStyle.TYPE, S2C_PacketSyncRedirectedStyle.STREAM_CODEC, S2C_PacketSyncRedirectedStyle::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSyncJumpState.TYPE, S2C_PacketSyncJumpState.STREAM_CODEC, S2C_PacketSyncJumpState::handleData, NetworkDirection.TO_CLIENT);
 
         // Register C2S packets
         addPayload(C2S_PacketConsumeAttackCharge.TYPE, C2S_PacketConsumeAttackCharge.STREAM_CODEC, C2S_PacketConsumeAttackCharge::handleData, NetworkDirection.TO_SERVER);
@@ -78,7 +79,6 @@ public class NetworkHandler {
         addPayload(C2S_PacketChargeState.TYPE, C2S_PacketChargeState.STREAM_CODEC,  C2S_PacketChargeState::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketPlaySoundById.TYPE, C2S_PacketPlaySoundById.STREAM_CODEC,  C2S_PacketPlaySoundById::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketButterfingers.TYPE, C2S_PacketButterfingers.STREAM_CODEC, C2S_PacketButterfingers::handleData, NetworkDirection.TO_SERVER);
-        addPayload(C2S_PacketParkourHit.TYPE, C2S_PacketParkourHit.STREAM_CODEC, C2S_PacketParkourHit::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketGrappleState.TYPE, C2S_PacketGrappleState.STREAM_CODEC, C2S_PacketGrappleState::handle, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketAwardGlitchAchievement.TYPE, C2S_PacketAwardGlitchAchievement.STREAM_CODEC, C2S_PacketAwardGlitchAchievement::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketConsumeStyle.TYPE, C2S_PacketConsumeStyle.STREAM_CODEC, C2S_PacketConsumeStyle::handleData, NetworkDirection.TO_SERVER);

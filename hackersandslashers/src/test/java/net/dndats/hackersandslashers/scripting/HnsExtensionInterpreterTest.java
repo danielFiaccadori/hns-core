@@ -86,7 +86,7 @@ public class HnsExtensionInterpreterTest {
                     }
                     
                     // Dot notation test
-                    stances.onDash = "one_handed_dash"
+                    stances.onRoll = "roll_front"
                 }
                 """;
 
@@ -120,7 +120,7 @@ public class HnsExtensionInterpreterTest {
         // Validate dot notation
         JsonObject stances = json.getAsJsonObject("stances");
         Assertions.assertNotNull(stances);
-        Assertions.assertEquals("one_handed_dash", stances.get("onDash").getAsString());
+        Assertions.assertEquals("roll_front", stances.get("onRoll").getAsString());
     }
 
     @Test
@@ -197,8 +197,8 @@ public class HnsExtensionInterpreterTest {
                 /* Multi-line block comment
                    testing complex combat item features */
                 combat_item {
-                    stances.onDash = "one_handed_dash"
-                    stances.onVault = "roll_front"
+                    stances.onRoll = "roll_front"
+                    stances.onAirRoll = "roll_front"
                     used_hand = RIGHT
                     followCursorDirection = true
                     xyz = [0.0, -0.25, 0.5]
@@ -209,8 +209,8 @@ public class HnsExtensionInterpreterTest {
                 """;
 
         JsonObject parsed = HnsExtensionParser.parse(complexScript);
-        Assertions.assertEquals("one_handed_dash", parsed.getAsJsonObject("stances").get("onDash").getAsString());
-        Assertions.assertEquals("roll_front", parsed.getAsJsonObject("stances").get("onVault").getAsString());
+        Assertions.assertEquals("roll_front", parsed.getAsJsonObject("stances").get("onRoll").getAsString());
+        Assertions.assertEquals("roll_front", parsed.getAsJsonObject("stances").get("onAirRoll").getAsString());
         Assertions.assertEquals("RIGHT", parsed.get("used_hand").getAsString());
         Assertions.assertTrue(parsed.get("followCursorDirection").getAsBoolean());
         Assertions.assertEquals(3, parsed.getAsJsonArray("xyz").size());

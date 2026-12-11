@@ -84,7 +84,7 @@ public final class AbilityHelper {
      * active fightstyle, and socketed runes (deduplicated by ability ID).
      */
     public static List<ResolvedAbility> resolveTriggerableAbilities(@Nullable Player player) {
-        return collectPlayerAbilities(player, false, false);
+        return collectPlayerAbilities(player, false, false, false);
     }
 
     /**
@@ -97,13 +97,25 @@ public final class AbilityHelper {
      * @return Deduplicated ordered list of HUD-eligible {@link ResolvedAbility} entries.
      */
     public static List<ResolvedAbility> resolveHudAbilities(@Nullable Player player) {
-        return collectPlayerAbilities(player, true, true);
+        return collectPlayerAbilities(player, true, true, false);
+    }
+
+    /**
+     * Resolves every equipped ability (including passive anchors without HUD icons such as {@code parry})
+     * in exact declaration order across main-hand weapon, fightstyle, multi-handed offhand, and runes.
+     *
+     * @param player The player to inspect.
+     * @return Deduplicated ordered list of all attached {@link ResolvedAbility} entries.
+     */
+    public static List<ResolvedAbility> resolveAllAbilitiesInOrder(@Nullable Player player) {
+        return collectPlayerAbilities(player, true, true, true);
     }
 
     private static List<ResolvedAbility> collectPlayerAbilities(
             @Nullable Player player,
             boolean includeMultiHandedOffhand,
-            boolean includeHudPassives
+            boolean includeHudPassives,
+            boolean includeAllPassives
     ) {
         if (player == null) {
             return List.of();
@@ -115,7 +127,7 @@ public final class AbilityHelper {
         ItemStack mainHand = player.getMainHandItem();
         CombatItem combatItem = ItemHelper.resolveScriptStats(mainHand, player);
         if (combatItem != null) {
-            nextAutoSlotIdx = collectFromOwnerWithStyle(player, combatItem, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
+            nextAutoSlotIdx = collectFromOwnerWithStyle(player, combatItem, seenIds, resolved, nextAutoSlotIdx, includeHudPassives, includeAllPassives);
         }
 
         if (includeMultiHandedOffhand) {
@@ -123,7 +135,7 @@ public final class AbilityHelper {
             if (!offHand.isEmpty()) {
                 CombatItem offItem = ItemHelper.resolveScriptStats(offHand, player);
                 if (offItem != null && offItem.canOffhandAttack) {
-                    nextAutoSlotIdx = collectFromOwnerWithStyle(player, offItem, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
+                    nextAutoSlotIdx = collectFromOwnerWithStyle(player, offItem, seenIds, resolved, nextAutoSlotIdx, includeHudPassives, includeAllPassives);
                 }
             }
         }
@@ -136,7 +148,7 @@ public final class AbilityHelper {
                 }
                 RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
                 if (rune != null) {
-                    nextAutoSlotIdx = collectFromOwner(rune, false, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
+                    nextAutoSlotIdx = collectFromOwner(rune, false, seenIds, resolved, nextAutoSlotIdx, includeHudPassives, includeAllPassives);
                 }
             }
         }
@@ -150,9 +162,10 @@ public final class AbilityHelper {
             Set<ResourceLocation> seenIds,
             List<ResolvedAbility> resolved,
             int nextAutoSlotIdx,
-            boolean includeHudPassives
+            boolean includeHudPassives,
+            boolean includeAllPassives
     ) {
-        nextAutoSlotIdx = collectFromOwner(combatItem, true, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
+        nextAutoSlotIdx = collectFromOwner(combatItem, true, seenIds, resolved, nextAutoSlotIdx, includeHudPassives, includeAllPassives);
 
         ResourceLocation styleId = FightStyleManager.getRedirectedStyle(player);
         if (styleId == null && combatItem.fightstyle != null && !combatItem.fightstyle.isBlank()) {
@@ -161,7 +174,7 @@ public final class AbilityHelper {
         if (styleId != null) {
             FightStyle fightStyle = FightStyleLoader.INSTANCE.getStyle(styleId);
             if (fightStyle != null) {
-                nextAutoSlotIdx = collectFromOwner(fightStyle, true, seenIds, resolved, nextAutoSlotIdx, includeHudPassives);
+                nextAutoSlotIdx = collectFromOwner(fightStyle, true, seenIds, resolved, nextAutoSlotIdx, includeHudPassives, includeAllPassives);
             }
         }
         return nextAutoSlotIdx;
@@ -376,11 +389,12 @@ public final class AbilityHelper {
             Set<ResourceLocation> seenIds,
             List<ResolvedAbility> out,
             int nextAutoSlotIdx,
-            boolean includeHudPassives
+            boolean includeHudPassives,
+            boolean includeAllPassives
     ) {
         for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
             Ability ability = entry.resolveActiveAbility();
-            if (ability == null || !isEligibleForCollection(ability, includeHudPassives)) {
+            if (ability == null || !isEligibleForCollection(ability, includeHudPassives, includeAllPassives)) {
                 continue;
             }
             ResourceLocation id = ability.getId() != null ? ability.getId() : entry.abilityId();
@@ -397,8 +411,8 @@ public final class AbilityHelper {
         return nextAutoSlotIdx;
     }
 
-    private static boolean isEligibleForCollection(Ability ability, boolean includeHudPassives) {
-        if (ability.isActiveTriggerable()) {
+    private static boolean isEligibleForCollection(Ability ability, boolean includeHudPassives, boolean includeAllPassives) {
+        if (ability.isActiveTriggerable() || includeAllPassives) {
             return true;
         }
         if (!includeHudPassives) {

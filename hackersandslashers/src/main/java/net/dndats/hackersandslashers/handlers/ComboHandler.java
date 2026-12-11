@@ -11,7 +11,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 
@@ -62,18 +61,6 @@ public class ComboHandler {
             if (ComboManager.handleLeftClickBlock(player)) {
                 event.setCanceled(true);
             }
-        }
-    }
-
-    /**
-     * Intercepts jump events on the client to flag that the player jumped from the ground.
-     *
-     * @param event The living jump event.
-     */
-    @SubscribeEvent
-    public static void onLivingJump(LivingEvent.LivingJumpEvent event) {
-        if (event.getEntity() instanceof LocalPlayer player) {
-            ComboManager.getState(player).hasJumpedFromGround = true;
         }
     }
 }

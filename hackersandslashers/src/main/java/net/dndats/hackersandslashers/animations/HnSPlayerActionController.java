@@ -60,38 +60,15 @@ public class HnSPlayerActionController extends HnSPlayerBaseController {
             // Looking up (negative pitch) yields negative dynamicLean.
             float dynamicLean = cw * pitchRad;
 
-            // Vault Tilt Logic
-            float vaultTiltAmountX = 0; // Forward/Backward rotation (RotX)
-            float vaultTiltAmountZ = 0; // Sideways rotation (RotZ)
-            if (state.vaultAnimStartTick != -1) {
-                int ticksSinceVault = player.tickCount - state.vaultAnimStartTick;
-                if (ticksSinceVault < 20) {
-                    // Animation length is usually ~1 second (20 ticks). Let's use a sine wave to
-                    // smooth the tilt.
-                    float progress = ticksSinceVault / 20f; // 0 to 1
-                    float ease = (float) Math.sin(progress * Math.PI); // Peaks at 0.5 (10 ticks)
-
-                    // state.vaultTiltZ is forward tilt. Forward tilt is negative RotX.
-                    vaultTiltAmountX = -state.vaultTiltZ * 0.4f * ease;
-
-                    // state.vaultTiltX is sideways tilt. Left is positive RotZ, right is negative.
-                    vaultTiltAmountZ = state.vaultTiltX * 0.4f * ease;
-                } else {
-                    if (partName.equals("body")) {
-                        state.vaultAnimStartTick = -1; // Reset when done
-                    }
-                }
-            }
-
             switch (partName) {
                 case "body" -> {
-                    rotX = (pitchRad * bodyBend) + (dynamicLean * 0.15f) + vaultTiltAmountX;
-                    rotZ = vaultTiltAmountZ;
+                    rotX = (pitchRad * bodyBend) + (dynamicLean * 0.15f);
+                    rotZ = 0f;
                 }
 
                 case "torso" -> {
-                    rotX = (pitchRad * torsoBend) + (dynamicLean * 0.15f) + (vaultTiltAmountX * 0.5f);
-                    rotZ = (vaultTiltAmountZ * 0.5f);
+                    rotX = (pitchRad * torsoBend) + (dynamicLean * 0.15f);
+                    rotZ = 0f;
                 }
 
                 case "right_arm", "left_arm" -> {
@@ -103,8 +80,8 @@ public class HnSPlayerActionController extends HnSPlayerBaseController {
 
                 case "head" -> {
                     // Head compensates torso exaggeration to remain aligned with crosshair
-                    rotX = (pitchRad - spineTotalRotation) - (dynamicLean * 0.6f) - (vaultTiltAmountX * 1.5f);
-                    rotZ = -vaultTiltAmountZ * 1.5f;
+                    rotX = (pitchRad - spineTotalRotation) - (dynamicLean * 0.6f);
+                    rotZ = 0f;
                 }
 
                 case "right_leg", "left_leg" -> {

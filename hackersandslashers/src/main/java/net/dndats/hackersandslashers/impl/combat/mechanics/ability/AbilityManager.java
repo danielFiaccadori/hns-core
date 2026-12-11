@@ -151,6 +151,20 @@ public final class AbilityManager {
      * @return {@code true} if activation succeeded.
      */
     public static boolean activateByKeybind(@Nullable Player player, @Nullable String keybind) {
+        return activateByKeybind(player, keybind, Collections.emptyMap());
+    }
+
+    /**
+     * Attempts to activate the triggerable ability bound to {@code keybind} (e.g. {@code "ultimate"},
+     * {@code "ability_1"}..{@code "ability_4"}) on {@code player}, forwarding client trigger parameters.
+     *
+     * @return {@code true} if activation succeeded.
+     */
+    public static boolean activateByKeybind(
+            @Nullable Player player,
+            @Nullable String keybind,
+            @Nullable Map<String, Object> triggerParams
+    ) {
         if (player == null || keybind == null || keybind.isBlank()
                 || (player.level() != null && player.level().isClientSide())) {
             return false;
@@ -158,7 +172,7 @@ public final class AbilityManager {
 
         ResolvedAbility resolved = AbilityHelper.findAbilityByKeybind(player, keybind);
         if (resolved != null) {
-            return tryActivateAbility(player, resolved);
+            return tryActivateAbility(player, resolved, triggerParams);
         }
 
         // Preserve legacy unscripted Ultimate fallback when no custom ultimate is attached
@@ -193,6 +207,19 @@ public final class AbilityManager {
      * and dispatches {@code Ability.PRE} (and immediate {@code Ability.POST} for instant abilities).
      */
     public static boolean tryActivateAbility(@Nullable Player player, @Nullable ResolvedAbility resolved) {
+        return tryActivateAbility(player, resolved, Collections.emptyMap());
+    }
+
+    /**
+     * Validates cooldowns and resource costs, consumes resources, starts any configured duration timer,
+     * and dispatches {@code Ability.PRE} (and immediate {@code Ability.POST} for instant abilities)
+     * with optional trigger-time parameters (such as movement direction and attack state).
+     */
+    public static boolean tryActivateAbility(
+            @Nullable Player player,
+            @Nullable ResolvedAbility resolved,
+            @Nullable Map<String, Object> triggerParams
+    ) {
         if (player == null || resolved == null || resolved.ability() == null) {
             return false;
         }
@@ -218,16 +245,17 @@ public final class AbilityManager {
 
         ItemStack weapon = player.getMainHandItem();
         Map<String, Object> effectiveStatics = AbilityHelper.mergeAbilityParameters(ability, resolved.paramOverrides());
+        Map<String, Object> castParams = triggerParams != null ? triggerParams : Collections.emptyMap();
         String sourceKey = buildSourceKey(ability);
 
         if (ability.getDurationTicks() <= 0) {
             CombatEventDispatcher.dispatchScriptableObject(
                     player, null, weapon, ability, sourceKey,
-                    CombatEventRegistry.ABILITY, EventPhase.PRE, Collections.emptyMap(), effectiveStatics
+                    CombatEventRegistry.ABILITY, EventPhase.PRE, castParams, effectiveStatics
             );
             CombatEventDispatcher.dispatchScriptableObject(
                     player, null, weapon, ability, sourceKey,
-                    CombatEventRegistry.ABILITY, EventPhase.POST, Collections.emptyMap(), effectiveStatics
+                    CombatEventRegistry.ABILITY, EventPhase.POST, castParams, effectiveStatics
             );
             if (ability.isUltimate()) {
                 setUltimateState(player, false);
@@ -257,7 +285,7 @@ public final class AbilityManager {
 
         CombatEventDispatcher.dispatchScriptableObject(
                 player, null, weapon, ability, sourceKey,
-                CombatEventRegistry.ABILITY, EventPhase.PRE, Collections.emptyMap(), effectiveStatics
+                CombatEventRegistry.ABILITY, EventPhase.PRE, castParams, effectiveStatics
         );
         return true;
     }

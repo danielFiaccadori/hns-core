@@ -77,6 +77,25 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
     }
 
     @Override
+    public void triggerDashVisuals(Player player, Vec3 impulseVector, boolean canPassThroughTargets) {
+        ClientMovementHelper.triggerDashVisuals(player, impulseVector, false, 0, true);
+        ClientCombatState state = ComboManager.getState(player);
+        if (state != null) {
+            state.canPassThroughTargets = canPassThroughTargets;
+            state.activeImpulseBrakeOnHit = !canPassThroughTargets;
+            state.impulseBrakingTicks = 0;
+        }
+    }
+
+    @Override
+    public float[] getClientMovementInput() {
+        if (Minecraft.getInstance().player == null) {
+            return new float[]{0.0f, 0.0f};
+        }
+        return new float[]{ClientUtils.getForwardImpulse(), ClientUtils.getLeftImpulse()};
+    }
+
+    @Override
     public void triggerEnvelopment(Player player, JsonObject params) {
         EnvelopmentManager.triggerEnvelopment(player, params);
     }
@@ -162,6 +181,7 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
                 case "ATTACK", "ATTACK_LAYER" -> PlayerAnimator.ATTACK_LAYER;
                 case "DEFENSE", "DEFENSE_LAYER" -> PlayerAnimator.DEFENSE_LAYER;
                 case "PARKOUR", "PARKOUR_LAYER" -> PlayerAnimator.PARKOUR_LAYER;
+                case "POSE", "POSE_ACTION", "POSE_ACTION_LAYER" -> PlayerAnimator.POSE_ACTION_LAYER;
                 default -> null;
             };
         }

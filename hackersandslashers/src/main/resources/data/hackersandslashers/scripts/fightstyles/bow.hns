@@ -11,8 +11,6 @@ fightstyle {
                 }
                 onSprint = "hackersandslashers:hns_bow_sprint"
                 onWalk = "hackersandslashers:hns_bow_walk"
-                onDash = "one_handed_dash"
-                onKickOff = "one_handed_kick_off"
                 onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
                 onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
                 mounted {
@@ -20,7 +18,6 @@ fightstyle {
                     onWalk = "hackersandslashers:two_handed_mounted_walk"
                     onSprint = "hackersandslashers:two_handed_mounted_sprint"
                 }
-                onAirDash = "one_handed_dash"
             }
 
         moveset {

@@ -60,7 +60,7 @@ public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, dou
                 player.hasImpulse = true;
 
                 if (message.data.getIsDodging()) {
-                    float cost = message.duration() > 0 ? EnergyCosts.ROLL : EnergyCosts.DASH;
+                    float cost = EnergyCosts.ROLL;
                     if (EnergyHelper.tryConsume(player, cost)) {
                         SoundEffects.playPlayerRollSound(context.player());
 

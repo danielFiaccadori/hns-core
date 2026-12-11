@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.handlers;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hnscript.api.events.HnsScriptingRegisterEvent;
 import net.dndats.hnscript.api.resources.ICombatResourceProvider;
+import net.dndats.hackersandslashers.impl.combat.events.CombatEventSourceRegistry;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.HnsStandardLibraries;
@@ -100,6 +101,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
         ScriptSyncHelper.registerPostSyncHook(ItemHelper::clearScriptCache);
         HnsStandardLibraries.registerCombatLibrary(ScriptLibraryLoader.INSTANCE);
         ActionExecutor.ensureRegistered();
+        CombatEventSourceRegistry.ensureDefaultsRegistered();
         registerActionParamSchemas();
     }
 

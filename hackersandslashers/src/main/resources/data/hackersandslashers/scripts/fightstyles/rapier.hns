@@ -5,7 +5,6 @@ fightstyle {
                     thirdPerson = "hackersandslashers:hns_rapier_idle"
                     firstPerson = "hackersandslashers:hns_rapier_idle_fp"
                 }
-                onDash = "hackersandslashers:hns_rapier_dash"
                 onWalk = "hackersandslashers:hns_rapier_walk"
                 onSprint = "hackersandslashers:hns_rapier_sprint"
                 onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
@@ -17,7 +16,6 @@ fightstyle {
                     onWalk = "hackersandslashers:two_handed_mounted_walk"
                     onSprint = "hackersandslashers:two_handed_mounted_sprint"
                 }
-                onAirDash = "hackersandslashers:hns_rapier_dash"
                 onAirRoll = "hackersandslashers:roll_front"
             }
 

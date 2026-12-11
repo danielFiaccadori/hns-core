@@ -12,10 +12,29 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
- * Unified C2S trigger packet activating whichever active ability or ultimate is bound to {@code keybind}.
+ * Unified C2S trigger packet activating whichever active ability or ultimate is bound to {@code keybind},
+ * carrying the client's instantaneous movement input and attack state at trigger time.
  */
-public record C2S_PacketTriggerAbility(String keybind) implements CustomPacketPayload {
+public record C2S_PacketTriggerAbility(
+        String keybind,
+        float moveForward,
+        float moveStrafe,
+        boolean isAttacking
+) implements CustomPacketPayload {
+
+    public C2S_PacketTriggerAbility(String keybind) {
+        this(keybind, 0.0f, 0.0f, false);
+    }
+
+    public C2S_PacketTriggerAbility {
+        keybind = keybind != null ? keybind : "";
+        moveForward = Math.max(-1.0f, Math.min(1.0f, moveForward));
+        moveStrafe = Math.max(-1.0f, Math.min(1.0f, moveStrafe));
+    }
 
     public static final Type<C2S_PacketTriggerAbility> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "trigger_ability"));
@@ -24,6 +43,12 @@ public record C2S_PacketTriggerAbility(String keybind) implements CustomPacketPa
             StreamCodec.composite(
                     ByteBufCodecs.STRING_UTF8,
                     C2S_PacketTriggerAbility::keybind,
+                    ByteBufCodecs.FLOAT,
+                    C2S_PacketTriggerAbility::moveForward,
+                    ByteBufCodecs.FLOAT,
+                    C2S_PacketTriggerAbility::moveStrafe,
+                    ByteBufCodecs.BOOL,
+                    C2S_PacketTriggerAbility::isAttacking,
                     C2S_PacketTriggerAbility::new
             );
 
@@ -32,7 +57,11 @@ public record C2S_PacketTriggerAbility(String keybind) implements CustomPacketPa
             context.enqueueWork(() -> {
                 Player player = context.player();
                 if (player != null) {
-                    AbilityManager.activateByKeybind(player, message.keybind());
+                    Map<String, Object> triggerParams = new HashMap<>();
+                    triggerParams.put("moveForward", (double) message.moveForward());
+                    triggerParams.put("moveStrafe", (double) message.moveStrafe());
+                    triggerParams.put("isAttacking", message.isAttacking());
+                    AbilityManager.activateByKeybind(player, message.keybind(), triggerParams);
                 }
             }).exceptionally(e -> {
                 context.connection().disconnect(Component.literal(e.getMessage()));

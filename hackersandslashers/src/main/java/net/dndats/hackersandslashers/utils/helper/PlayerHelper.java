@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.movement.jump.JumpStateManager;
 import net.dndats.hnscript.scripting.execution.HnsSoundManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -174,6 +175,35 @@ public class PlayerHelper {
             return state != null && state.grappledEntity != null;
         }
         return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).isGrappling();
+    }
+
+    /**
+     * Checks if the player is currently airborne from a voluntary, uninterrupted ground jump.
+     */
+    public static boolean hasJumpedFromGround(Player player) {
+        return JumpStateManager.hasJumpedFromGround(player);
+    }
+
+    /**
+     * Checks whether the player's current fall originated from an uninterrupted ground jump,
+     * allowing dodge rolls to negate fall damage.
+     */
+    public static boolean canNegateFallDamage(Player player) {
+        return JumpStateManager.canNegateFallDamage(player);
+    }
+
+    /**
+     * Consumes single-use jump attack eligibility after a jump attack fires.
+     */
+    public static void consumeJumpEligibility(Player player) {
+        JumpStateManager.consumeJumpEligibility(player);
+    }
+
+    /**
+     * Marks any active jump as interrupted (e.g., due to knockback or external push).
+     */
+    public static void interruptJump(Player player) {
+        JumpStateManager.interruptJump(player);
     }
 
     /**

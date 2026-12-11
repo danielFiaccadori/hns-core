@@ -102,17 +102,6 @@ public class Animator {
         playAnimation(player, sheatheAnimationId, 1, false);
     }
 
-    public static void playDashAnimation(Player player) {
-        StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
-        boolean inAir = !player.onGround();
-        String anim = "dash";
-        if (stances != null) {
-            if (inAir && stances.getOnAirDash(player) != null) anim = stances.getOnAirDash(player);
-            else if (stances.getOnDash(player) != null) anim = stances.getOnDash(player);
-        }
-        playAnimation(player, anim, 1, false);
-    }
-
     public static void playRollAnimation(Player player, boolean isGoingBackwards) {
         StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
         boolean inAir = !player.onGround();
@@ -126,11 +115,7 @@ public class Animator {
     }
 
     public static void playDodgeAnimation(Player player, boolean isGoingBackwards) {
-        if (PlayerHelper.isParrying(player)) {
-            playDashAnimation(player);
-        } else {
-            playRollAnimation(player, isGoingBackwards);
-        }
+        playRollAnimation(player, isGoingBackwards);
     }
 
     public static void playPowerAttackChargeAnimation(Player player, String chargeAnimationId, boolean shouldMirror) {

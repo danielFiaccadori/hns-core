@@ -86,7 +86,6 @@ public class ClientCombatState {
     public float currentAnimationTimeSeconds = 0.0f;
     public int attackWindowStartTick = -1;
     public Set<String> firedInstructions = new HashSet<>();
-    public boolean hasJumpedFromGround = false;
     public boolean isJumpAttack = false;
 
     public List<SoundLayer> pendingAttackSounds = new ArrayList<>();
@@ -95,12 +94,7 @@ public class ClientCombatState {
     public ItemStack lastOffHandItem = ItemStack.EMPTY;
 
     public boolean hasPerformedAirRoll = false;
-    public boolean hasPerformedAirDash = false;
-    public boolean isDashing = false;
     public boolean isRolling = false;
-    public float vaultTiltX = 0f;
-    public float vaultTiltZ = 0f;
-    public int vaultAnimStartTick = -1;
 
     public LivingEntity grappledEntity = null;
     public int grappleTicks = 0;
@@ -121,7 +115,6 @@ public class ClientCombatState {
     public int queuedAttackTicks = 0;
     public int autoAttacksRemaining = 0;
     public int rollStartTick = -1;
-    public int dashStartTick = -1;
     public int bufferDebounceTicks = 0;
     public boolean isLeaningLeft = false;
     public boolean isLeaningRight = false;

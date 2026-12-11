@@ -6,7 +6,6 @@ fightstyle {
                     firstPerson = "hackersandslashers:hns_katana_idle_fp"
                 }
                 onWalk = "hackersandslashers:hns_katana_walk"
-                onDash = "hackersandslashers:hns_katana_dash"
                 onSprint = "hackersandslashers:hns_katana_sprint"
                 onDefense = "hackersandslashers:hns_dagger_parry"
                 onRoll = "hackersandslashers:roll_front"
@@ -15,7 +14,6 @@ fightstyle {
                     onWalk = "hackersandslashers:one_handed_mounted_walk"
                     onSprint = "hackersandslashers:one_handed_mounted_sprint"
                 }
-                onAirDash = "hackersandslashers:hns_katana_dash"
                 onAirRoll = "hackersandslashers:roll_front"
             }
 

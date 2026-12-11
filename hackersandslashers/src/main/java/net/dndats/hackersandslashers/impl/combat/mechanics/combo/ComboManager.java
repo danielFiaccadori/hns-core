@@ -302,7 +302,7 @@ public class ComboManager {
         boolean isMounted = PlayerHelper.isMounted(player);
         boolean isUltimate = AbilityManager.isUltimateActive(player);
         boolean isGuarding = PlayerHelper.isGuarding(player);
-        boolean isJumping = state.hasJumpedFromGround && !player.onGround() && !PlayerHelper.isFlying(player) && !player.isInWater() && !player.onClimbable() && !player.isPassenger();
+        boolean isJumping = PlayerHelper.hasJumpedFromGround(player);
 
         Map<String, Object> attackInputParams = buildAttackInputParams(
                 player, mainOverride, offOverride, isGrappling, isMounted, isGuarding, isJumping
@@ -573,14 +573,6 @@ public class ComboManager {
             if (ClientUtils.hasScreen()) {
                 if (state.isPowerAttackCharging || state.pressStartTick != -1) {
                     cancelCharge(player);
-                }
-            }
-
-            if (player.onGround() && player.getDeltaMovement().y <= 0.0) {
-                state.hasJumpedFromGround = false;
-            } else if (!player.onGround() && !PlayerHelper.isFlying(player) && !player.isPassenger()) {
-                if (Minecraft.getInstance().options.keyJump.isDown() || player.getDeltaMovement().y > 0.05) {
-                    state.hasJumpedFromGround = true;
                 }
             }
             
@@ -1335,7 +1327,6 @@ public class ComboManager {
         state.resetCharge();
         state.clearAttackQueue();
         state.autoAttacksRemaining = 0;
-        state.vaultAnimStartTick = -1;
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
         if (isHoldingAttack) {
@@ -1586,7 +1577,7 @@ public class ComboManager {
         }
         state.isJumpAttack = "jump_attack".equalsIgnoreCase(step.tag);
         if (state.isJumpAttack) {
-            state.hasJumpedFromGround = false;
+            PlayerHelper.consumeJumpEligibility(player);
         }
 
         WeaponComboStep prevStepScope = DamageModificationHelper.pushComboStepScope(step);

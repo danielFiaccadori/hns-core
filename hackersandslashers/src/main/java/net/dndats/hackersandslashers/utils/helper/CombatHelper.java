@@ -147,10 +147,10 @@ public class CombatHelper {
     }
 
     /**
-     * Checks if the player is actively executing a parkour maneuver (roll, dash, vault, etc.).
+     * Checks if the player is actively executing a roll maneuver.
      *
      * @param player The target player.
-     * @return True if actively rolling, dashing, or performing a parkour vault.
+     * @return True if actively rolling.
      */
     public static boolean isPerformingParkour(Player player) {
         if (player == null) return false;
@@ -158,9 +158,7 @@ public class CombatHelper {
         if (player.level().isClientSide()) {
             ClientCombatState state = ComboManager.getState(player);
             if (state != null) {
-                if (state.isRolling || state.isDashing) return true;
-                if (state.vaultAnimStartTick != -1 && (player.tickCount - state.vaultAnimStartTick < 12)) return true;
-                return false;
+                return state.isRolling;
             }
         }
 
@@ -185,7 +183,7 @@ public class CombatHelper {
     }
 
     /**
-     * Evaluates if the player is within the late buffer window of a roll or dash.
+     * Evaluates if the player is within the late buffer window of a roll.
      * Prevents button spam during early roll frames from buffering unwanted attacks.
      *
      * @param player The target player.
@@ -199,11 +197,6 @@ public class CombatHelper {
             if (state.rollStartTick == -1) return false;
             int elapsed = player.tickCount - state.rollStartTick;
             return elapsed >= 5;
-        }
-        if (state.isDashing) {
-            if (state.dashStartTick == -1) return false;
-            int elapsed = player.tickCount - state.dashStartTick;
-            return elapsed >= 3;
         }
         return true;
     }

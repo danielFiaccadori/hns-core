@@ -1,13 +1,9 @@
 fightstyle {
     setup {
         stances {
-            onDash = "one_handed_dash"
-            onKickOff = "one_handed_kick_off"
-            onVault = "roll_front"
             onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
             onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
             onRoll = "hackersandslashers:roll_front"
-            onAirDash = "one_handed_dash"
             onAirRoll = "hackersandslashers:roll_front"
         }
 

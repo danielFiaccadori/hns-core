@@ -2,14 +2,11 @@ fightstyle {
     setup {
         stances {
                 onIdle = "hackersandslashers:hns_one_handed_idle"
-                onDash = "one_handed_dash"
-                onKickOff = "one_handed_kick_off"
                 mounted {
                     onIdle = "hackersandslashers:two_handed_mounted_idle"
                     onWalk = "hackersandslashers:two_handed_mounted_walk"
                     onSprint = "hackersandslashers:two_handed_mounted_sprint"
                 }
-                onAirDash = "one_handed_dash"
             }
 
         moveset {

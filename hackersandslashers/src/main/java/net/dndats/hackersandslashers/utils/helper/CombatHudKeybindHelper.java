@@ -64,7 +64,6 @@ public final class CombatHudKeybindHelper {
             Map.entry("power_attack", () -> Minecraft.getInstance().options.keyAttack),
             Map.entry("attack", () -> Minecraft.getInstance().options.keyAttack),
             Map.entry("roll", () -> ModKeybinds.ROLL),
-            Map.entry("dash", () -> ModKeybinds.DASH),
             Map.entry("ability_1", () -> ModKeybinds.ABILITY_1),
             Map.entry("ability_2", () -> ModKeybinds.ABILITY_2),
             Map.entry("ability_3", () -> ModKeybinds.ABILITY_3),

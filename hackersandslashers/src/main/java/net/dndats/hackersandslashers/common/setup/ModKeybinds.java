@@ -30,17 +30,10 @@ public class ModKeybinds {
             "key.categories.hackersandslashers"
     );
 
-    public static final KeyMapping DASH = new KeyMapping(
-            "key.hackersandslashers.dash",
-            InputConstants.Type.KEYSYM,
-            InputConstants.KEY_X,
-            "key.categories.hackersandslashers"
-    );
-
     public static final KeyMapping ABILITY_1 = new KeyMapping(
             "key.hackersandslashers.ability_1",
             InputConstants.Type.KEYSYM,
-            InputConstants.UNKNOWN.getValue(),
+            InputConstants.KEY_X,
             "key.categories.hackersandslashers"
     );
 

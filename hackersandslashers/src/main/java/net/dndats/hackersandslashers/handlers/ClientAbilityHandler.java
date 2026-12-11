@@ -1,11 +1,13 @@
 package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerAbility;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper.ResolvedAbility;
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
+import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -48,6 +50,9 @@ public class ClientAbilityHandler {
         if (player == null) {
             return;
         }
+        float moveForward = ClientUtils.getForwardImpulse();
+        float moveStrafe = ClientUtils.getLeftImpulse();
+        boolean isAttacking = CombatHelper.isAttacking(player);
         for (Map.Entry<KeyMapping, String> entry : ABILITY_KEYBINDS.entrySet()) {
             KeyMapping mapping = entry.getKey();
             String logicalKeybind = entry.getValue();
@@ -55,11 +60,11 @@ public class ClientAbilityHandler {
                 ResolvedAbility resolved = AbilityHelper.findAbilityByKeybind(player, logicalKeybind);
                 if (resolved != null) {
                     if (AbilityHelper.canAffordAbility(player, resolved.ability())) {
-                        PacketDistributor.sendToServer(new C2S_PacketTriggerAbility(logicalKeybind));
+                        PacketDistributor.sendToServer(new C2S_PacketTriggerAbility(logicalKeybind, moveForward, moveStrafe, isAttacking));
                     }
                 } else if ("ultimate".equals(logicalKeybind)
                         && StyleResourceHelper.getStylePoints(player) >= StyleResourceHelper.getMaxStylePoints()) {
-                    PacketDistributor.sendToServer(new C2S_PacketTriggerAbility(logicalKeybind));
+                    PacketDistributor.sendToServer(new C2S_PacketTriggerAbility(logicalKeybind, moveForward, moveStrafe, isAttacking));
                 }
             }
         }

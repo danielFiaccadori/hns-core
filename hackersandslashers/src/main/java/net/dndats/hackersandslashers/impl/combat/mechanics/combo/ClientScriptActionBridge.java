@@ -31,6 +31,19 @@ public interface ClientScriptActionBridge {
     void applyClientImpulseEffects(Player player, Vec3 targetVelocity, boolean canPassThroughTargets);
 
     /**
+     * Triggers dash VFX, camera tilt, and collision pass-through flags without overwriting velocity.
+     */
+    default void triggerDashVisuals(Player player, Vec3 impulseVector, boolean canPassThroughTargets) {
+    }
+
+    /**
+     * Reads the local client player's normalized {@code [moveForward, moveStrafe]} movement input.
+     */
+    default float[] getClientMovementInput() {
+        return new float[]{0.0f, 0.0f};
+    }
+
+    /**
      * Triggers weapon texture envelopment overlays on client entities.
      *
      * @param player The player applying the envelopment.

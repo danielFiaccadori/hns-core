@@ -13,6 +13,7 @@ combat_item {
 
     abilities = [
         greatsword_ultimate,
+        heavy_stride,
         heavy_blade,
         power_attack {
             attack = "hackersandslashers:hnsattack_greatsword_thrust"
