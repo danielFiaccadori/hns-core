@@ -17,7 +17,12 @@ ability {
                 attack = "hackersandslashers:hnsattack_battleaxe_ultimate"
                 hitType = "SLAM"
                 damageMultiplier = 3.5
-                swingSound = swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                weaponSounds {
+                    swing = [
+                        "hackersandslashers:base_whoosh",
+                        "hackersandslashers:metal_heavy_swing"
+                    ]
+                }
                 tag = "battleaxe_ultimate"
             }
         }

@@ -427,7 +427,11 @@ public final class HnsExtensionParser {
 
         skipWhitespaceAndComments(false);
         Object defaultValue = null;
-        if (pos < length && (peek() == '=' || peek() == ':')) {
+        if (pos < length && peek() == '{') {
+            JsonObject blockVal = readObjectBlock();
+            defaultValue = HnsParserHelper.jsonElementToJavaObject(blockVal);
+            skipWhitespaceAndComments(false);
+        } else if (pos < length && (peek() == '=' || peek() == ':')) {
             advance(); // consume '=' or ':'
             skipWhitespaceAndComments(false);
             int exprLine = this.line;

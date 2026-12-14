@@ -19,7 +19,9 @@ combat_item {
             usedHand = "BOTH"
             damageMultiplier = 2.0
             weaponVfx = "trail_smash"
-            impactSound = "hackersandslashers:mace_impact"
+            weaponSounds {
+                impact = ["hackersandslashers:mace_impact"]
+            }
             movespeedDuring = 0.9
             knockback = [0.0, 0.05, 0.45]
         },
@@ -27,7 +29,9 @@ combat_item {
         jump_attack {
             haste = 1.5
             weaponVfx = trail_smash
-            impactSound = "hackersandslashers:mace_impact"
+            weaponSounds {
+                impact = ["hackersandslashers:mace_impact"]
+            }
         }
     ]
 

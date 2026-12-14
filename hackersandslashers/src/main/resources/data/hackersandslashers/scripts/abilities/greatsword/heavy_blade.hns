@@ -37,18 +37,13 @@ ability {
                             duringAttack = 1.25
                             postAttack = 0.5
                         }
-                    sounds {
-                            swing = [
-                                swing { customSound = "hackersandslashers:metal_heavy_swing" }
-                            ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
+                    weaponSounds {
+                        swing = [
+                            "hackersandslashers:base_whoosh",
+                            "hackersandslashers:metal_heavy_swing"
+                        ]
+                        impact = ["hackersandslashers:impact"]
+                    }
                     weaponVfx = trail_greatsword_ultimate
                     tag = "greatsword_air_attack"
                 }

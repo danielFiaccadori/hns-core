@@ -4,11 +4,16 @@ import net.dndats.hnscript.api.resources.ICombatResourceProvider;
 import net.dndats.hackersandslashers.client.gui.CombatHudManager;
 import net.dndats.hackersandslashers.client.gui.CombatHudManager.HudLayout;
 import net.dndats.hackersandslashers.client.gui.CombatHudManager.OrderedSlotEntry;
+import net.dndats.hackersandslashers.common.data.PlayerComboData;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerAbility;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncAbilityCooldown;
+import net.dndats.hackersandslashers.impl.combat.events.CombatEventContextBuilder;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper.ResolvedAbility;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions.CombatActionSupport;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions.CombatGameplayActions;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
 import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProviders;
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
@@ -22,11 +27,14 @@ import net.dndats.hackersandslashers.scripting.script_classes.Ability.AbilityHud
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
+import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.api.HnsBootstrapManager;
+import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -360,5 +368,47 @@ public class AbilityManagerTest {
         Ability ability = HnsObjectSchema.of(Ability.class).fromParsedScript(parsed);
         Assertions.assertNotNull(ability);
         return ability;
+    }
+
+    @Test
+    @DisplayName("resetCooldown action, sourceAbilityId NBT propagation, and double_sweep.hns resolve cleanly")
+    public void testResetCooldownSyncPropagationAndDoubleSweep() throws Exception {
+        HnsBootstrapManager.ensureBootstrapped();
+
+        // sourceAbilityId survives PlayerComboData step NBT round-trip and populates event abilityId
+        WeaponComboStep step = new WeaponComboStep();
+        step.moveId = "hackersandslashers:hnsattack_katana_large_rightswing";
+        step.tag = "double_sweep_1";
+        step.sourceAbilityId = "hackersandslashers:double_sweep";
+
+        CompoundTag savedStepTag = PlayerComboData.serializeStep(step);
+        WeaponComboStep restoredStep = PlayerComboData.deserializeStep(savedStepTag);
+
+        Assertions.assertNotNull(restoredStep);
+        Assertions.assertEquals("hackersandslashers:double_sweep", restoredStep.sourceAbilityId);
+
+        Map<String, Object> hitParams = CombatEventContextBuilder.buildParameters(
+                null, null, restoredStep, CombatEventRegistry.ATTACK, null
+        );
+        Assertions.assertEquals("hackersandslashers:double_sweep", hitParams.get("abilityId"));
+
+        // S2C_PacketSyncAbilityCooldown holds abilityId and ticks cleanly
+        ResourceLocation sweepId = ResourceLocation.parse("hackersandslashers:double_sweep");
+        S2C_PacketSyncAbilityCooldown syncPacket = new S2C_PacketSyncAbilityCooldown(sweepId, 0);
+        Assertions.assertEquals(sweepId, syncPacket.abilityId());
+        Assertions.assertEquals(0, syncPacket.remainingTicks());
+
+        // Safe null-player execution of resetCooldown with explicit param or context abilityId
+        CombatContext ctx = new CombatContext(null, null, null, null, restoredStep, hitParams);
+        Assertions.assertDoesNotThrow(() -> CombatGameplayActions.resetCooldown(ctx, null));
+        Assertions.assertDoesNotThrow(() -> CombatGameplayActions.resetCooldown(ctx, "hackersandslashers:double_sweep"));
+
+        // double_sweep.hns parses cleanly with both onAbilityCast and onAttackHit blocks
+        Ability doubleSweep = parseAbilityFromDisk("src/main/resources/data/hackersandslashers/scripts/abilities/katana/double_sweep.hns");
+        Assertions.assertEquals(AbilityType.ACTIVE, doubleSweep.getType());
+        Assertions.assertEquals(60, doubleSweep.getCooldownTicks());
+        Assertions.assertTrue(doubleSweep.hasEventBlocks());
+        Assertions.assertNotNull(doubleSweep.getEventBlock("onAbilityCast"));
+        Assertions.assertNotNull(doubleSweep.getEventBlock("onAttackHit"));
     }
 }

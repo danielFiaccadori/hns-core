@@ -31,9 +31,10 @@ ability {
         param var haste = 1.0
         param var weaponVfx = trail_thrust
         param var dualWeaponVfx = ""
-        param var swingSound = "hackersandslashers:thrust1"
-        param var swingBaseSound = ""
-        param var impactSound = "hackersandslashers:impact"
+        param var weaponSounds {
+            swing = ["hackersandslashers:thrust1"]
+            impact = ["hackersandslashers:impact"]
+        }
         param var movespeedPre = 0.0
         param var movespeedDuring = 0.9
         param var movespeedPost = 0.0
@@ -138,11 +139,7 @@ ability {
                     haste = haste
                     attackRange = attackRange
                     weaponVfx = resolvedWeaponVfx
-                    swingSound = swing {
-                        customSound = swingSound
-                        baseSound = swingBaseSound
-                    }
-                    impactSound = impactSound
+                    weaponSounds = weaponSounds
                     attackMovespeedReduction {
                         preAttack = movespeedPre
                         duringAttack = movespeedDuring

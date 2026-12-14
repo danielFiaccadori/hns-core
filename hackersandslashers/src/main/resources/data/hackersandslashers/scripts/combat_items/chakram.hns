@@ -18,7 +18,9 @@ combat_item {
             usedHand = "RIGHT"
             damageMultiplier = 2.0
             weaponVfx = "trail_throw"
-            swingSound = "hackersandslashers:blade_throw_recall"
+            weaponSounds {
+                swing = ["hackersandslashers:blade_throw_recall"]
+            }
             movespeedDuring = 0.9
             hasImpulse = true
             impulse = [0.0, 0.0, 1.2]

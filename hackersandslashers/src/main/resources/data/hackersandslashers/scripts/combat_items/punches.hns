@@ -22,8 +22,10 @@ combat_item {
             hasImpulse = true
             impulse = [0.0, 0.0, 0.5]
             followCursorDirection = true
-            swingSound = "hackersandslashers:punch_swing"
-            impactSound = ""
+            weaponSounds {
+                swing = ["hackersandslashers:punch_swing"]
+                impact = []
+            }
             hasKnockback = false
         }
     ]

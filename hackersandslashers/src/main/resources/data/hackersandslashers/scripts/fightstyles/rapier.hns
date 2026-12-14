@@ -34,17 +34,12 @@ fightstyle {
                                 }
                             }
                         }
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_medium_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
                     {
@@ -60,17 +55,12 @@ fightstyle {
                                 }
                             }
                         }
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_medium_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
                     {
@@ -86,17 +76,12 @@ fightstyle {
                                 }
                             }
                         }
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_medium_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
                     {
@@ -112,17 +97,12 @@ fightstyle {
                                 }
                             }
                         }
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_medium_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
 
@@ -141,17 +121,12 @@ fightstyle {
                                 }
                             }
                         }
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_medium_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_medium_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
             ]

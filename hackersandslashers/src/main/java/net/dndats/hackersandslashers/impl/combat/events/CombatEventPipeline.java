@@ -1,10 +1,13 @@
 package net.dndats.hackersandslashers.impl.combat.events;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -16,6 +19,7 @@ import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.execution.HnsEventDispatcher;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
+import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -161,6 +165,21 @@ public final class CombatEventPipeline {
             }
         }
 
+        if (step != null && step.sourceAbilityId != null && !step.sourceAbilityId.isBlank()) {
+            ResourceLocation sourceAbilityLoc = ScriptIdHelper.resolveScriptId(step.sourceAbilityId);
+            Ability sourceAbility = sourceAbilityLoc != null ? AbilityLoader.INSTANCE.getAbility(sourceAbilityLoc) : null;
+            if (sourceAbility != null && sourceAbility.hasEventBlocks() && !AbilityManager.isAbilityActive(player, sourceAbilityLoc)) {
+                dispatchSingleOwner(
+                        player, target, weapon, context,
+                        "ability_" + sourceAbilityLoc, sourceAbility, null, domain, phase, stopOnConsumed,
+                        sourceAbility.getDeclaredParameters()
+                );
+                if (stopOnConsumed && isCurrentInputConsumed()) {
+                    return;
+                }
+            }
+        }
+
         dispatchSourceList(
                 player, target, weapon, context,
                 CombatEventSourceRegistry.collectAllSources(player, weapon),
@@ -273,12 +292,12 @@ public final class CombatEventPipeline {
             @Nullable AbilitiesComponent.AbilityEntry entry
     ) {
         Map<String, Object> statics = new HashMap<>(ability.getStaticVariables());
-        Map<String, Object> declaredParams = ability.getDeclaredParameters();
-        if (declaredParams != null && !declaredParams.isEmpty()) {
-            statics.putAll(declaredParams);
-        }
-        if (entry != null && entry.parameters() != null && !entry.parameters().isEmpty()) {
-            statics.putAll(entry.parameters());
+        Map<String, Object> mergedParams = AbilityHelper.mergeAbilityParameters(
+                ability,
+                entry != null ? entry.parameters() : null
+        );
+        if (mergedParams != null && !mergedParams.isEmpty()) {
+            statics.putAll(mergedParams);
         }
         return statics;
     }

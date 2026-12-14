@@ -28,17 +28,12 @@ fightstyle {
                         damageMultiplier = "1"
                         knockbackMultiplier = 0
                         weaponVfx = trail_slash
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_light_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_light_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     },
 
@@ -48,17 +43,12 @@ fightstyle {
                         damageMultiplier = "1"
                         knockbackMultiplier = 0
                         weaponVfx = trail_slash
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_light_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_light_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
             ]
@@ -69,17 +59,12 @@ fightstyle {
                         damageMultiplier = "1.0"
                         weaponVfx = trail_slash
                         
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_light_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_light_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
             ]
@@ -95,17 +80,12 @@ fightstyle {
                                 usedHand = "RIGHT"
                                 damageMultiplier = "0.75"
                                 weaponVfx = trail_slash
-                                sounds {
+                                weaponSounds {
                                     swing = [
-                                        swing { customSound = "hackersandslashers:metal_light_swing" }
+                                        "hackersandslashers:base_whoosh",
+                                        "hackersandslashers:metal_light_swing"
                                     ]
-                                    impact = [
-                                        {
-                                            sound = "hackersandslashers:impact"
-                                            pitch = 1.0
-                                            volume = 1.0
-                                        }
-                                    ]
+                                    impact = ["hackersandslashers:impact"]
                                 }
                             }
                             {
@@ -114,17 +94,12 @@ fightstyle {
                                 usedHand = "LEFT"
                                 damageMultiplier = "2"
                                 weaponVfx = trail_slash
-                                sounds {
+                                weaponSounds {
                                     swing = [
-                                        swing { customSound = "hackersandslashers:metal_light_swing" }
+                                        "hackersandslashers:base_whoosh",
+                                        "hackersandslashers:metal_light_swing"
                                     ]
-                                    impact = [
-                                        {
-                                            sound = "hackersandslashers:impact"
-                                            pitch = 1.0
-                                            volume = 1.0
-                                        }
-                                    ]
+                                    impact = ["hackersandslashers:impact"]
                                 }
                             }
                     ]

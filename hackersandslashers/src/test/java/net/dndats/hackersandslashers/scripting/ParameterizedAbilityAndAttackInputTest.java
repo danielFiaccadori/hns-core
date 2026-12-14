@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.scripting;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
@@ -235,15 +236,21 @@ public class ParameterizedAbilityAndAttackInputTest {
         JsonObject stepJson = new JsonObject();
         stepJson.addProperty("attack", "hackersandslashers:hnsattack_one_handed_mace_slam");
         stepJson.addProperty("hitType", "SLAM");
-        stepJson.addProperty("swingSound", "   ");
-        stepJson.addProperty("impactSound", "hackersandslashers:mace_impact");
+        JsonObject weaponSoundsJson = new JsonObject();
+        JsonArray swingArr = new JsonArray();
+        swingArr.add("   ");
+        JsonArray impactArr = new JsonArray();
+        impactArr.add("hackersandslashers:mace_impact");
+        weaponSoundsJson.add("swing", swingArr);
+        weaponSoundsJson.add("impact", impactArr);
+        stepJson.add("weaponSounds", weaponSoundsJson);
         stepJson.addProperty("tag", "jump_attack");
         stepJson.addProperty("respectCooldown", true);
 
         WeaponComboStep step = HnsComponentSchema.of(WeaponComboStep.class).instantiateAndPopulate(stepJson, null);
         Assertions.assertEquals("jump_attack", step.tag);
         Assertions.assertEquals(Boolean.TRUE, step.respectCooldown);
-        Assertions.assertFalse(step.sounds.containsKey("swing"), "Blank swingSound must not create empty SoundLayer");
+        Assertions.assertTrue(step.sounds.getOrDefault("swing", List.of()).isEmpty(), "Blank weaponSounds.swing entry must not create empty SoundLayer");
         Assertions.assertEquals(1, step.sounds.get("impact").size());
         Assertions.assertEquals("hackersandslashers:mace_impact", step.sounds.get("impact").get(0).sound);
     }

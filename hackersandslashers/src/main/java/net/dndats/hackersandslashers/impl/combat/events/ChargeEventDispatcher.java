@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.events;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
@@ -299,10 +300,10 @@ public final class ChargeEventDispatcher {
         }
         Map<String, Object> merged = new HashMap<>(baseStatics != null ? baseStatics : Collections.emptyMap());
         if (hasDeclared) {
-            merged.putAll(declaredParams);
+            AbilityHelper.deepMergeParameterMap(merged, declaredParams);
         }
         if (hasOverrides) {
-            merged.putAll(paramOverrides);
+            AbilityHelper.deepMergeParameterMap(merged, paramOverrides);
         }
         return merged;
     }

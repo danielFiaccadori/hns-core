@@ -29,11 +29,7 @@ public class CombatSoundHelper {
     private static final int MAX_SOUND_EFFECT_DEPTH = 4;
 
     private static final Set<String> COMBAT_SOUND_PARAM_KEYS = Set.of(
-            "sound",
-            "customSound",
-            "baseSound",
-            "swingSound",
-            "impactSound"
+            "weaponSounds"
     );
 
     /**
@@ -51,52 +47,80 @@ public class CombatSoundHelper {
     }
 
     /**
-     * Extracts combat sound {@code sounds} blocks, arrays, scalar strings, and canonical shorthand keys
-     * ({@code swingSound}, {@code impactSound}) into {@code target}, resolving entries through {@link HnsSoundHelper}.
+     * Recursively resolves relative {@code .ogg} paths and inline Base64 audio payloads inside
+     * combat sound parameter values (such as {@code weaponSounds { swing = [...], impact = [...] }}).
+     */
+    @Nullable
+    public static Object resolveCombatSoundParameterValue(@Nullable String key, @Nullable Object value) {
+        if (!isCombatSoundParameterKey(key) || value == null) {
+            return value;
+        }
+        return resolveSoundParamEntry(value, false);
+    }
+
+    private static Object resolveSoundParamEntry(Object value, boolean insideLayerObject) {
+        if (value instanceof String str) {
+            return str.isBlank() ? str : HnsSoundHelper.resolveSoundString(str);
+        }
+        if (value instanceof List<?> list) {
+            List<Object> resolvedList = new ArrayList<>(list.size());
+            for (Object item : list) {
+                resolvedList.add(item != null ? resolveSoundParamEntry(item, false) : null);
+            }
+            return resolvedList;
+        }
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> resolvedMap = new LinkedHashMap<>(map.size());
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (!(entry.getKey() instanceof String subKey)) {
+                    continue;
+                }
+                Object subVal = entry.getValue();
+                if (subVal == null) {
+                    continue;
+                }
+                if ("pitch".equals(subKey) || "volume".equals(subKey)) {
+                    resolvedMap.put(subKey, subVal);
+                } else if (!insideLayerObject || "sound".equals(subKey)) {
+                    resolvedMap.put(subKey, resolveSoundParamEntry(subVal, !insideLayerObject && subVal instanceof Map<?, ?>));
+                } else {
+                    resolvedMap.put(subKey, subVal);
+                }
+            }
+            return resolvedMap;
+        }
+        return value;
+    }
+
+    /**
+     * Extracts canonical {@code weaponSounds { swing = [...], impact = [...] }} audio layer lists
+     * from {@code source} into {@code target}, resolving entries through {@link HnsSoundHelper}.
      */
     public static void populateCombatSoundLayers(@Nullable JsonObject source, @Nullable Map<String, List<SoundLayer>> target) {
         if (source == null || target == null) {
             return;
         }
-        addScalarCombatSound(source, "swingSound", "swing", target);
-        addScalarCombatSound(source, "impactSound", "impact", target);
-
-        if (!source.has("sounds") || source.get("sounds").isJsonNull()) {
+        if (!source.has("weaponSounds") || source.get("weaponSounds").isJsonNull()) {
             return;
         }
-        JsonElement soundsEl = source.get("sounds");
-        HnsComponentSchema<SoundLayer> schema = HnsComponentSchema.of(SoundLayer.class);
-        if (soundsEl.isJsonArray() || (soundsEl.isJsonPrimitive() && soundsEl.getAsJsonPrimitive().isString())) {
-            SoundLayer.appendLayersFromElement(soundsEl, schema, target.computeIfAbsent("swing", k -> new ArrayList<>()));
-        } else if (soundsEl.isJsonObject()) {
-            JsonObject soundsObj = soundsEl.getAsJsonObject();
-            if (soundsObj.has("sound")) {
-                SoundLayer.appendLayersFromElement(soundsObj, schema, target.computeIfAbsent("swing", k -> new ArrayList<>()));
-                return;
-            }
-            for (String key : soundsObj.keySet()) {
-                JsonElement layerElem = soundsObj.get(key);
-                if (layerElem == null || layerElem.isJsonNull()) {
-                    continue;
-                }
-                List<SoundLayer> layerList = target.computeIfAbsent(key, k -> new ArrayList<>());
-                SoundLayer.appendLayersFromElement(layerElem, schema, layerList);
-            }
+        JsonElement soundsEl = source.get("weaponSounds");
+        if (!soundsEl.isJsonObject()) {
+            throw new IllegalArgumentException("'weaponSounds' must be an object block (e.g. weaponSounds { swing = [...], impact = [...] }).");
         }
-    }
-
-    private static void addScalarCombatSound(
-            JsonObject source,
-            String jsonKey,
-            String phaseKey,
-            Map<String, List<SoundLayer>> target
-    ) {
-        if (source.has(jsonKey) && !source.get(jsonKey).isJsonNull()) {
-            List<SoundLayer> parsed = new ArrayList<>();
-            SoundLayer.appendLayersFromElement(source.get(jsonKey), null, parsed);
-            if (!parsed.isEmpty()) {
-                target.computeIfAbsent(phaseKey, k -> new ArrayList<>()).addAll(parsed);
+        HnsComponentSchema<SoundLayer> schema = HnsComponentSchema.of(SoundLayer.class);
+        JsonObject soundsObj = soundsEl.getAsJsonObject();
+        for (String key : soundsObj.keySet()) {
+            JsonElement layerElem = soundsObj.get(key);
+            if (layerElem == null || layerElem.isJsonNull()) {
+                continue;
             }
+            if (!layerElem.isJsonArray()) {
+                throw new IllegalArgumentException(
+                        "Phase '" + key + "' inside 'weaponSounds' must be an array (e.g. " + key + " = [\"...\"])."
+                );
+            }
+            List<SoundLayer> layerList = target.computeIfAbsent(key, k -> new ArrayList<>());
+            SoundLayer.appendLayersFromElement(layerElem, schema, layerList);
         }
     }
 

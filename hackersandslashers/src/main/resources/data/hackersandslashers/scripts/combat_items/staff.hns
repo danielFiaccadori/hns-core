@@ -18,7 +18,9 @@ combat_item {
             usedHand = "RIGHT"
             damageMultiplier = 2.0
             weaponVfx = "trail_slash_pole"
-            swingSound = "hackersandslashers:staff_swing3"
+            weaponSounds {
+                swing = ["hackersandslashers:staff_swing3"]
+            }
             movespeedDuring = 0.9
             knockback = [0.0, -0.65, 0.05]
         },
@@ -26,8 +28,9 @@ combat_item {
         jump_attack {
             usedHand = "BOTH"
             weaponVfx = trail_slash_pole
-            swingSound = "hackersandslashers:staff_swing2"
-            swingBaseSound = ""
+            weaponSounds {
+                swing = ["hackersandslashers:staff_swing2"]
+            }
         }
     ]
 

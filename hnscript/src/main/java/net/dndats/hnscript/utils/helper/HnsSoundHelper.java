@@ -13,6 +13,7 @@ import org.jetbrains.annotations.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -416,6 +417,14 @@ public final class HnsSoundHelper {
                         action.replaceParameters(updated);
                     }
                 }
+            } else if (action.parameters().containsKey("weaponSounds")) {
+                ScriptExpression soundsExpr = action.parameters().get("weaponSounds");
+                ScriptExpression resolvedExpr = resolveSoundBlockExpression(soundsExpr, scriptSource, resourceManager);
+                if (resolvedExpr != null && resolvedExpr != soundsExpr) {
+                    Map<String, ScriptExpression> updated = new LinkedHashMap<>(action.parameters());
+                    updated.put("weaponSounds", resolvedExpr);
+                    action.replaceParameters(updated);
+                }
             }
             return;
         }
@@ -460,6 +469,55 @@ public final class HnsSoundHelper {
         for (ScriptStatement stmt : statements) {
             resolveStatementSounds(stmt, scriptSource, resourceManager);
         }
+    }
+
+    @Nullable
+    private static ScriptExpression resolveSoundBlockExpression(
+            @Nullable ScriptExpression expr,
+            @Nullable ResourceLocation scriptSource,
+            @Nullable ResourceManager resourceManager
+    ) {
+        if (expr == null) {
+            return null;
+        }
+        if (expr instanceof ScriptExpression.LiteralExpression lit) {
+            if (lit.value() instanceof String rawSound && !rawSound.isBlank()) {
+                String resolved = resolveSoundString(rawSound, scriptSource, resourceManager);
+                if (resolved != null && !resolved.equals(rawSound)) {
+                    return new ScriptExpression.LiteralExpression(resolved);
+                }
+            }
+            return expr;
+        }
+        if (expr instanceof ScriptExpression.ArrayExpression array) {
+            boolean changed = false;
+            List<ScriptExpression> updated = new ArrayList<>(array.elements().size());
+            for (ScriptExpression elem : array.elements()) {
+                ScriptExpression resolved = resolveSoundBlockExpression(elem, scriptSource, resourceManager);
+                if (resolved != elem) {
+                    changed = true;
+                }
+                updated.add(resolved != null ? resolved : elem);
+            }
+            return changed ? new ScriptExpression.ArrayExpression(updated) : expr;
+        }
+        if (expr instanceof ScriptExpression.ObjectExpression obj) {
+            boolean changed = false;
+            Map<String, ScriptExpression> updated = new LinkedHashMap<>(obj.entries().size());
+            for (Map.Entry<String, ScriptExpression> entry : obj.entries().entrySet()) {
+                String key = entry.getKey();
+                ScriptExpression val = entry.getValue();
+                ScriptExpression resolvedVal = ("pitch".equals(key) || "volume".equals(key))
+                        ? val
+                        : resolveSoundBlockExpression(val, scriptSource, resourceManager);
+                if (resolvedVal != val) {
+                    changed = true;
+                }
+                updated.put(key, resolvedVal != null ? resolvedVal : val);
+            }
+            return changed ? new ScriptExpression.ObjectExpression(updated) : expr;
+        }
+        return expr;
     }
 
     @Nullable

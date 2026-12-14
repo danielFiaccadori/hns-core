@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerAutoAttack;
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDispatcher;
@@ -28,6 +29,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Declarative {@link HnsAction} definitions for gameplay mutations: damage/defense modification,
@@ -261,6 +264,24 @@ public final class CombatGameplayActions {
         }
     }
 
+    @HnsAction("resetCooldown")
+    public static void resetCooldown(
+            CombatContext context,
+            @HnsParam("ability") @Nullable String abilityStr
+    ) {
+        Player player = CombatActionSupport.resolvePlayerActor(context);
+        if (player == null) {
+            return;
+        }
+        String rawId = (abilityStr != null && !abilityStr.isBlank())
+                ? abilityStr
+                : (context.getParameter("abilityId") instanceof String ctxId ? ctxId : null);
+        ResourceLocation abilityId = ScriptIdHelper.resolveScriptId(rawId);
+        if (abilityId != null) {
+            AbilityManager.resetCooldown(player, abilityId);
+        }
+    }
+
     @HnsAction("resetFightstyle")
     public static void resetFightstyle(CombatContext context) {
         Player player = CombatActionSupport.resolvePlayerActor(context);
@@ -298,6 +319,11 @@ public final class CombatGameplayActions {
             stepObj = rawStep.deepCopy();
             if (consumeInputOnSuccess && !stepObj.has("respectCooldown")) {
                 stepObj.addProperty("respectCooldown", true);
+            }
+            if (!stepObj.has("sourceAbilityId")
+                    && context.getParameter("abilityId") instanceof String srcAbility
+                    && !srcAbility.isBlank()) {
+                stepObj.addProperty("sourceAbilityId", srcAbility);
             }
         }
         String customStepJson = stepObj != null ? stepObj.toString() : "";

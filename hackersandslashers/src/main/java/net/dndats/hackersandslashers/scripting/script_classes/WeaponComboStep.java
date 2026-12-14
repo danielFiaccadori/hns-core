@@ -36,13 +36,15 @@ import java.util.Map;
  *   "damage_multiplier": 1.0,
  *   "haste": 1.5,
  *   "used_hand": "RIGHT",
- *   "sounds": [
- *     {
- *       "sound": "hackersandslashers:base_whoosh",
- *       "pitch": 0.8,
- *       "volume": 1.0
- *     }
- *   ]
+ *   "weaponSounds": {
+ *     "swing": [
+ *       {
+ *         "sound": "hackersandslashers:base_whoosh",
+ *         "pitch": 0.8,
+ *         "volume": 1.0
+ *       }
+ *     ]
+ *   }
  * }
  * </pre>
  */
@@ -58,14 +60,8 @@ public class WeaponComboStep {
     public HitType hitType = null;
     public Map<String, List<SoundLayer>> sounds = new HashMap<>();
 
-    @HnsProperty("sounds")
-    private transient JsonElement soundsElement = null;
-
-    @HnsProperty("swingSound")
-    private transient JsonElement swingSound = null;
-
-    @HnsProperty("impactSound")
-    private transient JsonElement impactSound = null;
+    @HnsProperty("weaponSounds")
+    private transient JsonElement weaponSoundsElement = null;
 
     @HnsProperty("damageMultiplier")
     public Float damageMultiplier;
@@ -119,6 +115,9 @@ public class WeaponComboStep {
 
     @HnsProperty("tag")
     public String tag;
+
+    @HnsProperty("sourceAbilityId")
+    public String sourceAbilityId;
 
     @HnsProperty("respectCooldown")
     public Boolean respectCooldown;
@@ -185,6 +184,7 @@ public class WeaponComboStep {
         resolved.attackMovespeedReduction = this.attackMovespeedReduction;
         resolved.costSpec = this.costSpec;
         resolved.tag = this.tag;
+        resolved.sourceAbilityId = this.sourceAbilityId;
         resolved.respectCooldown = this.respectCooldown;
         resolved.isCrit = this.isCrit;
         resolved.isPowerAttack = this.isPowerAttack;
@@ -225,6 +225,7 @@ public class WeaponComboStep {
         copy.attackMovespeedReduction = this.attackMovespeedReduction;
         copy.costSpec = this.costSpec;
         copy.tag = this.tag;
+        copy.sourceAbilityId = this.sourceAbilityId;
         copy.respectCooldown = this.respectCooldown;
         copy.isCrit = this.isCrit;
         copy.isPowerAttack = this.isPowerAttack;

@@ -1,0 +1,102 @@
+# =====================================
+# Hackers & Slashers - Double Sweep
+# ===================================== 
+
+ability {
+    setup {
+        id = "hackersandslashers:double_sweep"
+        type = "ACTIVE"
+
+        description {
+            icon = "data/hackersandslashers/scripts/abilities/katana/double_sweep.png"
+            title = "&Double Sweep"
+            description = "&7Executes a sweep in area. If hit at least one enemy, the cooldown is reset"
+        }
+
+        cooldownTicks = 60
+    }
+
+    local var charges = 0
+    local var recastGranted = false
+    local var windowStart = -1.0
+
+    events {
+        onAbilityCast {
+            local var inRecast = charges >= 1 && windowStart >= 0.0 && !time.hasElapsed(windowStart, 60)
+            recastGranted = false
+
+            if !inRecast {
+                charges = 0
+                triggerAutoAttack {
+                    attack = "hackersandslashers:hnsattack_katana_large_rightswing"
+                    hitType = "SLASH"
+                    attackMovespeedReduction {
+                        preAttack = 0.0
+                        duringAttack = 0.0
+                        postAttack = 0.0
+                    }
+                    damageMultiplier = "1.0"
+                    haste = "1"
+                    weaponVfx = trail_katana
+                    tag = "double_sweep_1"
+                    weaponSounds {
+                        swing = [
+                            "hackersandslashers:base_whoosh",
+                            "../../fightstyles/katana_swing.ogg"
+                        ]
+                        impact = ["hackersandslashers:impact"]
+                    }
+                }
+            } else {
+                charges = 0
+                windowStart = -1.0
+                triggerAutoAttack {
+                    attack = "hackersandslashers:hnsattack_katana_large_leftswing"
+                    hitType = "SLASH"
+                    attackMovespeedReduction {
+                        preAttack = 0.0
+                        duringAttack = 0.0
+                        postAttack = 0.0
+                    }
+                    damageMultiplier = "1.0"
+                    haste = "1"
+                    weaponVfx = trail_katana
+                    tag = "double_sweep_2"
+                    weaponSounds {
+                        swing = [
+                            "hackersandslashers:base_whoosh",
+                            "../../fightstyles/katana_swing.ogg"
+                        ]
+                        impact = ["hackersandslashers:impact"]
+                    }
+                }
+            }
+        }
+
+        onAttackHit {
+            if event.attackTag == "double_sweep_1" {
+                if event.target {
+                    at target {
+                        knockback {
+                            strength = [0.0, 0.02, 0.1]
+                        }
+                    }
+                }
+                if !recastGranted {
+                    recastGranted = true
+                    charges = 1
+                    windowStart = time.gameTime()
+                    resetCooldown
+                }
+            } else if event.attackTag == "double_sweep_2" {
+                if event.target {
+                    at target {
+                        knockback {
+                            strength = [0.0, 0.02, 0.1]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

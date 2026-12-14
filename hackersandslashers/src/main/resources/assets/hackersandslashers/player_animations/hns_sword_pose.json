@@ -1305,7 +1305,7 @@
 		},
 		"hnsattack_sword_spin": {
 			"loop": "hold_on_last_frame",
-			"animation_length": 6,
+			"animation_length": 1.9,
 			"bones": {
 				"torso": {
 					"rotation": {
@@ -1473,8 +1473,8 @@
 							"vector": [0, -82.5, 0],
 							"easing": "easeOutBack"
 						},
-						"6.0": {
-							"vector": [0, 2910, 0],
+						"1.9": {
+							"vector": [0, 390, 0],
 							"easing": "easeInOutSine"
 						}
 					}
@@ -1482,7 +1482,7 @@
 			},
 			"timeline": {
 				"0.3": "attack_window_start;",
-				"6.0": "attack_window_end;"
+				"1.9": "attack_window_end;"
 			}
 		}
 	}

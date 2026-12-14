@@ -1,5 +1,9 @@
 package net.dndats.hackersandslashers.scripting;
 
+import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundEffectDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
@@ -20,9 +24,13 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * Verifies unified HnScript sound resolution across FightStyle steps (declarative swing/impact blocks,
@@ -56,7 +64,7 @@ public class SoundChannelUnificationTest {
                                     {
                                         attack = "hackersandslashers:hnsattack_axe_hit"
                                         hitType = "SLASH"
-                                        sounds {
+                                        weaponSounds {
                                             swing = [
                                                 {
                                                     sound = "custom_axe_swing.ogg"
@@ -71,7 +79,9 @@ public class SoundChannelUnificationTest {
                                     },
                                     {
                                         attack = "hackersandslashers:hnsattack_axe_hit"
-                                        swingSound = "custom_axe_swing.ogg"
+                                        weaponSounds {
+                                            swing = ["custom_axe_swing.ogg"]
+                                        }
                                     }
                                 ]
                             }
@@ -210,74 +220,101 @@ public class SoundChannelUnificationTest {
     }
 
     @Test
-    @DisplayName("hackersandslashers:swing sound_effect supports param var customSound/baseSound overrides in fightstyles and swings")
-    public void testParameterizedSwingSoundEffect() throws Exception {
+    @DisplayName("Canonical weaponSounds supports multi-layer FightStyle arrays and deep-merged Ability param var overrides")
+    public void testCanonicalWeaponSoundsAndParamVarDeepMerge() throws Exception {
         HnsBootstrapManager.ensureBootstrapped();
 
-        AnnotatedScriptObjectLoader<SoundEffectDefinition> loader = HnsObjectRegistry.getLoader(SoundEffectDefinition.class);
-        Assertions.assertNotNull(loader);
-        loader.clear();
-        try {
-            String swingSfxSource = java.nio.file.Files.readString(
-                    java.nio.file.Path.of("src/main/resources/data/hackersandslashers/scripts/sound_effect/swing.hns")
-            );
-            SoundEffectDefinition swingDef = loader.registerFromHnsSource(
-                    swingSfxSource,
-                    ResourceLocation.fromNamespaceAndPath("hackersandslashers", "scripts/sound_effect/swing.hns")
-            );
-            Assertions.assertNotNull(swingDef);
-            Assertions.assertEquals("hackersandslashers:base_whoosh", swingDef.getDeclaredParameters().get("baseSound"));
-            Assertions.assertEquals("hackersandslashers:metal_light_swing", swingDef.getDeclaredParameters().get("customSound"));
-
-            // 1. Default swing without overrides expands to base_whoosh + metal_light_swing
-            List<SoundLayer> defaultExpanded = CombatSoundHelper.expandSoundLayers(List.of(new SoundLayer("swing", 1.0f, 1.0f)));
-            Assertions.assertEquals(2, defaultExpanded.size());
-            Assertions.assertEquals("hackersandslashers:base_whoosh", defaultExpanded.get(0).sound);
-            Assertions.assertEquals("hackersandslashers:metal_light_swing", defaultExpanded.get(1).sound);
-
-            // 2. FightStyle step with swing { customSound = ... } and swing { customSound = ..., baseSound = "" }
-            String styleSource = """
-                    fightstyle {
-                        setup {
-                            stances { onIdle = "hackersandslashers:hns_sword_idle" }
-                            moveset {
-                                onBasicAttack = [
-                                    {
-                                        attack = "hackersandslashers:hnsattack_sword_rightswing"
-                                        sounds {
-                                            swing = [
-                                                swing {
-                                                    customSound = "hackersandslashers:metal_heavy_swing"
-                                                }
-                                            ]
-                                        }
-                                    },
-                                    {
-                                        attack = "hackersandslashers:hnsattack_one_handed_trident_thrust"
-                                        swingSound = swing {
-                                            customSound = "hackersandslashers:thrust1"
-                                            baseSound = ""
-                                        }
+        // 1. Multi-layer weaponSounds { swing = [...], impact = [...] } on FightStyle steps
+        String styleSource = """
+                fightstyle {
+                    setup {
+                        stances { onIdle = "hackersandslashers:hns_sword_idle" }
+                        moveset {
+                            onBasicAttack = [
+                                {
+                                    attack = "hackersandslashers:hnsattack_sword_rightswing"
+                                    weaponSounds {
+                                        swing = [
+                                            "hackersandslashers:base_whoosh",
+                                            "hackersandslashers:metal_heavy_swing"
+                                        ]
+                                        impact = ["hackersandslashers:impact"]
                                     }
-                                ]
-                            }
+                                },
+                                {
+                                    attack = "hackersandslashers:hnsattack_one_handed_trident_thrust"
+                                    weaponSounds {
+                                        swing = ["hackersandslashers:thrust1"]
+                                    }
+                                }
+                            ]
                         }
                     }
-                    """;
-            ParsedHnsScript parsedStyle = HnsExtensionInterpreter.interpretScript(styleSource, "hackersandslashers:test_swing_style.hns");
-            FightStyle style = HnsObjectSchema.of(FightStyle.class).fromParsedScript(parsedStyle);
-            List<WeaponComboStep> steps = style.moveset.onBasicAttack;
+                }
+                """;
+        ParsedHnsScript parsedStyle = HnsExtensionInterpreter.interpretScript(styleSource, "hackersandslashers:test_swing_style.hns");
+        FightStyle style = HnsObjectSchema.of(FightStyle.class).fromParsedScript(parsedStyle);
+        List<WeaponComboStep> steps = style.moveset.onBasicAttack;
 
-            List<SoundLayer> heavyExpanded = CombatSoundHelper.expandSoundLayers(steps.get(0).sounds.get("swing"));
-            Assertions.assertEquals(2, heavyExpanded.size());
-            Assertions.assertEquals("hackersandslashers:base_whoosh", heavyExpanded.get(0).sound);
-            Assertions.assertEquals("hackersandslashers:metal_heavy_swing", heavyExpanded.get(1).sound);
+        List<SoundLayer> heavyExpanded = CombatSoundHelper.expandSoundLayers(steps.get(0).sounds.get("swing"));
+        Assertions.assertEquals(2, heavyExpanded.size());
+        Assertions.assertEquals("hackersandslashers:base_whoosh", heavyExpanded.get(0).sound);
+        Assertions.assertEquals("hackersandslashers:metal_heavy_swing", heavyExpanded.get(1).sound);
+        Assertions.assertEquals("hackersandslashers:impact", steps.get(0).sounds.get("impact").get(0).sound);
 
-            List<SoundLayer> thrustExpanded = CombatSoundHelper.expandSoundLayers(steps.get(1).sounds.get("swing"));
-            Assertions.assertEquals(1, thrustExpanded.size());
-            Assertions.assertEquals("hackersandslashers:thrust1", thrustExpanded.get(0).sound);
-        } finally {
-            loader.clear();
+        List<SoundLayer> thrustExpanded = CombatSoundHelper.expandSoundLayers(steps.get(1).sounds.get("swing"));
+        Assertions.assertEquals(1, thrustExpanded.size());
+        Assertions.assertEquals("hackersandslashers:thrust1", thrustExpanded.get(0).sound);
+
+        // 2. Real power_attack.hns + combat_items/staff.hns deep-merge preserves impact when overriding swing only
+        String powerAttackSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/abilities/power_attack.hns"));
+        ParsedHnsScript parsedPower = HnsExtensionInterpreter.interpretScript(
+                powerAttackSource, "hackersandslashers:scripts/abilities/power_attack.hns");
+        Ability powerAttack = HnsObjectSchema.of(Ability.class).fromParsedScript(parsedPower);
+
+        String staffSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/combat_items/staff.hns"));
+        ParsedHnsScript parsedStaff = HnsExtensionInterpreter.interpretScript(
+                staffSource, "hackersandslashers:scripts/combat_items/staff.hns");
+        CombatItem staff = HnsObjectSchema.of(CombatItem.class).fromParsedScript(parsedStaff);
+
+        AbilitiesComponent.AbilityEntry staffPowerEntry = staff.getComponent(AbilitiesComponent.class).getEntries().stream()
+                .filter(e -> ResourceLocation.parse("hackersandslashers:power_attack").equals(e.abilityId()))
+                .findFirst()
+                .orElseThrow();
+
+        Map<String, Object> mergedParams = AbilityHelper.mergeAbilityParameters(powerAttack, staffPowerEntry.parameters());
+        Assertions.assertNotNull(mergedParams);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> mergedWeaponSounds = (Map<String, Object>) mergedParams.get("weaponSounds");
+        Assertions.assertNotNull(mergedWeaponSounds);
+        Assertions.assertEquals(List.of("hackersandslashers:staff_swing3"), mergedWeaponSounds.get("swing"));
+        Assertions.assertEquals(List.of("hackersandslashers:impact"), mergedWeaponSounds.get("impact"));
+    }
+
+    @Test
+    @DisplayName("All migrated fightstyles, combat_items, abilities, and ultimates on disk parse cleanly with canonical weaponSounds")
+    public void testAllDiskCombatScriptsParseCleanly() throws Exception {
+        HnsBootstrapManager.ensureBootstrapped();
+
+        for (String dir : List.of("fightstyles", "combat_items", "abilities", "ultimates")) {
+            Path rootDir = Path.of("src/main/resources/data/hackersandslashers/scripts/" + dir);
+            try (Stream<Path> walk = Files.walk(rootDir)) {
+                List<Path> hnsFiles = walk.filter(p -> p.toString().endsWith(".hns")).toList();
+                Assertions.assertFalse(hnsFiles.isEmpty(), "Expected .hns files under " + dir);
+                for (Path file : hnsFiles) {
+                    String rel = Path.of("src/main/resources/data/hackersandslashers").relativize(file).toString().replace('\\', '/');
+                    String content = Files.readString(file);
+                    ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(content, "hackersandslashers:" + rel);
+                    Assertions.assertNotNull(parsed, "Parsed script was null: " + rel);
+                    if ("fightstyle".equals(parsed.rootType())) {
+                        Assertions.assertNotNull(HnsObjectSchema.of(FightStyle.class).fromParsedScript(parsed), rel);
+                    } else if ("combat_item".equals(parsed.rootType())) {
+                        Assertions.assertNotNull(HnsObjectSchema.of(CombatItem.class).fromParsedScript(parsed), rel);
+                    } else if ("ability".equals(parsed.rootType())) {
+                        Assertions.assertNotNull(HnsObjectSchema.of(Ability.class).fromParsedScript(parsed), rel);
+                    }
+                }
+            }
         }
     }
 }

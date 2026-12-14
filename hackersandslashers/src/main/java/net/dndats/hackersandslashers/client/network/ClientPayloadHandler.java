@@ -437,4 +437,11 @@ public class ClientPayloadHandler {
             JumpStateManager.applySyncedOrigin(player, JumpOrigin.fromOrdinal(message.originOrdinal()));
         }
     }
+
+    public static void handle(S2C_PacketSyncAbilityCooldown message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && message != null) {
+            AbilityManager.applySyncedCooldown(player, message.abilityId(), message.remainingTicks());
+        }
+    }
 }

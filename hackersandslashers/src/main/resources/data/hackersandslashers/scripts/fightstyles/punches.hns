@@ -15,13 +15,8 @@ fightstyle {
                         knockbackMultiplier = 0.8
                         attackRange = 1.8
                         usedHand = "RIGHT"
-                        sounds {
-                            swing = [
-                                swing {
-                                    customSound = "hackersandslashers:punch_swing"
-                                    baseSound = ""
-                                }
-                            ]
+                        weaponSounds {
+                            swing = ["hackersandslashers:punch_swing"]
                         }
                     }
             ]
@@ -37,13 +32,8 @@ fightstyle {
                                 knockbackMultiplier = 0.8
                                 attackRange = 1.8
                                 usedHand = "RIGHT"
-                                sounds {
-                                    swing = [
-                                        swing {
-                                            customSound = "hackersandslashers:punch_swing"
-                                            baseSound = ""
-                                        }
-                                    ]
+                                weaponSounds {
+                                    swing = ["hackersandslashers:punch_swing"]
                                 }
                             }
                             {
@@ -52,13 +42,8 @@ fightstyle {
                                 knockbackMultiplier = 0.8
                                 attackRange = 2.5
                                 usedHand = "LEFT"
-                                sounds {
-                                    swing = [
-                                        swing {
-                                            customSound = "hackersandslashers:punch_swing"
-                                            baseSound = ""
-                                        }
-                                    ]
+                                weaponSounds {
+                                    swing = ["hackersandslashers:punch_swing"]
                                 }
                             }
                     ]

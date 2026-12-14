@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ability;
 
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncAbilityCooldown;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUltimateStateSync;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper.ResolvedAbility;
@@ -19,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -139,6 +141,7 @@ public final class AbilityManager {
 
     private static final Map<UUID, List<ActiveAbilityInstance>> ACTIVE_ABILITIES = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<ResourceLocation, Integer>> COOLDOWNS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Map<ResourceLocation, Integer>> CLIENT_COOLDOWNS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_SELECTED_SLOTS = new ConcurrentHashMap<>();
 
     private AbilityManager() {
@@ -245,7 +248,8 @@ public final class AbilityManager {
 
         ItemStack weapon = player.getMainHandItem();
         Map<String, Object> effectiveStatics = AbilityHelper.mergeAbilityParameters(ability, resolved.paramOverrides());
-        Map<String, Object> castParams = triggerParams != null ? triggerParams : Collections.emptyMap();
+        Map<String, Object> castParams = new HashMap<>(triggerParams != null ? triggerParams : Collections.emptyMap());
+        castParams.putIfAbsent("abilityId", abilityId.toString());
         String sourceKey = buildSourceKey(ability);
 
         if (ability.getDurationTicks() <= 0) {
@@ -309,9 +313,12 @@ public final class AbilityManager {
         for (ActiveAbilityInstance instance : activeList) {
             Ability ability = instance.getAbility();
             String sourceKey = buildSourceKey(ability);
+            Map<String, Object> tickParams = instance.getId() != null
+                    ? Map.of("abilityId", instance.getId().toString())
+                    : Collections.emptyMap();
             CombatEventDispatcher.dispatchScriptableObject(
                     player, null, weapon, ability, sourceKey,
-                    CombatEventRegistry.ABILITY, EventPhase.DURING, Collections.emptyMap(), instance.getParamOverrides()
+                    CombatEventRegistry.ABILITY, EventPhase.DURING, tickParams, instance.getParamOverrides()
             );
 
             if (instance.getRemainingTicks() > 0) {
@@ -349,9 +356,12 @@ public final class AbilityManager {
 
         Ability ability = instance.getAbility();
         if (ability != null) {
+            Map<String, Object> endParams = instance.getId() != null
+                    ? Map.of("abilityId", instance.getId().toString())
+                    : Collections.emptyMap();
             CombatEventDispatcher.dispatchScriptableObject(
                     player, null, player.getMainHandItem(), ability, buildSourceKey(ability),
-                    CombatEventRegistry.ABILITY, EventPhase.POST, Collections.emptyMap(), instance.getParamOverrides()
+                    CombatEventRegistry.ABILITY, EventPhase.POST, endParams, instance.getParamOverrides()
             );
         }
         if (instance.isUltimate()) {
@@ -438,6 +448,7 @@ public final class AbilityManager {
         LAST_SELECTED_SLOTS.remove(uuid);
         ACTIVE_ABILITIES.remove(uuid);
         COOLDOWNS.remove(uuid);
+        CLIENT_COOLDOWNS.remove(uuid);
         FightStyleManager.clearPlayer(uuid);
     }
 
@@ -489,11 +500,33 @@ public final class AbilityManager {
         return getRemainingCooldownTicks(player, abilityId) > 0;
     }
 
+    /**
+     * Clears any active cooldown for {@code abilityId} on {@code player} and synchronizes the reset to the client.
+     *
+     * @param player    Target player.
+     * @param abilityId Identifier of the ability whose cooldown should be cleared.
+     */
+    public static void resetCooldown(@Nullable Player player, @Nullable ResourceLocation abilityId) {
+        if (player == null || abilityId == null) {
+            return;
+        }
+        Map<UUID, Map<ResourceLocation, Integer>> targetMap = isClientSidePlayer(player) ? CLIENT_COOLDOWNS : COOLDOWNS;
+        Map<ResourceLocation, Integer> playerCooldowns = targetMap.get(player.getUUID());
+        if (playerCooldowns != null) {
+            playerCooldowns.remove(abilityId);
+            if (playerCooldowns.isEmpty()) {
+                targetMap.remove(player.getUUID());
+            }
+        }
+        syncCooldownToClient(player, abilityId, 0);
+    }
+
     public static int getRemainingCooldownTicks(@Nullable Player player, @Nullable ResourceLocation abilityId) {
         if (player == null || abilityId == null) {
             return 0;
         }
-        Map<ResourceLocation, Integer> playerCooldowns = COOLDOWNS.get(player.getUUID());
+        Map<UUID, Map<ResourceLocation, Integer>> targetMap = isClientSidePlayer(player) ? CLIENT_COOLDOWNS : COOLDOWNS;
+        Map<ResourceLocation, Integer> playerCooldowns = targetMap.get(player.getUUID());
         return playerCooldowns != null ? Math.max(0, playerCooldowns.getOrDefault(abilityId, 0)) : 0;
     }
 
@@ -501,7 +534,50 @@ public final class AbilityManager {
         if (player == null || abilityId == null || ticks <= 0) {
             return;
         }
-        COOLDOWNS.computeIfAbsent(player.getUUID(), id -> new ConcurrentHashMap<>()).put(abilityId, ticks);
+        Map<UUID, Map<ResourceLocation, Integer>> targetMap = isClientSidePlayer(player) ? CLIENT_COOLDOWNS : COOLDOWNS;
+        targetMap.computeIfAbsent(player.getUUID(), id -> new ConcurrentHashMap<>()).put(abilityId, ticks);
+        syncCooldownToClient(player, abilityId, ticks);
+    }
+
+    /**
+     * Applies a server-synchronized cooldown tick value on the client side.
+     */
+    public static void applySyncedCooldown(@Nullable Player player, @Nullable ResourceLocation abilityId, int remainingTicks) {
+        if (player == null || abilityId == null) {
+            return;
+        }
+        if (remainingTicks <= 0) {
+            Map<ResourceLocation, Integer> playerCooldowns = CLIENT_COOLDOWNS.get(player.getUUID());
+            if (playerCooldowns != null) {
+                playerCooldowns.remove(abilityId);
+                if (playerCooldowns.isEmpty()) {
+                    CLIENT_COOLDOWNS.remove(player.getUUID());
+                }
+            }
+            return;
+        }
+        CLIENT_COOLDOWNS.computeIfAbsent(player.getUUID(), id -> new ConcurrentHashMap<>()).put(abilityId, remainingTicks);
+    }
+
+    /**
+     * Advances client-mirrored ability cooldown timers each client tick.
+     */
+    public static void tickClientCooldowns(@Nullable Player player) {
+        if (player == null || player.level() == null || !player.level().isClientSide()) {
+            return;
+        }
+        tickCooldownMap(CLIENT_COOLDOWNS, player.getUUID());
+    }
+
+    private static boolean isClientSidePlayer(Player player) {
+        return player.level() != null && player.level().isClientSide();
+    }
+
+    private static void syncCooldownToClient(Player player, ResourceLocation abilityId, int ticks) {
+        if (player.level() != null && !player.level().isClientSide()
+                && player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null) {
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketSyncAbilityCooldown(abilityId, Math.max(0, ticks)));
+        }
     }
 
     public static void setUltimateState(@Nullable Player player, boolean active) {
@@ -530,7 +606,11 @@ public final class AbilityManager {
     }
 
     private static void tickCooldowns(UUID uuid) {
-        Map<ResourceLocation, Integer> playerCooldowns = COOLDOWNS.get(uuid);
+        tickCooldownMap(COOLDOWNS, uuid);
+    }
+
+    private static void tickCooldownMap(Map<UUID, Map<ResourceLocation, Integer>> targetMap, UUID uuid) {
+        Map<ResourceLocation, Integer> playerCooldowns = targetMap.get(uuid);
         if (playerCooldowns == null || playerCooldowns.isEmpty()) {
             return;
         }
@@ -545,7 +625,7 @@ public final class AbilityManager {
             }
         }
         if (playerCooldowns.isEmpty()) {
-            COOLDOWNS.remove(uuid);
+            targetMap.remove(uuid);
         }
     }
 

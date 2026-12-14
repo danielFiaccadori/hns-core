@@ -21,11 +21,16 @@ public class AbilityHandler {
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        if (player != null && !player.level().isClientSide()) {
-            StyleResourceHelper.tickStyleDecay(player);
-            AbilityManager.tickAbilities(player);
-            AbilityManager.checkWeaponSlotChange(player);
+        if (player == null) {
+            return;
         }
+        if (player.level().isClientSide()) {
+            AbilityManager.tickClientCooldowns(player);
+            return;
+        }
+        StyleResourceHelper.tickStyleDecay(player);
+        AbilityManager.tickAbilities(player);
+        AbilityManager.checkWeaponSlotChange(player);
     }
 
     @SubscribeEvent

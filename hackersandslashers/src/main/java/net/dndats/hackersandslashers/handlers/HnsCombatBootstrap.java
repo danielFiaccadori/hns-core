@@ -150,8 +150,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("usedHand", "string", "RIGHT", null),
                 new ActionParamSpec("cost", "object", null, null),
                 new ActionParamSpec("weaponVfx", "object", null, null),
-                new ActionParamSpec("swingSound", "json", null, null),
-                new ActionParamSpec("impactSound", "json", null, null),
+                new ActionParamSpec("weaponSounds", "object", null, null),
                 new ActionParamSpec("attackMovespeedReduction", "json", null, null),
                 new ActionParamSpec("isPowerAttack", "boolean", "false", null),
                 new ActionParamSpec("respectCooldown", "boolean", "true", null),
@@ -167,8 +166,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("damageMultiplier", "number", "1.0", null),
                 new ActionParamSpec("haste", "number", "1.0", null),
                 new ActionParamSpec("weaponVfx", "object", null, null),
-                new ActionParamSpec("swingSound", "json", null, null),
-                new ActionParamSpec("impactSound", "json", null, null),
+                new ActionParamSpec("weaponSounds", "object", null, null),
                 new ActionParamSpec("tag", "string", null, null)
         ));
         ScriptActionRegistry.registerActionParams("applyImpulse", List.of(

@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 public class SetupAndComponentContractTest {
 
@@ -424,7 +425,7 @@ public class SetupAndComponentContractTest {
                             onBasicAttack = [
                                 {
                                     attack = "hackersandslashers:sword_1"
-                                    sounds {
+                                    weaponSounds {
                                         swing = [
                                             {
                                                 sound = "hackersandslashers:metal_medium_swing"
@@ -440,6 +441,33 @@ public class SetupAndComponentContractTest {
                 """, "bad_sound_layer.hns");
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(FightStyle.class).fromJson(badSoundLayer, dummyId));
+
+        // 9. Legacy sound keys ('sounds', 'swingSound', 'impactSound') and scalar weaponSounds phases rejected
+        for (String legacyBlock : List.of(
+                "sounds { swing = [\"hackersandslashers:metal_medium_swing\"] }",
+                "swingSound = \"hackersandslashers:metal_medium_swing\"",
+                "impactSound = \"hackersandslashers:impact\"",
+                "weaponSounds { swing = \"hackersandslashers:metal_medium_swing\" }"
+        )) {
+            JsonObject legacyStyle = HnsExtensionInterpreter.interpret("""
+                    fightstyle {
+                        setup {
+                            stances {}
+                            moveset {
+                                onBasicAttack = [
+                                    {
+                                        attack = "hackersandslashers:sword_1"
+                                        %s
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                    """.formatted(legacyBlock), "legacy_sound_style.hns");
+            Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> HnsObjectSchema.of(FightStyle.class).fromJson(legacyStyle, dummyId),
+                    "Legacy or scalar sound syntax must be rejected: " + legacyBlock);
+        }
     }
 }
 

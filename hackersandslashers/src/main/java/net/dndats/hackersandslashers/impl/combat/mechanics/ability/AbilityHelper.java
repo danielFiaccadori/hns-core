@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -277,7 +278,8 @@ public final class AbilityHelper {
     }
 
     /**
-     * Builds the parameter override map combining declared {@code param var} defaults and weapon overrides.
+     * Builds the parameter override map combining declared {@code param var} defaults and weapon overrides,
+     * recursively merging nested parameter blocks such as {@code weaponSounds}.
      */
     @Nullable
     public static Map<String, Object> mergeAbilityParameters(
@@ -293,14 +295,47 @@ public final class AbilityHelper {
         if (!hasDeclared && !hasOverrides) {
             return null;
         }
-        Map<String, Object> merged = new HashMap<>();
+        Map<String, Object> merged = new LinkedHashMap<>();
         if (hasDeclared) {
-            merged.putAll(declared);
+            deepMergeParameterMap(merged, declared);
         }
         if (hasOverrides) {
-            merged.putAll(entryOverrides);
+            deepMergeParameterMap(merged, entryOverrides);
         }
         return merged;
+    }
+
+    /**
+     * Merges source parameter entries into {@code target}, deep-merging nested key-value blocks
+     * (e.g. {@code weaponSounds { swing = [...] }}) while letting explicit lists/scalars override per key.
+     */
+    @SuppressWarnings("unchecked")
+    public static void deepMergeParameterMap(
+            Map<String, Object> target,
+            @Nullable Map<?, ?> source
+    ) {
+        if (target == null || source == null || source.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<?, ?> entry : source.entrySet()) {
+            if (!(entry.getKey() instanceof String key)) {
+                continue;
+            }
+            Object incoming = entry.getValue();
+            Object existing = target.get(key);
+            if (existing instanceof Map<?, ?> existingMap && incoming instanceof Map<?, ?> incomingMap) {
+                Map<String, Object> nested = new LinkedHashMap<>();
+                deepMergeParameterMap(nested, existingMap);
+                deepMergeParameterMap(nested, incomingMap);
+                target.put(key, nested);
+            } else if (incoming instanceof Map<?, ?> incomingMap) {
+                Map<String, Object> nested = new LinkedHashMap<>();
+                deepMergeParameterMap(nested, incomingMap);
+                target.put(key, nested);
+            } else {
+                target.put(key, incoming);
+            }
+        }
     }
 
     /**

@@ -102,6 +102,9 @@ public final class CombatEventContextBuilder {
             params.put("step", step);
             params.put("attackTag", step.tag != null ? step.tag : "");
             params.put("isPowerAttack", Boolean.TRUE.equals(step.isPowerAttack));
+            if (step.sourceAbilityId != null && !step.sourceAbilityId.isBlank()) {
+                params.putIfAbsent("abilityId", step.sourceAbilityId);
+            }
         }
         if (extraParams != null && !extraParams.isEmpty()) {
             params.putAll(extraParams);

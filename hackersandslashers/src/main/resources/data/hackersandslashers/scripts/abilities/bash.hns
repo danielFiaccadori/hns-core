@@ -25,9 +25,10 @@ ability {
         param var weaponVfx = trail_shield
         param var flinchDuration = 20
         param var knockback = [0.0, 0.1, 0.65]
-        param var swingSound = "minecraft:entity.player.attack.sweep"
-        param var swingBaseSound = ""
-        param var impactSound = "hackersandslashers:impact"
+        param var weaponSounds {
+            swing = ["minecraft:entity.player.attack.sweep"]
+            impact = ["hackersandslashers:impact"]
+        }
     }
 
     hud {
@@ -68,11 +69,7 @@ ability {
                         respectCooldown = false
                         attackMovespeedReduction = attackMovespeedReduction
                         weaponVfx = weaponVfx
-                        swingSound = swing {
-                            customSound = swingSound
-                            baseSound = swingBaseSound
-                        }
-                        impactSound = impactSound
+                        weaponSounds = weaponSounds
                         tag = "bash"
                     }
                 }

@@ -76,8 +76,10 @@ public class PhaseCArchitectureGeneralizationTest {
                 move {
                     animation = "testpack:custom_thrust"
                     hitType = "THRUST"
-                    impactSound = "testpack:thrust_hit"
-                    swingSound = "testpack:thrust_swing"
+                    weaponSounds {
+                        swing = ["testpack:thrust_swing"]
+                        impact = ["testpack:thrust_hit"]
+                    }
                     weaponVfx = "hackersandslashers:trail_slash"
                     events {
                         onAttackHit {

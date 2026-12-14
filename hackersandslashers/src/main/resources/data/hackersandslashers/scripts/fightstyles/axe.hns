@@ -29,17 +29,12 @@
                                 }
                             }
                         }
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_heavy_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
             ]
@@ -57,17 +52,12 @@
                                 }
                             }
                         }
-                        sounds {
+                        weaponSounds {
                             swing = [
-                                swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_heavy_swing"
                             ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
             ]
@@ -91,17 +81,12 @@
                                         }
                                     }
                                 }
-                                sounds {
+                                weaponSounds {
                                     swing = [
-                                        swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                        "hackersandslashers:base_whoosh",
+                                        "hackersandslashers:metal_heavy_swing"
                                     ]
-                                    impact = [
-                                        {
-                                            sound = "hackersandslashers:impact"
-                                            pitch = 1.0
-                                            volume = 1.0
-                                        }
-                                    ]
+                                    impact = ["hackersandslashers:impact"]
                                 }
                             }
                             {
@@ -118,17 +103,12 @@
                                         }
                                     }
                                 }
-                                sounds {
+                                weaponSounds {
                                     swing = [
-                                        swing { customSound = "hackersandslashers:metal_heavy_swing" }
+                                        "hackersandslashers:base_whoosh",
+                                        "hackersandslashers:metal_heavy_swing"
                                     ]
-                                    impact = [
-                                        {
-                                            sound = "hackersandslashers:impact"
-                                            pitch = 1.0
-                                            volume = 1.0
-                                        }
-                                    ]
+                                    impact = ["hackersandslashers:impact"]
                                 }
                             }
                     ]

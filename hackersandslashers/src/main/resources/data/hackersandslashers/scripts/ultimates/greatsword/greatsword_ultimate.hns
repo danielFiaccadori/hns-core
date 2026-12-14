@@ -18,18 +18,13 @@ ability {
                     hitType = "SLAM"
                     damageMultiplier = 3.0
                     usedHand = "BOTH"
-                    sounds {
-                            swing = [
-                                swing { customSound = "hackersandslashers:metal_heavy_swing" }
-                            ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
-                        }
+                    weaponSounds {
+                        swing = [
+                            "hackersandslashers:base_whoosh",
+                            "hackersandslashers:metal_heavy_swing"
+                        ]
+                        impact = ["hackersandslashers:impact"]
+                    }
                     weaponVfx = trail_greatsword_ultimate {
                         shouldSpawnShockwave = true
                     }

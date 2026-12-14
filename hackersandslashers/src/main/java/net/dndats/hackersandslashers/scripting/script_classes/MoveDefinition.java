@@ -36,16 +36,8 @@ public class MoveDefinition extends CombatScriptableObject {
     public Map<String, List<SoundLayer>> sounds = new HashMap<>();
 
     @Nullable
-    @HnsProperty("sounds")
-    private transient JsonElement soundsElement = null;
-
-    @Nullable
-    @HnsProperty("swingSound")
-    private transient JsonElement swingSound = null;
-
-    @Nullable
-    @HnsProperty("impactSound")
-    private transient JsonElement impactSound = null;
+    @HnsProperty("weaponSounds")
+    private transient JsonElement weaponSoundsElement = null;
 
     @HnsProperty("durationSeconds")
     public Float durationSeconds;

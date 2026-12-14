@@ -19,13 +19,12 @@ ability {
                 damageMultiplier = 3.5
                 haste = 1.0
                 weaponVfx = trail_slash
-                swingSound = swing { customSound = "hackersandslashers:metal_light_swing" }
-            }
-
-            playSound {
-                sound = "data/hackersandslashers/scripts/ultimates/katana/katana_ultimate.ogg"
-                volume = 3.0
-                pitch = 1.0
+                weaponSounds {
+                    swing = [
+                        "hackersandslashers:base_whoosh",
+                        "hackersandslashers:metal_light_swing"
+                    ]
+                }
             }
 
             afterTicks {
@@ -41,6 +40,12 @@ ability {
                     renderParameters {
                         channels = additive_linear_fade_out
                     }
+                }
+
+                playSound {
+                    sound = "data/hackersandslashers/scripts/ultimates/katana/katana_ultimate.ogg"
+                    volume = 3.0
+                    pitch = 1.0
                 }
 
                 attachPlayerVfx {

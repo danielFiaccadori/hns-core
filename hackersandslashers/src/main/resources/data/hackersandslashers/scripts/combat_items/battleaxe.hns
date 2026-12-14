@@ -19,8 +19,10 @@ combat_item {
             chargeAnimation = "hackersandslashers:charge_side"
             chargeEnvelopment = ""
             usedHand = "RIGHT"
-            swingSound = "../fightstyles/battleaxe_swing.ogg"
-            impactSound = "hackersandslashers:impact"
+            weaponSounds {
+                swing = ["../fightstyles/battleaxe_swing.ogg"]
+                impact = ["hackersandslashers:impact"]
+            }
             damageMultiplier = 2.0
             weaponVfx = "trail_slash"
             movespeedDuring = 0.9

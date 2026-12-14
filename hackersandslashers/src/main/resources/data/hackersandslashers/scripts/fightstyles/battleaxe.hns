@@ -32,20 +32,9 @@ fightstyle {
                                 }
                             }
                         }
-                        sounds {
-                            swing = [
-                                swing {
-                                    customSound = "battleaxe_swing.ogg"
-                                    baseSound = ""
-                                }
-                            ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                        weaponSounds {
+                            swing = ["battleaxe_swing.ogg"]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
                     {
@@ -61,20 +50,9 @@ fightstyle {
                                 }
                             }
                         }
-                        sounds {
-                            swing = [
-                                swing {
-                                    customSound = "battleaxe_swing.ogg"
-                                    baseSound = ""
-                                }
-                            ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                        weaponSounds {
+                            swing = ["battleaxe_swing.ogg"]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
             ]
@@ -92,20 +70,9 @@ fightstyle {
                                 }
                             }
                         }
-                        sounds {
-                            swing = [
-                                swing {
-                                    customSound = "battleaxe_swing.ogg"
-                                    baseSound = ""
-                                }
-                            ]
-                            impact = [
-                                {
-                                    sound = "hackersandslashers:impact"
-                                    pitch = 1.0
-                                    volume = 1.0
-                                }
-                            ]
+                        weaponSounds {
+                            swing = ["battleaxe_swing.ogg"]
+                            impact = ["hackersandslashers:impact"]
                         }
                     }
             ]
