@@ -152,7 +152,7 @@ public class CombatHelper {
      * @param player The target player.
      * @return True if actively rolling.
      */
-    public static boolean isPerformingParkour(Player player) {
+    public static boolean isPerformingDodge(Player player) {
         if (player == null) return false;
 
         if (player.level().isClientSide()) {

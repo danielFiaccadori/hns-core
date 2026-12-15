@@ -159,7 +159,7 @@ public class ClientPayloadHandler {
             case "ATTACK" -> PlayerAnimator.ATTACK_LAYER;
             case "ACTION" -> PlayerAnimator.ACTION_LAYER;
             case "DEFENSE" -> PlayerAnimator.DEFENSE_LAYER;
-            case "PARKOUR" -> PlayerAnimator.PARKOUR_LAYER;
+            case "DODGE" -> PlayerAnimator.DODGE_LAYER;
             case "POSE", "POSE_ACTION" -> PlayerAnimator.POSE_ACTION_LAYER;
             default -> ResourceLocation.tryParse(layer.trim());
         };
@@ -442,6 +442,13 @@ public class ClientPayloadHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && message != null) {
             AbilityManager.applySyncedCooldown(player, message.abilityId(), message.remainingTicks());
+        }
+    }
+
+    public static void handle(S2C_PacketSyncActiveAbilities message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && message != null) {
+            AbilityManager.applySyncedActiveAbilities(player, message.activeAbilityIds());
         }
     }
 }

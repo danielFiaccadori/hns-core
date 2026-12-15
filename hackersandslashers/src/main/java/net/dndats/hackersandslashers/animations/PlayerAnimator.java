@@ -42,7 +42,7 @@ import javax.annotation.Nullable;
 
 /**
  * Central animation controller and dispatcher for Player Animation Library (PAL) layers,
- * managing attack, defense, parkour, action, and pose animation lifecycles.
+ * managing attack, defense, dodge, action, and pose animation lifecycles.
  */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class PlayerAnimator {
@@ -50,7 +50,7 @@ public class PlayerAnimator {
     public static final ResourceLocation ATTACK_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_layer");
     public static final ResourceLocation DEFENSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "defense_layer");
     public static final ResourceLocation ACTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "action_layer");
-    public static final ResourceLocation PARKOUR_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "parkour_layer");
+    public static final ResourceLocation DODGE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "dodge_layer");
     public static final ResourceLocation POSE_ACTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_action_layer");
     public static final ResourceLocation POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
     public static final ResourceLocation FIRST_PERSON_POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "first_person_pose_layer");
@@ -63,7 +63,7 @@ public class PlayerAnimator {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(PARKOUR_LAYER, 2100, HnSPlayerParkourController::new);
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(DODGE_LAYER, 2100, HnSPlayerDodgeController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ACTION_LAYER, 2000, HnSPlayerActionController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(DEFENSE_LAYER, 1750, HnSPlayerDefenseController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ATTACK_LAYER, 1500, HnSPlayerAttackController::new);
@@ -189,7 +189,7 @@ public class PlayerAnimator {
         boolean hasFirstPersonVariant = firstPersonAnimationId != null && !firstPersonAnimationId.isBlank();
         boolean isDefenseAnim;
         boolean isRoll;
-        boolean isParkour;
+        boolean isDodge;
         boolean isPoseActionAnim;
         boolean isAttackAnim;
         boolean isBash;
@@ -199,7 +199,7 @@ public class PlayerAnimator {
         if (explicitLayer != null) {
             targetLayer = explicitLayer;
             isDefenseAnim = DEFENSE_LAYER.equals(explicitLayer);
-            isParkour = PARKOUR_LAYER.equals(explicitLayer);
+            isDodge = DODGE_LAYER.equals(explicitLayer);
             isPoseActionAnim = POSE_ACTION_LAYER.equals(explicitLayer);
             isAttackAnim = ATTACK_LAYER.equals(explicitLayer);
             isActionAnim = ACTION_LAYER.equals(explicitLayer);
@@ -207,24 +207,24 @@ public class PlayerAnimator {
         } else {
             isDefenseAnim = animationId.contains("parry");
             isRoll = animationId.contains("roll");
-            isParkour = isRoll;
+            isDodge = isRoll;
 
             isPoseActionAnim = animationId.contains("ult_activate") || animationId.contains("ultimate_activate") || animationId.contains("ult_deactivate") || animationId.contains("ultimate_deactivate");
             isAttackAnim = animationId.contains("hnsattack") || animationId.contains("punch");
             isBash = animationId.contains("bash") && !isAttackAnim;
             isActionAnim = animationId.contains("action") || isBash || animationId.contains("charge");
-            targetLayer = isParkour ? PARKOUR_LAYER : (isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : (isPoseActionAnim ? POSE_ACTION_LAYER : ATTACK_LAYER)));
+            targetLayer = isDodge ? DODGE_LAYER : (isActionAnim ? ACTION_LAYER : (isDefenseAnim ? DEFENSE_LAYER : (isPoseActionAnim ? POSE_ACTION_LAYER : ATTACK_LAYER)));
         }
 
         String resolvedAnimationId = animationId;
-        boolean routeFirstPersonThroughPoseLayer = hasFirstPersonVariant && (isActionAnim || isPoseActionAnim || isParkour || animationId.contains("charge"));
+        boolean routeFirstPersonThroughPoseLayer = hasFirstPersonVariant && (isActionAnim || isPoseActionAnim || isDodge || animationId.contains("charge"));
         if (hasFirstPersonVariant && !routeFirstPersonThroughPoseLayer && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             resolvedAnimationId = firstPersonAnimationId;
         }
 
         clearScriptedFirstPersonOverrideIfOwnedBy(clientPlayer, targetLayer);
 
-        if (isParkour) {
+        if (isDodge) {
             cancelLayerSafe(clientPlayer, ATTACK_LAYER);
             cancelLayerSafe(clientPlayer, POSE_LAYER);
         } else if (isActionAnim) {
@@ -234,7 +234,7 @@ public class PlayerAnimator {
                 cancelLayerSafe(clientPlayer, FIRST_PERSON_POSE_LAYER);
             }
             cancelLayerSafe(clientPlayer, POSE_LAYER);
-            cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
+            cancelLayerSafe(clientPlayer, DODGE_LAYER);
             if (!isBash) cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             if (isBash) clientPlayer.setSprinting(false);
         } else if (isDefenseAnim) {
@@ -245,8 +245,8 @@ public class PlayerAnimator {
         } else if (isAttackAnim) {
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
-            if (!CombatHelper.isPerformingParkour(clientPlayer)) {
-                cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
+            if (!CombatHelper.isPerformingDodge(clientPlayer)) {
+                cancelLayerSafe(clientPlayer, DODGE_LAYER);
             }
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
         }
@@ -272,8 +272,8 @@ public class PlayerAnimator {
             actionCtrl.mirrorModifier.enabled = shouldMirror;
         } else if (controller instanceof HnSPlayerPoseActionController poseActCtrl) {
             poseActCtrl.speedModifier.setDynamicSpeed(1.0f);
-        } else if (controller instanceof HnSPlayerParkourController parkourCtrl) {
-            parkourCtrl.mirrorModifier.enabled = false;
+        } else if (controller instanceof HnSPlayerDodgeController dodgeCtrl) {
+            dodgeCtrl.mirrorModifier.enabled = false;
         }
 
         ResourceLocation animLoc = resolvedAnimationId.contains(":")
@@ -300,7 +300,7 @@ public class PlayerAnimator {
 
         int fadeLen = animationId.contains("sheathe") ? 5 : 3;
         AbstractFadeModifier fade = ShortestPathFadeModifier.fadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
-        FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge") || routeFirstPersonThroughPoseLayer, isParkour);
+        FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge") || routeFirstPersonThroughPoseLayer, isDodge);
 
         controller.setFirstPersonMode(firstPersonMode);
         controller.replaceAnimationWithFade(fade, animLoc);
@@ -324,7 +324,7 @@ public class PlayerAnimator {
         if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
         if (layerId == null) {
-            cancelLayerSafe(clientPlayer, PARKOUR_LAYER);
+            cancelLayerSafe(clientPlayer, DODGE_LAYER);
             cancelLayerSafe(clientPlayer, ACTION_LAYER);
             cancelLayerSafe(clientPlayer, DEFENSE_LAYER);
             cancelLayerSafe(clientPlayer, POSE_ACTION_LAYER);
@@ -380,11 +380,8 @@ public class PlayerAnimator {
     /**
      * Determines the appropriate PAL FirstPersonMode for the given animation category and mod compatibility state.
      */
-    private static FirstPersonMode determineFirstPersonMode(boolean isAction, boolean isDefense, boolean isCharge, boolean isParkour) {
-        if (isParkour) {
-            return FirstPersonMode.DISABLED;
-        }
-        if (isCharge) {
+    private static FirstPersonMode determineFirstPersonMode(boolean isAction, boolean isDefense, boolean isCharge, boolean isDodge) {
+        if (isDodge || isCharge) {
             return FirstPersonMode.NONE;
         }
         if (!isAction && !isDefense) {

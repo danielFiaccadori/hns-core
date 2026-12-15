@@ -7,7 +7,7 @@ fightstyle {
                 }
                 onWalk = "hackersandslashers:hns_katana_walk"
                 onSprint = "hackersandslashers:hns_katana_sprint"
-                onDefense = "hackersandslashers:hns_dagger_parry"
+                onDefense = "hackersandslashers:hns_katana_parry"
                 onRoll = "hackersandslashers:roll_front"
                 mounted {
                     onIdle = "hackersandslashers:one_handed_mounted_idle"
@@ -39,8 +39,7 @@ fightstyle {
                         }
                         weaponSounds {
                             swing = [
-                                "hackersandslashers:base_whoosh",
-                                "katana_swing.ogg"
+                                "katana_swing1.ogg"
                             ]
                             impact = ["hackersandslashers:impact"]
                         }
@@ -65,8 +64,7 @@ fightstyle {
                         }
                         weaponSounds {
                             swing = [
-                                "hackersandslashers:base_whoosh",
-                                "katana_swing.ogg"
+                                "katana_swing2.ogg"
                             ]
                             impact = ["hackersandslashers:impact"]
                         }
@@ -88,8 +86,7 @@ fightstyle {
                         }
                         weaponSounds {
                             swing = [
-                                "hackersandslashers:base_whoosh",
-                                "katana_swing.ogg"
+                                "katana_swing.ogg1"
                             ]
                             impact = ["hackersandslashers:impact"]
                         }

@@ -178,6 +178,29 @@ weapon_vfx {
                             channels = fade_out
                         }
                     }
+
+                    distortTerrain for all {
+                        position = event.basePos
+                        endPosition = event.tipPos
+                        radius = clamp(event.capsuleRadius + 0.9 + (event.dropHeight * 0.08), 1.0, 2.2)
+                        minRadius = 0.0
+                        minHeight = 0.04
+                        height = 0.36
+                        minTiltDegrees = 6.0
+                        tiltDegrees = 24.0
+                        mode = "inward"
+                        rotationVariation = 8.0
+                        inwardPull = 0.08
+                        scaleByActorDistance = true
+                        actorMinDistance = 1.5
+                        actorMaxDistance = 4.0
+                        distanceMinScale = 0.5
+                        distanceMaxScale = 1.5
+                        waveTicks = 3
+                        inTicks = 4
+                        holdTicks = 8
+                        fadeOutTicks = 16
+                    }
                 
             }
         }

@@ -7,16 +7,20 @@ import net.dndats.hackersandslashers.client.gui.CombatHudManager.OrderedSlotEntr
 import net.dndats.hackersandslashers.common.data.PlayerComboData;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerAbility;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncAbilityCooldown;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncActiveAbilities;
 import net.dndats.hackersandslashers.impl.combat.events.CombatEventContextBuilder;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper.ResolvedAbility;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions.CombatActionSupport;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions.CombatGameplayActions;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions.CombatVisualActions;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
 import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProviders;
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
@@ -30,6 +34,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.dndats.hnscript.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
@@ -402,6 +407,7 @@ public class AbilityManagerTest {
         CombatContext ctx = new CombatContext(null, null, null, null, restoredStep, hitParams);
         Assertions.assertDoesNotThrow(() -> CombatGameplayActions.resetCooldown(ctx, null));
         Assertions.assertDoesNotThrow(() -> CombatGameplayActions.resetCooldown(ctx, "hackersandslashers:double_sweep"));
+        Assertions.assertDoesNotThrow(() -> CombatGameplayActions.resetCooldown(ctx, "hackersandslashers:double_sweep", 20));
 
         // double_sweep.hns parses cleanly with both onAbilityCast and onAttackHit blocks
         Ability doubleSweep = parseAbilityFromDisk("src/main/resources/data/hackersandslashers/scripts/abilities/katana/double_sweep.hns");
@@ -410,5 +416,70 @@ public class AbilityManagerTest {
         Assertions.assertTrue(doubleSweep.hasEventBlocks());
         Assertions.assertNotNull(doubleSweep.getEventBlock("onAbilityCast"));
         Assertions.assertNotNull(doubleSweep.getEventBlock("onAttackHit"));
+    }
+
+    @Test
+    @DisplayName("event.subject resolves inside scoped contexts and rapier lunge.hns parses cleanly")
+    public void testEventSubjectAndRapierLungeAbility() throws Exception {
+        HnsBootstrapManager.ensureBootstrapped();
+
+        // event.subject resolves cleanly inside ScriptExecutionContext (null player/subject -> null, non-null safe)
+        ScriptExecutionContext rootCtx = new ScriptExecutionContext(null, null, null, null);
+        Assertions.assertNull(rootCtx.getEventParameter("subject"));
+
+        // lunge.hns using directional dash + afterimage + 3s basic-attack override parses cleanly
+        Assertions.assertTrue(ActionExecutor.isRegistered("applyAfterimage"));
+        Assertions.assertTrue(ActionExecutor.isVisualSafeAction("applyAfterimage"));
+        Assertions.assertTrue(ActionExecutor.supportsAudience("applyAfterimage"));
+        Assertions.assertDoesNotThrow(() -> CombatVisualActions.applyAfterimage(
+                new CombatContext(null, null, null, null, null, Map.of()),
+                ActionParams.EMPTY
+        ));
+        Ability lunge = parseAbilityFromDisk("src/main/resources/data/hackersandslashers/scripts/abilities/rapier/lunge.hns");
+        Assertions.assertEquals(AbilityType.ACTIVE, lunge.getType());
+        Assertions.assertEquals(60, lunge.getCooldownTicks());
+        Assertions.assertEquals(60, lunge.getDurationTicks());
+        Assertions.assertNotNull(lunge.getEventBlock("onAbilityCast"));
+        Assertions.assertNotNull(lunge.getEventBlock("onAttackInput"));
+        Assertions.assertNotNull(lunge.getEventBlock("onAbilityEnd"));
+
+        // S2C_PacketSyncActiveAbilities holds active IDs and handles null player safely
+        ResourceLocation lungeId = ResourceLocation.parse("hackersandslashers:lunge");
+        S2C_PacketSyncActiveAbilities syncActivePacket = new S2C_PacketSyncActiveAbilities(List.of(lungeId));
+        Assertions.assertEquals(List.of(lungeId), syncActivePacket.activeAbilityIds());
+        Assertions.assertDoesNotThrow(() -> AbilityManager.applySyncedActiveAbilities(null, List.of(lungeId)));
+
+        // rapier.hns attaches lunge cleanly after rapier_ultimate
+        String rapierSrc = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/combat_items/rapier.hns"), StandardCharsets.UTF_8);
+        ParsedHnsScript parsedRapier = HnsExtensionInterpreter.interpretScript(rapierSrc, "rapier.hns");
+        CombatItem rapier = HnsObjectSchema.of(CombatItem.class).fromParsedScript(parsedRapier);
+        List<ResourceLocation> ids = List.copyOf(rapier.getComponent(AbilitiesComponent.class).getAbilityIds());
+        int ultIdx = ids.indexOf(ResourceLocation.parse("hackersandslashers:rapier_ultimate"));
+        int lungeIdx = ids.indexOf(ResourceLocation.parse("hackersandslashers:lunge"));
+        Assertions.assertTrue(ultIdx >= 0 && lungeIdx == ultIdx + 1, "Expected lunge immediately after rapier_ultimate");
+    }
+
+    @Test
+    @DisplayName("distortTerrain action registers with visualSafe/audience flags and greatsword ultimate trail parses cleanly")
+    public void testDistortTerrainActionAndGreatswordUltimateScript() throws Exception {
+        HnsBootstrapManager.ensureBootstrapped();
+
+        Assertions.assertTrue(ActionExecutor.isRegistered("distortTerrain"));
+        Assertions.assertTrue(ActionExecutor.isVisualSafeAction("distortTerrain"));
+        Assertions.assertTrue(ActionExecutor.supportsAudience("distortTerrain"));
+        Assertions.assertTrue(CombatEventRegistry.IMPACT.hasParameter(EventPhase.INSTANT, "capsuleRadius"));
+        Assertions.assertDoesNotThrow(() -> CombatVisualActions.distortTerrain(
+                new CombatContext(null, null, null, null, null, Map.of()),
+                ActionParams.EMPTY
+        ));
+
+        String gsTrailSrc = Files.readString(
+                Path.of("src/main/resources/data/hackersandslashers/scripts/ultimates/greatsword/trail_greatsword_ultimate.hns"),
+                StandardCharsets.UTF_8
+        );
+        Assertions.assertTrue(gsTrailSrc.contains("distortTerrain"));
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(gsTrailSrc, "trail_greatsword_ultimate.hns");
+        Assertions.assertNotNull(parsed);
+        Assertions.assertNotNull(parsed.eventBlocks().get("onImpact"));
     }
 }

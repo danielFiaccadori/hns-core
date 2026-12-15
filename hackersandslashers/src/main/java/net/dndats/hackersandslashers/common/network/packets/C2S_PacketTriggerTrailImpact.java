@@ -52,7 +52,8 @@ public record C2S_PacketTriggerTrailImpact(
         boolean isJumpAttack,
         boolean isLeftHand,
         @Nullable ResourceLocation trailId,
-        @Nullable String trailParamsJson
+        @Nullable String trailParamsJson,
+        double capsuleRadius
 ) implements CustomPacketPayload {
 
     public C2S_PacketTriggerTrailImpact(
@@ -83,7 +84,40 @@ public record C2S_PacketTriggerTrailImpact(
                 baseX, baseY, baseZ,
                 moveDirX, moveDirY, moveDirZ,
                 normalX, normalY, normalZ,
-                hitType, dropHeight, isJumpAttack, isLeftHand, trailId, null
+                hitType, dropHeight, isJumpAttack, isLeftHand, trailId, null, 0.35
+        );
+    }
+
+    public C2S_PacketTriggerTrailImpact(
+            double hitX,
+            double hitY,
+            double hitZ,
+            double tipX,
+            double tipY,
+            double tipZ,
+            double baseX,
+            double baseY,
+            double baseZ,
+            double moveDirX,
+            double moveDirY,
+            double moveDirZ,
+            double normalX,
+            double normalY,
+            double normalZ,
+            HitType hitType,
+            double dropHeight,
+            boolean isJumpAttack,
+            boolean isLeftHand,
+            @Nullable ResourceLocation trailId,
+            @Nullable String trailParamsJson
+    ) {
+        this(
+                hitX, hitY, hitZ,
+                tipX, tipY, tipZ,
+                baseX, baseY, baseZ,
+                moveDirX, moveDirY, moveDirZ,
+                normalX, normalY, normalZ,
+                hitType, dropHeight, isJumpAttack, isLeftHand, trailId, trailParamsJson, 0.35
         );
     }
 
@@ -121,6 +155,7 @@ public record C2S_PacketTriggerTrailImpact(
                         if (hasParams) {
                             buf.writeUtf(msg.trailParamsJson);
                         }
+                        buf.writeDouble(msg.capsuleRadius);
                     },
                     (buf) -> {
                         double hitX = buf.readDouble();
@@ -144,13 +179,14 @@ public record C2S_PacketTriggerTrailImpact(
                         boolean isLeftHand = buf.readBoolean();
                         ResourceLocation trailId = buf.readBoolean() ? buf.readResourceLocation() : null;
                         String trailParamsJson = buf.readBoolean() ? buf.readUtf() : null;
+                        double capsuleRadius = buf.readDouble();
                         return new C2S_PacketTriggerTrailImpact(
                                 hitX, hitY, hitZ,
                                 tipX, tipY, tipZ,
                                 baseX, baseY, baseZ,
                                 moveDirX, moveDirY, moveDirZ,
                                 normalX, normalY, normalZ,
-                                hitType, dropHeight, isJumpAttack, isLeftHand, trailId, trailParamsJson
+                                hitType, dropHeight, isJumpAttack, isLeftHand, trailId, trailParamsJson, capsuleRadius
                         );
                     }
             );
@@ -181,6 +217,7 @@ public record C2S_PacketTriggerTrailImpact(
             params.put("dropHeight", message.dropHeight());
             params.put("attackTag", attackTag);
             params.put("isLeftHand", message.isLeftHand());
+            params.put("capsuleRadius", message.capsuleRadius());
 
             Map<String, Object> trailParamOverrides = parseTrailParams(message.trailParamsJson());
             CombatEventDispatcher.dispatchImpact(player, null, weapon, step, message.trailId(), params, trailParamOverrides);

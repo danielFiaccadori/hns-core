@@ -213,6 +213,43 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("envelopment", "string", null, null),
                 new ActionParamSpec("durationTicks", "integer", "10", null)
         ));
+        ScriptActionRegistry.registerActionParams("applyAfterimage", List.of(
+                new ActionParamSpec("duration", "integer", "10", null),
+                new ActionParamSpec("color", "string", "#FFFFFF", null),
+                new ActionParamSpec("type", "string", "DODGE", null),
+                new ActionParamSpec("intervalMs", "integer", "75", null),
+                new ActionParamSpec("lifetimeMs", "integer", "150", null),
+                new ActionParamSpec("minDistance", "number", "0.55", null),
+                new ActionParamSpec("alpha", "number", "1.0", null)
+        ));
+        ScriptActionRegistry.registerActionParams("resetCooldown", List.of(
+                new ActionParamSpec("ability", "string", null, null),
+                new ActionParamSpec("ticks", "integer", "0", null)
+        ));
+        ScriptActionRegistry.registerActionParams("distortTerrain", List.of(
+                new ActionParamSpec("position", "vec3", null, null),
+                new ActionParamSpec("endPosition", "vec3", null, null),
+                new ActionParamSpec("radius", "number", "1.5", null),
+                new ActionParamSpec("minRadius", "number", "0.0", null),
+                new ActionParamSpec("minHeight", "number", "0.02", null),
+                new ActionParamSpec("height", "number", "0.28", null),
+                new ActionParamSpec("maxHeight", "number", "0.28", null),
+                new ActionParamSpec("minTiltDegrees", "number", "4.0", null),
+                new ActionParamSpec("tiltDegrees", "number", "20.0", null),
+                new ActionParamSpec("mode", "string", "inward", null),
+                new ActionParamSpec("rotationVariation", "number", "7.0", null),
+                new ActionParamSpec("inwardPull", "number", "0.08", null),
+                new ActionParamSpec("scaleByActorDistance", "boolean", "false", null),
+                new ActionParamSpec("actorMinDistance", "number", "1.5", null),
+                new ActionParamSpec("actorMaxDistance", "number", "4.0", null),
+                new ActionParamSpec("distanceMinScale", "number", "0.4", null),
+                new ActionParamSpec("distanceMaxScale", "number", "1.6", null),
+                new ActionParamSpec("waveTicks", "integer", "3", null),
+                new ActionParamSpec("duration", "integer", "26", null),
+                new ActionParamSpec("inTicks", "integer", "4", null),
+                new ActionParamSpec("holdTicks", "integer", "8", null),
+                new ActionParamSpec("fadeOutTicks", "integer", "14", null)
+        ));
     }
 
     private static void registerParserHints() {

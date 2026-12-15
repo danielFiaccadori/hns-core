@@ -4,7 +4,9 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
+import net.dndats.hackersandslashers.client.effects.afterimage.AfterimageManager;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
+import net.dndats.hackersandslashers.client.effects.vfx.TerrainDistortionManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
@@ -130,6 +132,16 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
     }
 
     @Override
+    public void triggerTerrainDistortion(@Nullable Entity anchor, JsonObject params) {
+        TerrainDistortionManager.trigger(anchor, params);
+    }
+
+    @Override
+    public void triggerAfterimage(Player player, JsonObject params) {
+        AfterimageManager.triggerFromScript(player, params);
+    }
+
+    @Override
     public void playCameraShake(int duration, float intensity) {
         CameraEffects.triggerCameraShake(duration, intensity);
     }
@@ -180,7 +192,7 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
                 case "ACTION", "ACTION_LAYER" -> PlayerAnimator.ACTION_LAYER;
                 case "ATTACK", "ATTACK_LAYER" -> PlayerAnimator.ATTACK_LAYER;
                 case "DEFENSE", "DEFENSE_LAYER" -> PlayerAnimator.DEFENSE_LAYER;
-                case "PARKOUR", "PARKOUR_LAYER" -> PlayerAnimator.PARKOUR_LAYER;
+                case "DODGE", "DODGE_LAYER" -> PlayerAnimator.DODGE_LAYER;
                 case "POSE", "POSE_ACTION", "POSE_ACTION_LAYER" -> PlayerAnimator.POSE_ACTION_LAYER;
                 default -> null;
             };

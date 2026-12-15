@@ -199,7 +199,8 @@ public class CombatEventRegistry {
             .param("isJumpAttack", Boolean.class, "Whether the strike originated from a jump attack")
             .param("dropHeight", Double.class, "Vertical drop distance before impact in blocks")
             .param("attackTag", String.class, "Optional tag set by the triggering attack step")
-            .param("isLeftHand", Boolean.class, "Whether the impacting blade is the offhand weapon");
+            .param("isLeftHand", Boolean.class, "Whether the impacting blade is the offhand weapon")
+            .param("capsuleRadius", Double.class, "Collision capsule radius of the impacting weapon in blocks");
 
     public static EventDomain register(String name) {
         return ScriptEventRegistry.register(name);

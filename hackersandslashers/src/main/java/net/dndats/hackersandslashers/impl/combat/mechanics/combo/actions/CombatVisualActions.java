@@ -32,6 +32,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Declarative {@link HnsAction} definitions for audiovisual feedback: sound playback,
@@ -253,17 +254,51 @@ public final class CombatVisualActions {
             return;
         }
         JsonObject rawParams = VfxDefinitionHelper.resolvePlayerVfxParams(params.toJsonObject());
+        forwardClientVisualAction(context, params, anchor, "attachPlayerVfx", rawParams,
+                bridge -> bridge.attachPlayerVfx(anchor, rawParams));
+    }
+
+    @HnsAction(value = "distortTerrain", supportsAudience = true, visualSafe = true)
+    public static void distortTerrain(CombatContext context, ActionParams params) {
+        Entity anchor = CombatActionSupport.resolveAnchorEntity(context, params);
+        if (anchor == null || anchor.level() == null) {
+            return;
+        }
+        JsonObject rawParams = params.toJsonObject();
+        forwardClientVisualAction(context, params, anchor, "distortTerrain", rawParams,
+                bridge -> bridge.triggerTerrainDistortion(anchor, rawParams));
+    }
+
+    @HnsAction(value = "applyAfterimage", supportsAudience = true, visualSafe = true)
+    public static void applyAfterimage(CombatContext context, ActionParams params) {
+        Entity anchor = CombatActionSupport.resolveAnchorEntity(context, params);
+        if (!(anchor instanceof Player player) || anchor.level() == null) {
+            return;
+        }
+        JsonObject rawParams = params.toJsonObject();
+        forwardClientVisualAction(context, params, player, "applyAfterimage", rawParams,
+                bridge -> bridge.triggerAfterimage(player, rawParams));
+    }
+
+    private static void forwardClientVisualAction(
+            CombatContext context,
+            ActionParams params,
+            Entity anchor,
+            String actionName,
+            JsonObject rawParams,
+            Consumer<ClientScriptActionBridge> clientExecutor
+    ) {
         if (anchor.level().isClientSide()) {
             ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
             if (bridge != null) {
-                bridge.attachPlayerVfx(anchor, rawParams);
+                clientExecutor.accept(bridge);
             }
             return;
         }
         ActionAudience audience = CombatActionSupport.resolveAudience(params);
         JsonObject clientParams = CombatActionSupport.buildClientForwardParams(anchor, rawParams);
         S2C_PacketTriggerClientScriptAction packet = new S2C_PacketTriggerClientScriptAction(
-                "attachPlayerVfx", clientParams.toString()
+                actionName, clientParams.toString()
         );
         if (audience == ActionAudience.SELF) {
             ServerPlayer self = CombatActionSupport.resolveSelfRecipient(context, anchor);

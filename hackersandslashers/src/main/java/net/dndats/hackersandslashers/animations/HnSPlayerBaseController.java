@@ -19,7 +19,7 @@ import java.util.Map;
 /**
  * Shared polymorphic base controller for Hackers 'n Slashers Player Animation Library (PAL) layers.
  * Centralizes animation tracking, cancellation fade-out countdowns, snapshot transitions,
- * and lifecycle hooks across attack, action, defense, parkour, pose, and first-person layers.
+ * and lifecycle hooks across attack, action, defense, dodge, pose, and first-person layers.
  */
 public abstract class HnSPlayerBaseController extends PlayerAnimationController {
 

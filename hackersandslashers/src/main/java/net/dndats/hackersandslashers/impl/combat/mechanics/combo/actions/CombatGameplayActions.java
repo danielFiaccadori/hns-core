@@ -264,10 +264,15 @@ public final class CombatGameplayActions {
         }
     }
 
+    public static void resetCooldown(CombatContext context, @Nullable String abilityStr) {
+        resetCooldown(context, abilityStr, 0);
+    }
+
     @HnsAction("resetCooldown")
     public static void resetCooldown(
             CombatContext context,
-            @HnsParam("ability") @Nullable String abilityStr
+            @HnsParam("ability") @Nullable String abilityStr,
+            @HnsParam(value = "ticks", defaultInt = 0) int ticks
     ) {
         Player player = CombatActionSupport.resolvePlayerActor(context);
         if (player == null) {
@@ -278,7 +283,11 @@ public final class CombatGameplayActions {
                 : (context.getParameter("abilityId") instanceof String ctxId ? ctxId : null);
         ResourceLocation abilityId = ScriptIdHelper.resolveScriptId(rawId);
         if (abilityId != null) {
-            AbilityManager.resetCooldown(player, abilityId);
+            if (ticks > 0) {
+                AbilityManager.startCooldown(player, abilityId, ticks);
+            } else {
+                AbilityManager.resetCooldown(player, abilityId);
+            }
         }
     }
 

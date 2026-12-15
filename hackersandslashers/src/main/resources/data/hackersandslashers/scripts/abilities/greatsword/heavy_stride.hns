@@ -34,12 +34,12 @@ ability {
                 if event.moveForward > 0 || isMovingNeutral {
                     playAnimation for all {
                         animation = "hackersandslashers:hns_greatsword_dash_front"
-                        layer = "PARKOUR"
+                        layer = "DODGE"
                     }
                 } else if event.moveForward < 0 {
                     playAnimation for all {
                         animation = "hackersandslashers:hns_greatsword_dash_back"
-                        layer = "PARKOUR"
+                        layer = "DODGE"
                     }
                 }
             }

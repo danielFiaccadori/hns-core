@@ -1,4 +1,4 @@
-package net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour;
+package net.dndats.hackersandslashers.impl.combat.mechanics.movement.dodge;
 
 import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.RollVfxManager;
@@ -31,7 +31,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-public class CombatParkourManager {
+public class CombatDodgeManager {
 
     /**
      * Feature flag enabling grapple climbing onto large entities. Disabled by default.
@@ -43,15 +43,15 @@ public class CombatParkourManager {
      */
     public static boolean ENABLE_LEAN = false;
 
-    private static int parkourCooldown = 0;
+    private static int grappleCooldown = 0;
     private static int dodgeCooldown = 0;
 
-    public static int getParkourCooldown() {
-        return parkourCooldown;
+    public static int getGrappleCooldown() {
+        return grappleCooldown;
     }
 
-    public static void setParkourCooldown(int cooldown) {
-        parkourCooldown = cooldown;
+    public static void setGrappleCooldown(int cooldown) {
+        grappleCooldown = cooldown;
     }
 
     public static int getDodgeCooldown() {
@@ -63,8 +63,8 @@ public class CombatParkourManager {
     }
 
     public static void tickCooldowns() {
-        if (parkourCooldown > 0) {
-            parkourCooldown--;
+        if (grappleCooldown > 0) {
+            grappleCooldown--;
         }
         if (dodgeCooldown > 0) {
             dodgeCooldown--;
@@ -128,7 +128,7 @@ public class CombatParkourManager {
                     playerData.setDodging(false);
                     PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
                 }
-                Animator.cancelAnimation(player, PlayerAnimator.PARKOUR_LAYER);
+                Animator.cancelAnimation(player, PlayerAnimator.DODGE_LAYER);
             }
         } else if (RollVfxManager.isActive()) {
             RollVfxManager.tickRoll(player);
@@ -484,11 +484,11 @@ public class CombatParkourManager {
 
     /**
      * Interrupts an active aerial roll, synchronizing dodge cancellation with the server
-     * and clearing the parkour layer animation.
+     * and clearing the dodge layer animation.
      *
      * @param player The player canceling the aerial roll.
      */
-    public static void interruptAerialParkour(Player player) {
+    public static void interruptAerialDodge(Player player) {
         if (player == null) return;
         ClientCombatState state = ComboManager.getState(player);
         if (state != null) {
@@ -586,7 +586,7 @@ public class CombatParkourManager {
                     return false;
                 }
             }
-            if (parkourCooldown > 0) {
+            if (grappleCooldown > 0) {
                 return false;
             }
         }

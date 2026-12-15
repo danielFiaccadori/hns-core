@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ability;
 
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncAbilityCooldown;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketSyncActiveAbilities;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketUltimateStateSync;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper.ResolvedAbility;
@@ -8,6 +9,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatEventDisp
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
+import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
@@ -140,6 +142,7 @@ public final class AbilityManager {
     }
 
     private static final Map<UUID, List<ActiveAbilityInstance>> ACTIVE_ABILITIES = new ConcurrentHashMap<>();
+    private static final Map<UUID, List<ActiveAbilityInstance>> CLIENT_ACTIVE_ABILITIES = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<ResourceLocation, Integer>> COOLDOWNS = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<ResourceLocation, Integer>> CLIENT_COOLDOWNS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_SELECTED_SLOTS = new ConcurrentHashMap<>();
@@ -282,6 +285,7 @@ public final class AbilityManager {
                 ability.getDurationTicks(), styleDrainStart, styleDrainAmount
         );
         ACTIVE_ABILITIES.computeIfAbsent(player.getUUID(), id -> new CopyOnWriteArrayList<>()).add(instance);
+        syncActiveAbilitiesToClient(player);
 
         if (ability.isUltimate()) {
             setUltimateState(player, true);
@@ -346,6 +350,7 @@ public final class AbilityManager {
         if (list.isEmpty()) {
             ACTIVE_ABILITIES.remove(player.getUUID());
         }
+        syncActiveAbilitiesToClient(player);
 
         if (instance.hasStyleDrain()) {
             byte endStyle = (byte) instance.getStyleTargetAfterDrain();
@@ -447,6 +452,7 @@ public final class AbilityManager {
         }
         LAST_SELECTED_SLOTS.remove(uuid);
         ACTIVE_ABILITIES.remove(uuid);
+        CLIENT_ACTIVE_ABILITIES.remove(uuid);
         COOLDOWNS.remove(uuid);
         CLIENT_COOLDOWNS.remove(uuid);
         FightStyleManager.clearPlayer(uuid);
@@ -456,8 +462,62 @@ public final class AbilityManager {
         if (player == null) {
             return List.of();
         }
-        List<ActiveAbilityInstance> list = ACTIVE_ABILITIES.get(player.getUUID());
+        Map<UUID, List<ActiveAbilityInstance>> sourceMap = isClientSidePlayer(player) ? CLIENT_ACTIVE_ABILITIES : ACTIVE_ABILITIES;
+        List<ActiveAbilityInstance> list = sourceMap.get(player.getUUID());
         return list != null ? Collections.unmodifiableList(list) : List.of();
+    }
+
+    /**
+     * Replaces the client-mirrored active ability instances from the server's active ID list.
+     */
+    public static void applySyncedActiveAbilities(@Nullable Player player, @Nullable List<ResourceLocation> activeAbilityIds) {
+        if (player == null) {
+            return;
+        }
+        if (activeAbilityIds == null || activeAbilityIds.isEmpty()) {
+            CLIENT_ACTIVE_ABILITIES.remove(player.getUUID());
+            return;
+        }
+        List<ActiveAbilityInstance> synced = new CopyOnWriteArrayList<>();
+        for (ResourceLocation abilityId : activeAbilityIds) {
+            if (abilityId == null) {
+                continue;
+            }
+            Ability ability = AbilityLoader.INSTANCE.getAbility(abilityId);
+            if (ability == null) {
+                continue;
+            }
+            synced.add(new ActiveAbilityInstance(
+                    abilityId,
+                    ability,
+                    AbilityHelper.mergeAbilityParameters(ability, null),
+                    false,
+                    ability.getDurationTicks(),
+                    0,
+                    0
+            ));
+        }
+        if (synced.isEmpty()) {
+            CLIENT_ACTIVE_ABILITIES.remove(player.getUUID());
+        } else {
+            CLIENT_ACTIVE_ABILITIES.put(player.getUUID(), synced);
+        }
+    }
+
+    private static void syncActiveAbilitiesToClient(Player player) {
+        if (player.level() != null && !player.level().isClientSide()
+                && player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null) {
+            List<ActiveAbilityInstance> active = ACTIVE_ABILITIES.get(player.getUUID());
+            List<ResourceLocation> ids = new ArrayList<>();
+            if (active != null) {
+                for (ActiveAbilityInstance instance : active) {
+                    if (instance.getId() != null) {
+                        ids.add(instance.getId());
+                    }
+                }
+            }
+            PacketDistributor.sendToPlayer(serverPlayer, new S2C_PacketSyncActiveAbilities(ids));
+        }
     }
 
     @Nullable

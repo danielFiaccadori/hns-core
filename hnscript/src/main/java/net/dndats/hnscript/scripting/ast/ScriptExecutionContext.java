@@ -409,6 +409,9 @@ public class ScriptExecutionContext {
         if ("target".equals(lower)) {
             return this.target;
         }
+        if ("subject".equals(lower)) {
+            return this.subject != null ? this.subject : this.player;
+        }
         return null;
     }
 
@@ -431,6 +434,9 @@ public class ScriptExecutionContext {
         }
         if ("target".equals(name)) {
             return this.target;
+        }
+        if ("subject".equals(name)) {
+            return this.subject != null ? this.subject : this.player;
         }
         return null;
     }

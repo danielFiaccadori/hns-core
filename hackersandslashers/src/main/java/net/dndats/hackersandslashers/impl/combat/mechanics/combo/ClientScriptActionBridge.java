@@ -95,6 +95,24 @@ public interface ClientScriptActionBridge {
     void attachPlayerVfx(Entity anchor, JsonObject params);
 
     /**
+     * Triggers a purely visual client-side terrain block distortion around an impact position.
+     *
+     * @param anchor Optional anchor entity used as fallback origin when {@code position} is omitted.
+     * @param params Action parameters defining radius, height, inward/outward tilt, and fade timings.
+     */
+    default void triggerTerrainDistortion(@Nullable Entity anchor, JsonObject params) {
+    }
+
+    /**
+     * Triggers parameterized player afterimage sampling on the client.
+     *
+     * @param player Player whose silhouette/model is sampled into afterimages.
+     * @param params Action parameters defining duration, color, type, intervalMs, lifetimeMs, minDistance, and alpha.
+     */
+    default void triggerAfterimage(Player player, JsonObject params) {
+    }
+
+    /**
      * Triggers a client-side viewport camera shake for the local player.
      *
      * @param duration  Shake duration in ticks.

@@ -226,7 +226,7 @@ public class DynamicAnimationHandler {
                     animPathFp = stances.getOnIdle(player, true);
                 }
             } else if (isDodging) {
-                // PARKOUR_LAYER handles roll animations exclusively (priority 2100).
+                // DODGE_LAYER handles roll and dodge dash animations exclusively (priority 2100).
                 // POSE_LAYER maintains base stance so it does not unroll when roll finishes.
                 animPathTp = stances.getOnIdle(player, false);
                 animPathFp = stances.getOnIdle(player, true);
@@ -535,10 +535,10 @@ public class DynamicAnimationHandler {
             }
         }
 
-        // PARKOUR_LAYER: Should only be active during dodge/roll
-        var parkourLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.PARKOUR_LAYER);
-        if (parkourLayer instanceof HnSPlayerParkourController pkCtrl) {
-            pkCtrl.stepOrphanedFadeOut();
+        // DODGE_LAYER: Should only be active during dodge/roll
+        var dodgeLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.DODGE_LAYER);
+        if (dodgeLayer instanceof HnSPlayerDodgeController dodgeCtrl) {
+            dodgeCtrl.stepOrphanedFadeOut();
         }
     }
 

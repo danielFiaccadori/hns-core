@@ -1,0 +1,87 @@
+# =====================================
+# Hackers & Slashers - Lunge
+# =====================================
+
+ability {
+    setup {
+        id = "hackersandslashers:lunge"
+        type = "ACTIVE"
+
+        description {
+            icon = "data/hackersandslashers/scripts/abilities/rapier/lunge.png"
+            title = "&bLunge"
+            description = "&7Dash in any direction. For &e3s&7, your next basic attack becomes a\n&7lunging thrust dealing &c1.65x&7 damage.\n"
+        }
+
+        cooldownTicks = 60
+        durationTicks = 60
+    }
+
+    local var windowStart = -1.0
+
+    events {
+        onAbilityCast {
+            windowStart = time.gameTime()
+
+            applyImpulse {
+                xyz = [0.0, 0.05, 0.85]
+                followMovementInput = true
+                dashEffects = true
+            }
+
+            playSound {
+                sound = "hackersandslashers:player_roll"
+                volume = 0.8
+                pitch = 1.35
+            }
+
+            applyAfterimage for all {
+                type = "DODGE"
+                duration = 5
+                color = "#8B7B46"
+                intervalMs = 60
+                lifetimeMs = 180
+                minDistance = 0.45
+                alpha = 0.75
+            }
+
+            if !event.isAttacking {
+                if event.moveForward < 0 {
+                    playAnimation for all {
+                        animation = "hackersandslashers:hns_rapier_lunge_back"
+                        layer = "DODGE"
+                    }
+                } else {
+                    playAnimation for all {
+                        animation = "hackersandslashers:hns_rapier_lunge_front"
+                        layer = "DODGE"
+                    }
+                }
+            }
+        }
+
+        onAttackInput {
+            if windowStart >= 0.0 && !time.hasElapsed(windowStart, 60) && !event.isGuarding && !event.isMounted && !event.isGrappling && !event.isJumping {
+                windowStart = -1.0
+
+                performAttack {
+                    attack = "hackersandslashers:hnsattack_rapier_power_attack"
+                    hitType = "THRUST"
+                    usedHand = "RIGHT"
+                    damageMultiplier = 1.65
+                    haste = 1.0
+                    weaponVfx = trail_thrust
+                    tag = "lunge"
+                    weaponSounds {
+                        swing = ["hackersandslashers:thrust1"]
+                        impact = ["hackersandslashers:impact"]
+                    }
+                }
+            }
+        }
+
+        onAbilityEnd {
+            windowStart = -1.0
+        }
+    }
+}

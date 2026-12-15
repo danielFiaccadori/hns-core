@@ -1501,7 +1501,9 @@ public final class ScriptStatementParser {
         if (paramName.isEmpty() || paramName.contains(".")) {
             throw error(ErrorCodeEnum.INVALID_IDENTIFIER, "Invalid event parameter reference '" + ident + "'");
         }
-        if (this.eventTrigger != null && !this.eventTrigger.domain().hasParameter(this.eventTrigger.phase(), paramName)) {
+        if (this.eventTrigger != null
+                && !"subject".equals(paramName)
+                && !this.eventTrigger.domain().hasParameter(this.eventTrigger.phase(), paramName)) {
             throw error(ErrorCodeEnum.INVALID_IDENTIFIER, "Unknown event parameter '" + ident + "' for event '" + formatEventName()
                     + "'. Available parameters: " + this.eventTrigger.domain().getParameters(this.eventTrigger.phase()).keySet());
         }

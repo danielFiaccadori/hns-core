@@ -1,5 +1,6 @@
 package net.dndats.hackersandslashers.client.effects.afterimage;
 
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -31,6 +32,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
+import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -64,6 +66,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -71,6 +74,7 @@ import org.joml.Vector4f;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -243,13 +247,35 @@ public class AfterimageManager {
         final UUID playerUuid;
         final long expirationTime;
         final int color;
+        final AfterimageType type;
+        final long intervalMs;
+        final long lifetimeMs;
+        final double minDistSqr;
+        final float alpha;
+        final boolean requireInvulnOrDodge;
         long lastSnapshotTime;
         Vec3 lastSnapshotPos;
 
-        InvulnTracker(UUID playerUuid, long expirationTime, int color) {
+        InvulnTracker(
+                UUID playerUuid,
+                long expirationTime,
+                int color,
+                AfterimageType type,
+                long intervalMs,
+                long lifetimeMs,
+                double minDistSqr,
+                float alpha,
+                boolean requireInvulnOrDodge
+        ) {
             this.playerUuid = playerUuid;
             this.expirationTime = expirationTime;
             this.color = color;
+            this.type = type != null ? type : AfterimageType.DODGE;
+            this.intervalMs = Math.max(10L, intervalMs);
+            this.lifetimeMs = Math.max(20L, lifetimeMs);
+            this.minDistSqr = Math.max(0.0D, minDistSqr);
+            this.alpha = Mth.clamp(alpha, 0.01f, 8.0f);
+            this.requireInvulnOrDodge = requireInvulnOrDodge;
             this.lastSnapshotTime = 0L;
             this.lastSnapshotPos = null;
         }
@@ -264,13 +290,100 @@ public class AfterimageManager {
      * @param color         the RGB tint for the afterimage clones
      */
     public static void trigger(Player player, int durationTicks, int color) {
+        trigger(
+                player,
+                durationTicks,
+                color,
+                AfterimageType.DODGE,
+                MIN_SNAPSHOT_INTERVAL_MS,
+                AFTERIMAGE_LIFETIME_MS,
+                Math.sqrt(MIN_SNAPSHOT_DIST_SQR),
+                1.0f,
+                true
+        );
+    }
+
+    /**
+     * Starts tracking player movement to spawn parameterized afterimages.
+     */
+    public static void trigger(
+            @Nullable Player player,
+            int durationTicks,
+            int color,
+            @Nullable AfterimageType type,
+            long intervalMs,
+            long lifetimeMs,
+            double minDistance,
+            float alpha
+    ) {
+        trigger(player, durationTicks, color, type, intervalMs, lifetimeMs, minDistance, alpha, false);
+    }
+
+    private static void trigger(
+            @Nullable Player player,
+            int durationTicks,
+            int color,
+            @Nullable AfterimageType type,
+            long intervalMs,
+            long lifetimeMs,
+            double minDistance,
+            float alpha,
+            boolean requireInvulnOrDodge
+    ) {
         if (player == null || durationTicks <= 0) {
             return;
         }
 
         long now = System.currentTimeMillis();
         long expirationTime = now + (durationTicks * 50L);
-        ACTIVE_TRACKERS.put(player.getUUID(), new InvulnTracker(player.getUUID(), expirationTime, color));
+        double clampedDist = Math.max(0.0D, minDistance);
+        ACTIVE_TRACKERS.put(player.getUUID(), new InvulnTracker(
+                player.getUUID(),
+                expirationTime,
+                color & 0xFFFFFF,
+                type,
+                intervalMs,
+                lifetimeMs,
+                clampedDist * clampedDist,
+                alpha,
+                requireInvulnOrDodge
+        ));
+    }
+
+    /**
+     * Triggers parameterized player afterimages from evaluated HnScript action parameters.
+     */
+    public static void triggerFromScript(@Nullable Player player, @Nullable JsonObject params) {
+        if (player == null || params == null) {
+            return;
+        }
+        int durationTicks = Mth.clamp(params.has("duration") ? params.get("duration").getAsInt() : 10, 1, 200);
+        int color = 0xFFFFFF;
+        if (params.has("color") && params.get("color").isJsonPrimitive()) {
+            var prim = params.getAsJsonPrimitive("color");
+            if (prim.isNumber()) {
+                color = prim.getAsInt() & 0xFFFFFF;
+            } else {
+                color = ResourceHudConfig.parseHexColor(prim.getAsString(), 0xFFFFFF);
+            }
+        }
+        AfterimageType type = AfterimageType.DODGE;
+        if (params.has("type") && params.get("type").isJsonPrimitive()) {
+            String rawType = params.get("type").getAsString().trim().toUpperCase(Locale.ROOT);
+            if ("FLURRY".equals(rawType)) {
+                type = AfterimageType.FLURRY;
+            }
+        }
+        long intervalMs = params.has("intervalMs") ? Math.max(10L, params.get("intervalMs").getAsLong()) : MIN_SNAPSHOT_INTERVAL_MS;
+        long lifetimeMs = params.has("lifetimeMs") ? Math.max(20L, params.get("lifetimeMs").getAsLong()) : AFTERIMAGE_LIFETIME_MS;
+        double minDistance = params.has("minDistance")
+                ? Math.max(0.0D, params.get("minDistance").getAsDouble())
+                : Math.sqrt(MIN_SNAPSHOT_DIST_SQR);
+        float alpha = params.has("alpha")
+                ? Mth.clamp(params.get("alpha").getAsFloat(), 0.01f, 8.0f)
+                : (params.has("opacity") ? Mth.clamp(params.get("opacity").getAsFloat(), 0.01f, 8.0f) : 1.0f);
+
+        trigger(player, durationTicks, color, type, intervalMs, lifetimeMs, minDistance, alpha);
     }
 
     /**
@@ -488,11 +601,14 @@ public class AfterimageManager {
      * @return true if actively tracked
      */
     public static boolean isTracking(Player player) {
-        if (player == null || (!PlayerHelper.isInvulnerable(player) && !PlayerHelper.isDodging(player))) {
+        if (player == null) {
             return false;
         }
         InvulnTracker tracker = ACTIVE_TRACKERS.get(player.getUUID());
-        return tracker != null && System.currentTimeMillis() < tracker.expirationTime;
+        if (tracker == null || System.currentTimeMillis() >= tracker.expirationTime) {
+            return false;
+        }
+        return !tracker.requireInvulnOrDodge || PlayerHelper.isInvulnerable(player) || PlayerHelper.isDodging(player);
     }
 
     /**
@@ -717,14 +833,14 @@ public class AfterimageManager {
             }
         }
 
-        // 3. Process Dodge / Invulnerability Afterimages
-        if (!PlayerHelper.isInvulnerable(player) && !PlayerHelper.isDodging(player)) {
-            ACTIVE_TRACKERS.remove(player.getUUID());
+        // 3. Process Dodge / Scripted Afterimages
+        InvulnTracker tracker = ACTIVE_TRACKERS.get(player.getUUID());
+        if (tracker == null) {
             return;
         }
 
-        InvulnTracker tracker = ACTIVE_TRACKERS.get(player.getUUID());
-        if (tracker == null) {
+        if (tracker.requireInvulnOrDodge && !PlayerHelper.isInvulnerable(player) && !PlayerHelper.isDodging(player)) {
+            ACTIVE_TRACKERS.remove(player.getUUID());
             return;
         }
 
@@ -736,9 +852,9 @@ public class AfterimageManager {
         Vec3 currentPos = player.position();
         long elapsedSinceLast = now - tracker.lastSnapshotTime;
 
-        boolean timeThresholdPassed = elapsedSinceLast >= MIN_SNAPSHOT_INTERVAL_MS;
+        boolean timeThresholdPassed = elapsedSinceLast >= tracker.intervalMs;
         boolean distanceThresholdPassed = tracker.lastSnapshotPos == null
-                || currentPos.distanceToSqr(tracker.lastSnapshotPos) >= MIN_SNAPSHOT_DIST_SQR;
+                || currentPos.distanceToSqr(tracker.lastSnapshotPos) >= tracker.minDistSqr;
 
         if (timeThresholdPassed && distanceThresholdPassed) {
             tracker.lastSnapshotTime = now;
@@ -755,7 +871,7 @@ public class AfterimageManager {
                     player.getSkin().texture(),
                     isSlim,
                     now,
-                    AFTERIMAGE_LIFETIME_MS,
+                    tracker.lifetimeMs,
                     liveModel,
                     tracker.color,
                     player.getItemBySlot(EquipmentSlot.HEAD).copy(),
@@ -768,8 +884,8 @@ public class AfterimageManager {
                     player.isModelPartShown(PlayerModelPart.CAPE) && player.getSkin().capeTexture() != null,
                     player.getSkin().capeTexture(),
                     player.getSkin().elytraTexture(),
-                    AfterimageType.DODGE,
-                    1.0f,
+                    tracker.type,
+                    tracker.alpha,
                     bodyPos,
                     bodyRot,
                     bodyScale,
@@ -829,7 +945,9 @@ public class AfterimageManager {
             float remaining = 1.0f - ((float) elapsed / snapshot.getLifetimeMs());
             boolean isFlurry = snapshot.getType() == AfterimageType.FLURRY;
             float dodgeBaseAlpha = 0.125f;
-            float alpha = isFlurry ? (snapshot.getBaseAlpha() * remaining) : (dodgeBaseAlpha * remaining);
+            float alpha = isFlurry
+                    ? (snapshot.getBaseAlpha() * remaining)
+                    : (dodgeBaseAlpha * snapshot.getBaseAlpha() * remaining);
 
             int alphaInt = (int) (alpha * 255.0f);
             if (alphaInt <= 0) {

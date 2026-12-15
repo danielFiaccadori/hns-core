@@ -4,11 +4,10 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
 import net.dndats.hackersandslashers.client.utils.SpamTracker;
-import net.dndats.hackersandslashers.common.network.packets.C2S_PacketGrappleState;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour.CombatParkourManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.movement.dodge.CombatDodgeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
@@ -28,18 +27,16 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
-public class CombatParkourHandler {
+public class CombatDodgeHandler {
 
     @SubscribeEvent
     public static void handleDodgeBehavior(LivingIncomingDamageEvent event) {
         try {
-            CombatParkourManager.dodgeBehavior(event);
+            CombatDodgeManager.dodgeBehavior(event);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
@@ -49,16 +46,16 @@ public class CombatParkourHandler {
     public static class Client {
 
         private static boolean wasJumping = false;
+
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Pre event) {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;
 
             // Tick cooldowns and states in Manager
-            CombatParkourManager.tickCooldowns();
-            CombatParkourManager.tickState(player);
+            CombatDodgeManager.tickCooldowns();
+            CombatDodgeManager.tickState(player);
 
-            // -- Parkour Logic (Vault / Kick-off) --
             boolean isJumping = Minecraft.getInstance().options.keyJump.isDown();
             boolean justPressedJump = isJumping && !wasJumping;
             boolean justReleasedJump = !isJumping && wasJumping;
@@ -66,33 +63,28 @@ public class CombatParkourHandler {
 
             ClientCombatState state = ComboManager.getState(player);
 
-            if (CombatParkourManager.ENABLE_GRAPPLE) {
-                // Grapple Start
+            if (CombatDodgeManager.ENABLE_GRAPPLE) {
                 StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
                 boolean canGrapple = stances != null && stances.getOnGrappleHold(player) != null;
 
-                if (canGrapple && !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player) && justPressedJump && CombatParkourManager.getParkourCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
+                if (canGrapple && !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player) && justPressedJump && CombatDodgeManager.getGrappleCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
                     AABB searchBox = player.getBoundingBox().inflate(1.25);
                     List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
 
                     if (!entities.isEmpty()) {
-                        CombatParkourManager.startGrapple(player, entities.get(0), state);
+                        CombatDodgeManager.startGrapple(player, entities.get(0), state);
                     }
                 }
 
-                // Dead entity or flying check
                 if (state.grappledEntity != null && (!state.grappledEntity.isAlive() || PlayerHelper.isFlying(player))) {
-                    CombatParkourManager.endGrapple(player, state);
+                    CombatDodgeManager.endGrapple(player, state);
                 }
 
-                // Grapple Tick
                 if (isJumping && state.grappledEntity != null) {
                     double maxDist = state.grappledEntity.getBbHeight() + state.grappledEntity.getBbWidth() + 4.0;
                     if (state.grappledEntity.distanceToSqr(player) > maxDist * maxDist) {
-                        // Target got too far, break grapple normally
-                        CombatParkourManager.endGrapple(player, state);
+                        CombatDodgeManager.endGrapple(player, state);
                     } else if (EnergyManager.getCurrentEnergy() <= 0) {
-                        // Energy depleted, LAUNCH the player!
                         Vec3 launchVector = state.currentGrappleVelocity;
                         if (launchVector != null && launchVector.lengthSqr() > 0.001) {
                             double len = launchVector.length();
@@ -102,7 +94,7 @@ public class CombatParkourHandler {
                         } else {
                             player.setDeltaMovement(player.getLookAngle().scale(-0.5).add(0, 0.3, 0));
                         }
-                        CombatParkourManager.endGrapple(player, state);
+                        CombatDodgeManager.endGrapple(player, state);
                     } else {
                         float baseDrain = 0.05f;
                         if (state.grappledEntity.swinging) {
@@ -116,12 +108,11 @@ public class CombatParkourHandler {
                     }
                 }
 
-                // Grapple Release
                 if (justReleasedJump && state.grappledEntity != null) {
-                    CombatParkourManager.endGrapple(player, state);
+                    CombatDodgeManager.endGrapple(player, state);
                 }
             } else if (state.grappledEntity != null) {
-                CombatParkourManager.endGrapple(player, state);
+                CombatDodgeManager.endGrapple(player, state);
             }
 
             // -- Roll Logic --
@@ -133,14 +124,14 @@ public class CombatParkourHandler {
 
         @SubscribeEvent
         public static void onClientTickPost(ClientTickEvent.Post event) {
-            if (!CombatParkourManager.ENABLE_GRAPPLE) return;
+            if (!CombatDodgeManager.ENABLE_GRAPPLE) return;
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;
             ClientCombatState state = ComboManager.getState(player);
             boolean isJumping = Minecraft.getInstance().options.keyJump.isDown();
 
             if (isJumping && state.grappledEntity != null) {
-                CombatParkourManager.tickGrapple(player, state.grappledEntity);
+                CombatDodgeManager.tickGrapple(player, state.grappledEntity);
             }
         }
 
@@ -154,14 +145,14 @@ public class CombatParkourHandler {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;
 
-            CombatParkourManager.handleMovementInput(player, event.getInput(), ModKeybinds.ROLL.isDown());
+            CombatDodgeManager.handleMovementInput(player, event.getInput(), ModKeybinds.ROLL.isDown());
         }
 
         private static void tryTriggerRoll(LocalPlayer player) {
-            if (CombatParkourManager.getDodgeCooldown() == 0 && CombatParkourManager.canRoll(player)) {
+            if (CombatDodgeManager.getDodgeCooldown() == 0 && CombatDodgeManager.canRoll(player)) {
                 if (EnergyHelper.tryConsume(player, EnergyCosts.ROLL)) {
-                    CombatParkourManager.setDodgeCooldown(10);
-                    CombatParkourManager.triggerRoll(player);
+                    CombatDodgeManager.setDodgeCooldown(10);
+                    CombatDodgeManager.triggerRoll(player);
                 }
             }
         }

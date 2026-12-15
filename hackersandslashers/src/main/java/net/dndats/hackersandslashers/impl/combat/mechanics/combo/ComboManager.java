@@ -48,7 +48,7 @@ import net.dndats.hackersandslashers.events.HnSWeaponUltimateAttackEvent;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.break_free.BreakFreeManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour.CombatParkourManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.movement.dodge.CombatDodgeManager;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.impl.manager.BondingManager;
@@ -188,7 +188,7 @@ public class ComboManager {
                     if (state.isPowerAttackCharging) {
                         Player clientPlayer = ClientUtils.getClientPlayer();
                         Animator.cancelAnimation(clientPlayer, PlayerAnimator.ACTION_LAYER);
-                        Animator.cancelAnimation(clientPlayer, PlayerAnimator.PARKOUR_LAYER);
+                        Animator.cancelAnimation(clientPlayer, PlayerAnimator.DODGE_LAYER);
 
                         // Clear active charging envelopment so it does not linger after hold release
                         EnvelopmentManager.clearAllEnvelopments(clientPlayer);
@@ -285,9 +285,9 @@ public class ComboManager {
         // Cancel any lingering charge pose on the action layer
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
-        if (!player.onGround() && CombatHelper.isPerformingParkour(player)) {
-            CombatParkourManager.interruptAerialParkour(player);
-        } else if (CombatHelper.isPerformingParkour(player)) {
+        if (!player.onGround() && CombatHelper.isPerformingDodge(player)) {
+            CombatDodgeManager.interruptAerialDodge(player);
+        } else if (CombatHelper.isPerformingDodge(player)) {
             queueAttack(player, false);
             return;
         }
@@ -611,7 +611,7 @@ public class ComboManager {
             if (state.queuedAttackTicks > 0) {
                 state.queuedAttackTicks--;
                 boolean canTriggerFromRoll = state.isRolling && state.rollStartTick != -1 && (player.tickCount - state.rollStartTick >= 7);
-                if (canTriggerFromRoll || (!CombatHelper.isPerformingParkour(player) && (state.currentMoveId == null || CombatHelper.isInAttackRecovery(player)))) {
+                if (canTriggerFromRoll || (!CombatHelper.isPerformingDodge(player) && (state.currentMoveId == null || CombatHelper.isInAttackRecovery(player)))) {
                     executeBufferedAttack(player, state);
                 }
             }
@@ -1366,7 +1366,7 @@ public class ComboManager {
                 PacketDistributor.sendToServer(new C2S_PacketTriggerPlayerDodge(playerData, 0, 0, 0, 0));
             }
 
-            Animator.cancelAnimation(player, PlayerAnimator.PARKOUR_LAYER);
+            Animator.cancelAnimation(player, PlayerAnimator.DODGE_LAYER);
 
             Vec3 look = player.getLookAngle();
             Vec3 forwardSlide = new Vec3(look.x, 0.0, look.z).normalize().scale(0.35);
@@ -1409,7 +1409,7 @@ public class ComboManager {
             return;
         }
 
-        if (CombatHelper.isPerformingParkour(player)) {
+        if (CombatHelper.isPerformingDodge(player)) {
             if (!CombatHelper.canBufferRollAttack(player)) {
                 return;
             }
@@ -1559,8 +1559,8 @@ public class ComboManager {
 
         Animator.cancelAnimation(player, PlayerAnimator.ACTION_LAYER);
 
-        if (!player.onGround() && CombatHelper.isPerformingParkour(player)) {
-            CombatParkourManager.interruptAerialParkour(player);
+        if (!player.onGround() && CombatHelper.isPerformingDodge(player)) {
+            CombatDodgeManager.interruptAerialDodge(player);
         }
 
         state.pendingTarget = Minecraft.getInstance().hitResult;

@@ -718,11 +718,7 @@ public class BladeTracker {
             return;
         }
 
-        float capsuleRadius = 0.35f;
-        var override = ItemHelper.resolveScriptStats(weapon);
-        if (override != null && override.hitboxData != null && override.hitboxData.hitboxRadius != null) {
-            capsuleRadius = override.hitboxData.hitboxRadius;
-        }
+        float capsuleRadius = resolveCapsuleRadius(weapon);
 
         Predicate<Vector3f> losValidator = (hitVec) -> {
             BlockHitResult blockHit = player.level().clip(
@@ -961,6 +957,9 @@ public class BladeTracker {
         double normalY = hitFace != null ? hitFace.getStepY() : 1.0;
         double normalZ = hitFace != null ? hitFace.getStepZ() : 0.0;
 
+        ItemStack weapon = isLeftHand ? player.getOffhandItem() : player.getMainHandItem();
+        float capsuleRadius = resolveCapsuleRadius(weapon);
+
         WeaponTrailOverride trailOverride = TrailRenderingHelper.getActiveTrailOverride(player);
         ResourceLocation trailId = trailOverride != null ? trailOverride.base_vfx : null;
         String trailParamsJson = (trailOverride != null
@@ -990,8 +989,20 @@ public class BladeTracker {
                 isJumpAttack,
                 isLeftHand,
                 trailId,
-                trailParamsJson
+                trailParamsJson,
+                capsuleRadius
         ));
+    }
+
+    private static float resolveCapsuleRadius(ItemStack weapon) {
+        if (weapon == null || weapon.isEmpty()) {
+            return 0.35f;
+        }
+        var override = ItemHelper.resolveScriptStats(weapon);
+        if (override != null && override.hitboxData != null && override.hitboxData.hitboxRadius != null) {
+            return override.hitboxData.hitboxRadius;
+        }
+        return 0.35f;
     }
 
     private static Vector3f computeSwingMoveDir(Vector3f lastTip, Vector3f currentBase, Vector3f currentTip) {

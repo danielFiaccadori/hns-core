@@ -1,9 +1,9 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.movement;
 
 import net.dndats.hackersandslashers.common.data.JumpStateData;
+import net.dndats.hackersandslashers.impl.combat.mechanics.movement.dodge.CombatDodgeManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.movement.jump.JumpOrigin;
 import net.dndats.hackersandslashers.impl.combat.mechanics.movement.jump.JumpStateManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.movement.parkour.CombatParkourManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
@@ -18,9 +18,9 @@ import java.util.stream.Stream;
 
 /**
  * Unit tests covering {@link JumpStateManager} state transitions, {@link JumpOrigin} permissions,
- * {@link JumpStateData} NBT serialization, and {@link CombatParkourManager} feature flags.
+ * {@link JumpStateData} NBT serialization, and {@link CombatDodgeManager} feature flags.
  */
-public class JumpAndParkourLogicTest {
+public class JumpAndDodgeLogicTest {
 
     private static HolderLookup.Provider createDummyLookup() {
         return new HolderLookup.Provider() {
@@ -60,30 +60,25 @@ public class JumpAndParkourLogicTest {
     @Test
     @DisplayName("JumpStateManager distinguishes voluntary ground jumps from cliff pushes and mid-air knockback")
     public void testJumpStateTransitions() {
-        // Voluntary jump from ground enables jump actions and roll fall negation while airborne
         JumpOrigin origin = JumpStateManager.evaluateJumpInitiation(JumpOrigin.NONE, true, false);
         Assertions.assertEquals(JumpOrigin.GROUND_JUMP, origin);
         Assertions.assertTrue(JumpStateManager.evaluateHasJumpedFromGround(origin, false, false));
         Assertions.assertTrue(JumpStateManager.evaluateCanNegateFallDamage(origin, false));
         Assertions.assertFalse(JumpStateManager.evaluateHasJumpedFromGround(origin, true, false));
 
-        // Consuming single-use jump attack disables extra jump actions while keeping fall negation intact
         JumpOrigin consumed = JumpStateManager.evaluateConsumption(origin);
         Assertions.assertEquals(JumpOrigin.GROUND_JUMP_CONSUMED, consumed);
         Assertions.assertFalse(JumpStateManager.evaluateHasJumpedFromGround(consumed, false, false));
         Assertions.assertTrue(JumpStateManager.evaluateCanNegateFallDamage(consumed, false));
 
-        // External knockback or un-dodged hit immediately interrupts jump and revokes fall negation
         JumpOrigin interrupted = JumpStateManager.evaluateInterruption(origin, false);
         Assertions.assertEquals(JumpOrigin.INTERRUPTED, interrupted);
         Assertions.assertFalse(JumpStateManager.evaluateHasJumpedFromGround(interrupted, false, false));
         Assertions.assertFalse(JumpStateManager.evaluateCanNegateFallDamage(interrupted, false));
 
-        // Knockback while walking/dropped off a ledge also remains ineligible
         Assertions.assertFalse(JumpStateManager.evaluateHasJumpedFromGround(JumpOrigin.NONE, false, false));
         Assertions.assertFalse(JumpStateManager.evaluateCanNegateFallDamage(JumpOrigin.NONE, false));
 
-        // Entering flight/water/climbable/passenger mid-air interrupts jump
         Assertions.assertEquals(
                 JumpOrigin.INTERRUPTED,
                 JumpStateManager.evaluateTickTransition(JumpOrigin.GROUND_JUMP, false, -0.2, true)
@@ -98,7 +93,6 @@ public class JumpAndParkourLogicTest {
                 JumpStateManager.evaluateJumpInitiation(JumpOrigin.INTERRUPTED, false, false)
         );
 
-        // Post-tick landing reset clears state back to NONE only when grounded with non-positive Y velocity
         Assertions.assertEquals(
                 JumpOrigin.GROUND_JUMP,
                 JumpStateManager.evaluateTickTransition(JumpOrigin.GROUND_JUMP, true, 0.42, false)
@@ -132,11 +126,11 @@ public class JumpAndParkourLogicTest {
     }
 
     @Test
-    @DisplayName("CombatParkourManager disables Grapple and Lean by default and keeps Roll energy cost active")
-    public void testParkourFeatureFlagsAndRollDefaults() {
-        Assertions.assertFalse(CombatParkourManager.ENABLE_GRAPPLE, "Grapple flag should default to false");
-        Assertions.assertFalse(CombatParkourManager.ENABLE_LEAN, "Lean flag should default to false");
-        Assertions.assertFalse(CombatParkourManager.canRoll(null));
+    @DisplayName("CombatDodgeManager disables Grapple and Lean by default and keeps Roll energy cost active")
+    public void testDodgeFeatureFlagsAndRollDefaults() {
+        Assertions.assertFalse(CombatDodgeManager.ENABLE_GRAPPLE, "Grapple flag should default to false");
+        Assertions.assertFalse(CombatDodgeManager.ENABLE_LEAN, "Lean flag should default to false");
+        Assertions.assertFalse(CombatDodgeManager.canRoll(null));
         Assertions.assertEquals(2.0f, EnergyCosts.ROLL, 0.001f);
     }
 }

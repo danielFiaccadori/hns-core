@@ -26,7 +26,7 @@ import static net.dndats.hackersandslashers.animations.PlayerAnimator.ATTACK_LAY
 import static net.dndats.hackersandslashers.animations.PlayerAnimator.DEFENSE_LAYER;
 
 /**
- * Client-side animation utility helper for triggering combat, defense, and parkour animations.
+ * Client-side animation utility helper for triggering combat, defense, and dodge animations.
  */
 @OnlyIn(Dist.CLIENT)
 public class Animator {
