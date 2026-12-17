@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hnscript.HnScriptMod;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -55,16 +56,12 @@ public class DynamicTextureManager {
 
         String trimmed = rawSource.trim();
 
-        if (ResourceHelper.isBase64Image(trimmed)) {
-            return registerFromBase64(identifier, trimmed, smoothMinification);
-        }
-
         ResourceLocation cached = CACHE.get(identifier);
         if (cached != null) {
             return cached;
         }
 
-        ResourceLocation parsedLoc = ResourceHelper.resolvePath(null, trimmed);
+        ResourceLocation parsedLoc = FancyPathParser.parseLocation(trimmed);
         if (parsedLoc != null) {
             byte[] bytes = ResourceHelper.readBytes(Minecraft.getInstance().getResourceManager(), parsedLoc);
             if (bytes != null && bytes.length > 0) {
@@ -73,7 +70,7 @@ public class DynamicTextureManager {
             return parsedLoc;
         }
 
-        return ResourceLocation.tryParse(trimmed);
+        return null;
     }
 
     /**

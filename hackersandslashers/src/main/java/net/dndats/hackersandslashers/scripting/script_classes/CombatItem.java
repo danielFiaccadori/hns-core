@@ -17,7 +17,6 @@ import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -27,14 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-@HnsObject(
-        value = "combat_item",
-        directory = "scripts/combat_items",
-        capability = ScriptEventCapability.BIDIRECTIONAL,
-        syncOrder = 30,
-        requireSetupBlock = true,
-        requireSetupId = false
-)
+@HnsObject(value = "combat_item", syncOrder = 30)
 public class CombatItem extends ItemScriptableObject {
 
     public static class ApplyToConfig {
@@ -61,37 +53,16 @@ public class CombatItem extends ItemScriptableObject {
         public Map<String, AttributeScalingConfig> attributes = new HashMap<>();
     }
 
-    /**
-     * Scaling configuration for attributes based on the weapon's level.
-     */
     public ProgressionScalingData progressionScaling = null;
-
-    /**
-     * Model scale override. Can be defined as a single float or a 3D scale vector [x, y, z].
-     */
     public List<Float> scale = null;
-
-    /**
-     * Visual model rendering offset vector [x, y, z].
-     */
     public List<Float> offset = null;
 
-    /**
-     * Fightstyle referenced by this item (e.g. {@code "hackersandslashers:sword"}).
-     * Inherits moveset combos and stance animations from the associated {@link FightStyle}.
-     */
     @HnsProperty(value = "fightstyle", scope = PropertyScope.SETUP_ONLY, scriptRef = true)
     public String fightstyle = null;
 
-    /**
-     * Category of the weapon: {@code MELEE} or {@code RANGED}.
-     */
     @HnsProperty(value = "weaponCategory", scope = PropertyScope.SETUP_ONLY, required = true)
     public WeaponCategory weaponCategory = null;
 
-    /**
-     * Weapon combat style / archetype (e.g., {@code DAGGER}, {@code SWORD}, {@code KATANA}, {@code KNIFE}, etc.).
-     */
     @HnsProperty(value = "weaponStyle", scope = PropertyScope.SETUP_ONLY)
     public String weaponStyle = null;
 

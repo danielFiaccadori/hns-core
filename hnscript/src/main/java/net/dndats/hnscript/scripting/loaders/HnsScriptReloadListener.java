@@ -68,6 +68,21 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
     }
 
     /**
+     * Returns an immutable snapshot mapping each normalized script ID to its original datapack file path.
+     *
+     * @return Map of normalized script IDs to original {@code sourceName} strings.
+     */
+    public Map<ResourceLocation, String> getParsedSourceNamesSnapshot() {
+        Map<ResourceLocation, String> sourceNames = new HashMap<>(this.parsedScripts.size());
+        this.parsedScripts.forEach((id, parsed) -> {
+            if (parsed != null && parsed.sourceName() != null && !parsed.sourceName().isBlank()) {
+                sourceNames.put(id, parsed.sourceName());
+            }
+        });
+        return Map.copyOf(sourceNames);
+    }
+
+    /**
      * Resolves the canonical {@link ResourceLocation} ID for a discovered script file.
      * Defaults to namespace + simple filename without extension, and can be overridden by loaders
      * that preserve relative subdirectories (e.g. {@code moves/mobs/zombie_attack}).

@@ -333,6 +333,7 @@ public final class HnsSchemaExporter {
         prop.addProperty("name", binding.primaryKey());
         prop.addProperty("required", binding.annotation().required());
         prop.addProperty("scriptRef", binding.annotation().scriptRef());
+        prop.addProperty("assetRef", binding.annotation().assetRef());
 
         Class<?> rawType = binding.rawType();
         Type genericType = binding.genericType();

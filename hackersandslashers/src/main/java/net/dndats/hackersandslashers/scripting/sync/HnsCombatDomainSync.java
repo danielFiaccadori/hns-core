@@ -91,12 +91,17 @@ public final class HnsCombatDomainSync {
         HnsObjectSchema<RuneDefinition> schema = HnsObjectSchema.of(RuneDefinition.class);
         ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
             syncedIds.add(id);
-            RuneDefinition existing = RuneDefinitionLoader.INSTANCE.runes.get(id);
-            if (existing != null) {
-                existing.populateFromParsedScript(parsed);
+            RuneDefinition target = RuneDefinitionLoader.INSTANCE.runes.get(id);
+            if (target != null) {
+                target.populateFromParsedScript(parsed);
             } else {
-                RuneDefinitionLoader.INSTANCE.runes.put(id, schema.fromParsedScript(parsed, id));
+                target = schema.fromParsedScript(parsed, id);
+                RuneDefinitionLoader.INSTANCE.runes.put(id, target);
             }
+            target.setItemTexture(RuneDefinitionLoader.resolveSyncedAssetPath(parsed, id, target.itemTexture()));
+            target.setRuneTooltipNameDecorator(
+                    RuneDefinitionLoader.resolveSyncedAssetPath(parsed, id, target.runeTooltipNameDecorator())
+            );
         });
         RuneDefinitionLoader.INSTANCE.runes.keySet().retainAll(syncedIds);
     }

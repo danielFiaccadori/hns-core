@@ -22,19 +22,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Data-driven lifetime animation profile composed of named scalar channels
- * ({@code alpha}, {@code additive}, {@code glow}, {@code scale}), each defined by normalized
- * keyframes ({@code at} in {@code [0.0, 1.0]}) with per-segment easing curves.
- */
 @HnsComponent(value = "channels", allowDynamicKeys = true)
 @HnsObject(
         value = "animatable_channel",
         directory = "scripts/vfx_channels",
         capability = ScriptEventCapability.NONE,
         syncOrder = 10,
-        requireSetupBlock = false,
-        requireSetupId = false
+        requireSetupBlock = false
 )
 public class AnimatableChannelProfile extends ScriptableObject {
 

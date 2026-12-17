@@ -17,13 +17,9 @@ import net.dndats.hnscript.api.annotations.HnsAction;
 import net.dndats.hnscript.api.annotations.HnsParam;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -32,36 +28,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Declarative {@link HnsAction} definitions for gameplay mutations: damage/defense modification,
- * healing, combustion, status effects, attributes, energy/resources, fightstyle overrides, and attacks.
- */
 public final class CombatGameplayActions {
 
     private static final String ENERGY_RESOURCE = "hackersandslashers:energy";
 
     private CombatGameplayActions() {
-    }
-
-    @HnsAction("igniteTarget")
-    public static void igniteTarget(
-            CombatContext context,
-            @HnsParam(value = "duration", defaultInt = 3) int duration
-    ) {
-        Entity target = CombatActionSupport.resolveTargetSubject(context);
-        if (target != null) {
-            target.igniteForSeconds(duration);
-        }
-    }
-
-    @HnsAction("heal")
-    public static void heal(
-            CombatContext context,
-            @HnsParam(value = "amount", defaultDouble = 2.0) float amount
-    ) {
-        if (CombatActionSupport.resolveActorSubject(context) instanceof LivingEntity living) {
-            living.heal(amount);
-        }
     }
 
     @HnsAction("modifyComboStep")
@@ -163,35 +134,6 @@ public final class CombatGameplayActions {
         if ((living.level() == null || !living.level().isClientSide()) && resource != null) {
             double resolvedValue = params.has("value") ? params.getDouble("value", value) : value;
             CombatResourceHelper.set(living, resource, resolvedValue);
-        }
-    }
-
-    @HnsAction("applyEffect")
-    public static void applyEffect(
-            CombatContext context,
-            ActionParams params,
-            @HnsParam("effect") ResourceLocation effectLoc,
-            @HnsParam(value = "target", defaultString = "TARGET") String target
-    ) {
-        if (effectLoc == null) {
-            return;
-        }
-        Holder<MobEffect> effectHolder = BuiltInRegistries.MOB_EFFECT.getHolder(effectLoc).orElse(null);
-        if (effectHolder == null) {
-            return;
-        }
-        if (context.hasExplicitSubject() && !params.has("target")) {
-            if (context.subject() instanceof LivingEntity living) {
-                living.addEffect(createEffectInstance(effectHolder, params));
-            }
-            return;
-        }
-        String targetType = target != null ? target.toUpperCase() : "TARGET";
-        if ((targetType.equals("TARGET") || targetType.equals("BOTH")) && context.target() instanceof LivingEntity living) {
-            living.addEffect(createEffectInstance(effectHolder, params));
-        }
-        if ((targetType.equals("PLAYER") || targetType.equals("BOTH")) && context.player() != null) {
-            context.player().addEffect(createEffectInstance(effectHolder, params));
         }
     }
 
@@ -297,15 +239,6 @@ public final class CombatGameplayActions {
         if (player != null) {
             FightStyleManager.clearRedirectedStyle(player);
         }
-    }
-
-    private static MobEffectInstance createEffectInstance(Holder<MobEffect> effectHolder, ActionParams params) {
-        int duration = params.getInt("duration", 60);
-        int amplifier = params.getInt("amplifier", 0);
-        boolean ambient = params.getBoolean("ambient", false);
-        boolean visible = params.getBoolean("visible", true);
-        boolean showIcon = params.has("showIcon") ? params.getBoolean("showIcon", visible) : visible;
-        return new MobEffectInstance(effectHolder, duration, amplifier, ambient, visible, showIcon);
     }
 
     private static void executeCustomAttackOrTrigger(

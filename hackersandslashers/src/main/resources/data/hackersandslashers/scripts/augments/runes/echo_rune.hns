@@ -6,7 +6,7 @@ augment {
     setup {
         type = "RUNE"
         name = "&bEcho Rune"
-        colorModifier = "#00FFFF"
+        colorModifier = "#0400ffff"
     }
 
     runeTooltipNameDecorator = "data/hackersandslashers/icons/rune_flourish.png"

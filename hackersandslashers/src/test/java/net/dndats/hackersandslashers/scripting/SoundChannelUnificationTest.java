@@ -39,7 +39,7 @@ import java.util.stream.Stream;
 public class SoundChannelUnificationTest {
 
     @Test
-    @DisplayName("FightStyle combo steps resolve script-relative .ogg and inline Base64 sounds uniformly")
+    @DisplayName("FightStyle combo steps resolve script-relative and parent-relative .ogg sounds while ignoring inline Base64")
     public void testFightStyleSoundResolution() {
         HnsBootstrapManager.ensureBootstrapped();
 
@@ -50,7 +50,14 @@ public class SoundChannelUnificationTest {
         ResourceLocation expectedSwingOgg = ResourceLocation.fromNamespaceAndPath(
                 "myweapon", "scripts/fightstyles/battleaxe/custom_axe_swing.ogg"
         );
-        Function<ResourceLocation, byte[]> resolver = loc -> expectedSwingOgg.equals(loc) ? fakeOgg1 : null;
+        ResourceLocation expectedSharedOgg = ResourceLocation.fromNamespaceAndPath(
+                "myweapon", "scripts/fightstyles/shared_impact.ogg"
+        );
+        Function<ResourceLocation, byte[]> resolver = loc -> {
+            if (expectedSwingOgg.equals(loc)) return fakeOgg1;
+            if (expectedSharedOgg.equals(loc)) return fakeOgg2;
+            return null;
+        };
         ResourceHelper.registerFallbackByteResolver(resolver);
         try {
             String styleSource = """
@@ -73,6 +80,7 @@ public class SoundChannelUnificationTest {
                                                 }
                                             ]
                                             impact = [
+                                                "../shared_impact.ogg",
                                                 "%s"
                                             ]
                                         }
@@ -103,8 +111,11 @@ public class SoundChannelUnificationTest {
             Assertions.assertEquals(1.15f, swing0.volume, 0.001f);
 
             SoundLayer impact0 = steps.get(0).sounds.get("impact").get(0);
-            Assertions.assertTrue(impact0.sound.startsWith("myweapon:inline_sound_"));
+            Assertions.assertEquals("myweapon:scripts/fightstyles/shared_impact", impact0.sound);
             Assertions.assertArrayEquals(fakeOgg2, AssetLoader.INSTANCE.getSound(ResourceLocation.parse(impact0.sound)));
+
+            SoundLayer rejectedBase64Impact = steps.get(0).sounds.get("impact").get(1);
+            Assertions.assertFalse(rejectedBase64Impact.sound.startsWith("myweapon:inline_sound_"));
 
             SoundLayer swing1 = steps.get(1).sounds.get("swing").get(0);
             Assertions.assertEquals("myweapon:scripts/fightstyles/battleaxe/custom_axe_swing", swing1.sound);

@@ -2,55 +2,67 @@ package net.dndats.hackersandslashers.client.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.dndats.hnscript.client.utils.DynamicTextureManager;
-import net.dndats.hackersandslashers.common.data.RuneData;
-import net.dndats.hackersandslashers.common.setup.ModDataComponents;
-import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
+import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hnscript.client.utils.DynamicTextureManager;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 /**
- * Helper class for rendering dynamic custom textures onto RuneItem stacks with full alpha blending support.
+ * Helper class for rendering dynamic custom textures (static or spritesheet-animated)
+ * onto RuneItem stacks with full alpha blending support.
  */
 public class RuneItemRendererHelper {
 
-    /**
-     * Attempts to render a custom item texture for the given rune item stack.
-     *
-     * @param stack         The rune item stack.
-     * @param poseStack     The active PoseStack.
-     * @param buffer        The MultiBufferSource.
-     * @param packedLight   Packed light coordinates.
-     * @param packedOverlay Packed overlay coordinates.
-     * @return True if a custom texture was rendered, false if default model should render.
-     */
-    public static boolean renderCustomRuneTexture(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        RuneData data = stack.get(ModDataComponents.RUNE_DATA.get());
-        if (data == null || data.runeId() == null) {
-            return false;
-        }
+    public record ResolvedRuneTexture(ResourceLocation texture, TrailRenderingHelper.SpriteSheetUV uv) {
+    }
 
-        RuneDefinition def = RuneDefinitionLoader.INSTANCE.getRune(data.runeId());
+    @Nullable
+    public static ResolvedRuneTexture resolveRuneTexture(ItemStack stack) {
+        RuneDefinition def = RuneManager.getRuneDefinition(stack);
         if (def == null || def.itemTexture() == null || def.itemTexture().isBlank()) {
-            return false;
+            return null;
         }
 
-        ResourceLocation texture = DynamicTextureManager.resolveOrRegister("rune_icon_" + def.id(), def.itemTexture());
+        RuneDefinition.ItemTextureAnimationConfig anim = def.itemTextureAnimation();
+        boolean animated = anim != null && (anim.totalFrames > 1 || anim.columns > 1 || anim.rows > 1);
+        ResourceLocation texture = DynamicTextureManager.resolveOrRegister("rune_icon_" + def.id(), def.itemTexture(), !animated);
         if (texture == null) {
+            return null;
+        }
+
+        TrailRenderingHelper.SpriteSheetUV uv;
+        if (animated) {
+            float fps = anim.fps > 0.0f ? anim.fps : 10.0f;
+            int totalFrames = Math.max(1, anim.totalFrames);
+            float cycleMs = Math.max(1.0f, (totalFrames / fps) * 1000.0f);
+            float progress = (System.currentTimeMillis() % (long) cycleMs) / cycleMs;
+            uv = TrailRenderingHelper.calculateSpriteSheetUV(progress, anim, false);
+        } else {
+            uv = new TrailRenderingHelper.SpriteSheetUV(0.0f, 1.0f, 0.0f, 1.0f);
+        }
+
+        return new ResolvedRuneTexture(texture, uv);
+    }
+
+    public static boolean renderCustomRuneTexture(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+        ResolvedRuneTexture resolved = resolveRuneTexture(stack);
+        if (resolved == null) {
             return false;
         }
 
-        VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentCull(texture));
+        VertexConsumer consumer = buffer.getBuffer(RenderType.entityTranslucentCull(resolved.texture()));
         Matrix4f matrix = poseStack.last().pose();
+        TrailRenderingHelper.SpriteSheetUV uv = resolved.uv();
 
-        // Render front face (facing +Z in [0, 1] unit space)
-        renderQuad(consumer, matrix, 0f, 0f, 1f, 1f, 0.501f, 0f, 1f, 1f, 0f, packedLight, packedOverlay, 0f, 0f, 1f);
-        // Render back face (facing -Z in [0, 1] unit space)
-        renderQuad(consumer, matrix, 1f, 0f, 0f, 1f, 0.499f, 0f, 1f, 1f, 0f, packedLight, packedOverlay, 0f, 0f, -1f);
+        // Map top of cell (v0) to y=1 and bottom of cell (v1) to y=0 in 3D item space
+        renderQuad(consumer, matrix, 0f, 0f, 1f, 1f, 0.501f, uv.u0(), uv.v1(), uv.u1(), uv.v0(), packedLight, packedOverlay, 0f, 0f, 1f);
+        renderQuad(consumer, matrix, 1f, 0f, 0f, 1f, 0.499f, uv.u0(), uv.v1(), uv.u1(), uv.v0(), packedLight, packedOverlay, 0f, 0f, -1f);
 
         return true;
     }

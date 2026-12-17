@@ -16,17 +16,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Represents the root data structure of a mob behavior override script file.
- * Located under {@code data/<modid>/scripts/mob_modifiers/}.
- */
 @HnsObject(
         value = "mob_modifiers",
-        directory = "scripts/mob_modifiers",
         capability = ScriptEventCapability.NONE,
-        syncOrder = 40,
-        requireSetupBlock = true,
-        requireSetupId = false
+        syncOrder = 40
 )
 public class MobModifiersOverride extends ScriptableObject {
 

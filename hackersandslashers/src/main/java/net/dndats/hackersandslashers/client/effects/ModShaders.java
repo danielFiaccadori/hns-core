@@ -68,6 +68,9 @@ public class ModShaders {
     }
 
     private static ShaderInstance hitstopMotionBlurShader;
+    private static ShaderInstance inspectionSmokeShader;
+    private static ShaderInstance inspectionFloorShader;
+    private static ShaderInstance inspectionSlotShader;
 
     public static void setHitstopMotionBlurShader(ShaderInstance shader) {
         hitstopMotionBlurShader = shader;
@@ -76,5 +79,32 @@ public class ModShaders {
     @Nullable
     public static ShaderInstance getHitstopMotionBlurShader() {
         return hitstopMotionBlurShader;
+    }
+
+    public static void setInspectionSmokeShader(ShaderInstance shader) {
+        inspectionSmokeShader = shader;
+    }
+
+    @Nullable
+    public static ShaderInstance getInspectionSmokeShader() {
+        return inspectionSmokeShader;
+    }
+
+    public static void setInspectionFloorShader(ShaderInstance shader) {
+        inspectionFloorShader = shader;
+    }
+
+    @Nullable
+    public static ShaderInstance getInspectionFloorShader() {
+        return inspectionFloorShader;
+    }
+
+    public static void setInspectionSlotShader(ShaderInstance shader) {
+        inspectionSlotShader = shader;
+    }
+
+    @Nullable
+    public static ShaderInstance getInspectionSlotShader() {
+        return inspectionSlotShader;
     }
 }

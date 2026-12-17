@@ -18,18 +18,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Unified definition of a weapon visual effect ({@code weapon_vfx}) loaded from datapacks.
- * Supports swing ribbon trails, blade coating envelopments, thickness layers, and impact/terrain particles.
- * Extends {@link WeaponVisualEffect} / {@link VisualEffectDefinition}.
- */
 @HnsObject(
         value = "weapon_vfx",
         directory = "scripts/weapon_vfx",
         capability = ScriptEventCapability.CLIENT_SIDE,
-        syncOrder = 70,
-        requireSetupBlock = true,
-        requireSetupId = false
+        syncOrder = 70
 )
 public class TrailDefinition extends WeaponVisualEffect {
 

@@ -18,16 +18,23 @@ import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 )
 public class AugmentVisualsComponent implements ScriptComponent {
 
-    @HnsProperty("itemTexture")
+    @HnsProperty(value = "itemTexture", assetRef = true)
     private String itemTexture;
-    @HnsProperty("runeTooltipNameDecorator")
+    @HnsProperty("itemTextureAnimation")
+    private RuneDefinition.ItemTextureAnimationConfig itemTextureAnimation;
+    @HnsProperty(value = "runeTooltipNameDecorator", assetRef = true)
     private String runeTooltipNameDecorator;
 
     public AugmentVisualsComponent() {
     }
 
     public AugmentVisualsComponent(String itemTexture, String runeTooltipNameDecorator) {
+        this(itemTexture, null, runeTooltipNameDecorator);
+    }
+
+    public AugmentVisualsComponent(String itemTexture, RuneDefinition.ItemTextureAnimationConfig itemTextureAnimation, String runeTooltipNameDecorator) {
         this.itemTexture = itemTexture;
+        this.itemTextureAnimation = itemTextureAnimation;
         this.runeTooltipNameDecorator = runeTooltipNameDecorator;
     }
 
@@ -40,6 +47,10 @@ public class AugmentVisualsComponent implements ScriptComponent {
         return this.itemTexture;
     }
 
+    public RuneDefinition.ItemTextureAnimationConfig getItemTextureAnimation() {
+        return this.itemTextureAnimation;
+    }
+
     public String getRuneTooltipNameDecorator() {
         return this.runeTooltipNameDecorator;
     }
@@ -48,6 +59,7 @@ public class AugmentVisualsComponent implements ScriptComponent {
     public void applyTo(ScriptableObject owner) {
         if (owner instanceof RuneDefinition def) {
             def.setItemTexture(this.itemTexture);
+            def.setItemTextureAnimation(this.itemTextureAnimation);
             def.setRuneTooltipNameDecorator(this.runeTooltipNameDecorator);
         }
     }

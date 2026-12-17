@@ -10,7 +10,7 @@ import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import net.dndats.hnscript.utils.FancyLogger;
-import net.dndats.hnscript.utils.helper.HnsSoundHelper;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -64,7 +64,7 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         Map<ResourceLocation, T> loaded = new HashMap<>();
         String errorCategory = this.schema.getCanonicalRootType().toUpperCase(Locale.ROOT) + "_LOAD_ERROR";
 
-        HnsSoundHelper.withResourceManager(resourceManager, () -> {
+        FancyPathParser.withResourceManager(resourceManager, () -> {
             for (Map.Entry<ResourceLocation, JsonElement> entry : object.entrySet()) {
                 ResourceLocation fileId = entry.getKey();
                 JsonElement element = entry.getValue();

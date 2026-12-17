@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModelPar
 import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
 import net.dndats.hnscript.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.animation.AnimationDefinition;
@@ -125,7 +126,7 @@ public final class BedrockVfxRenderHelper {
         if (rawTexturePath == null || rawTexturePath.isBlank()) {
             return null;
         }
-        ResourceLocation resolved = ResourceHelper.resolvePath(null, rawTexturePath);
+        ResourceLocation resolved = FancyPathParser.parseLocation(rawTexturePath);
         if (resolved == null) {
             return null;
         }
@@ -218,7 +219,7 @@ public final class BedrockVfxRenderHelper {
 
     @Nullable
     private static byte[] loadModelOrAnimationBytes(String rawPath, String defaultExt) {
-        ResourceLocation loc = ResourceHelper.resolvePath(null, rawPath);
+        ResourceLocation loc = FancyPathParser.parseLocation(rawPath);
         if (loc == null) {
             return null;
         }

@@ -26,5 +26,9 @@
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst.@Tooltip": "Ativa o efeito de burst ao causar um acerto crítico.",
   "text.autoconfig.hackersandslashers.option.clientConfig.enable_critical_burst": "Ativar efeito de burst",
   "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov.@Tooltip": "Campo de visão usado ao renderizar o jogador durante animações em primeira pessoa.",
-  "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov": "FOV da animação em 1ª pessoa"
+  "text.autoconfig.hackersandslashers.option.clientConfig.first_person_animation_fov": "FOV da animação em 1ª pessoa",
+  "gui.hackersandslashers.player_inspect": "Inspeção",
+  "gui.hackersandslashers.empty_rune_slot": "Espaço de Runa Vazio",
+  "gui.hackersandslashers.tab.inventory": "Inventário",
+  "gui.hackersandslashers.tab.inspection": "Inspeção"
 }

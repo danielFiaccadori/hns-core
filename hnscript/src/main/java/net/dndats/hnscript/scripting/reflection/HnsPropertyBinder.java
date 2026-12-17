@@ -11,6 +11,7 @@ import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.dndats.hnscript.utils.helper.HnsTypeCoercionHelper;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -183,6 +184,7 @@ public final class HnsPropertyBinder {
                 binding.rawType(),
                 binding.genericType(),
                 meta.scriptRef(),
+                meta.assetRef(),
                 defaultNamespace,
                 ownerName + "." + binding.primaryKey()
         );
@@ -290,12 +292,29 @@ public final class HnsPropertyBinder {
      * raw Gson types, and nested component classes).
      */
     @Nullable
+    public static Object coerceJsonElement(
+            @Nullable JsonElement element,
+            Class<?> targetType,
+            @Nullable Type genericType,
+            boolean scriptRef,
+            @Nullable String defaultNamespace,
+            String diagnosticPath
+    ) {
+        return coerceJsonElement(element, targetType, genericType, scriptRef, false, defaultNamespace, diagnosticPath);
+    }
+
+    /**
+     * Converts a {@link JsonElement} into an instance of {@code targetType} with optional
+     * {@code scriptRef} (logical script ID) or {@code assetRef} ({@link FancyPathParser}) coercion.
+     */
+    @Nullable
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object coerceJsonElement(
             @Nullable JsonElement element,
             Class<?> targetType,
             @Nullable Type genericType,
             boolean scriptRef,
+            boolean assetRef,
             @Nullable String defaultNamespace,
             String diagnosticPath
     ) {
@@ -327,6 +346,9 @@ public final class HnsPropertyBinder {
             if (str == null) {
                 return null;
             }
+            if (assetRef) {
+                return FancyPathParser.parseString(str, resolveAssetContext(ns));
+            }
             if (scriptRef) {
                 ResourceLocation resolved = ScriptIdHelper.resolveScriptId(str, ns);
                 return resolved != null ? resolved.toString() : null;
@@ -338,6 +360,9 @@ public final class HnsPropertyBinder {
             String str = extractAsString(element);
             if (str == null || str.isBlank()) {
                 return null;
+            }
+            if (assetRef) {
+                return FancyPathParser.parseLocation(str, resolveAssetContext(ns));
             }
             if (scriptRef || !str.contains(":")) {
                 return ScriptIdHelper.resolveScriptId(str, ns);
@@ -403,14 +428,14 @@ public final class HnsPropertyBinder {
                 JsonArray arr = element.getAsJsonArray();
                 for (int i = 0; i < arr.size(); i++) {
                     Object item = coerceJsonElement(
-                            arr.get(i), elemClass, elemGeneric, scriptRef, ns, diagnosticPath + "[" + i + "]"
+                            arr.get(i), elemClass, elemGeneric, scriptRef, assetRef, ns, diagnosticPath + "[" + i + "]"
                     );
                     if (item != null) {
                         converted.add(item);
                     }
                 }
             } else {
-                Object single = coerceJsonElement(element, elemClass, elemGeneric, scriptRef, ns, diagnosticPath);
+                Object single = coerceJsonElement(element, elemClass, elemGeneric, scriptRef, assetRef, ns, diagnosticPath);
                 if (single != null) {
                     converted.add(single);
                 }
@@ -434,7 +459,7 @@ public final class HnsPropertyBinder {
             for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
                 Object key = coerceMapKey(entry.getKey(), keyClass, scriptRef, ns, diagnosticPath);
                 Object val = coerceJsonElement(
-                        entry.getValue(), valClass, valGeneric, scriptRef, ns, diagnosticPath + "." + entry.getKey()
+                        entry.getValue(), valClass, valGeneric, scriptRef, assetRef, ns, diagnosticPath + "." + entry.getKey()
                 );
                 if (key != null && val != null) {
                     result.put(key, val);
@@ -538,6 +563,9 @@ public final class HnsPropertyBinder {
         if (!HnsTypeCoercionHelper.UNSET_STRING_SENTINEL.equals(meta.defaultString())) {
             String defStr = meta.defaultString();
             if (rawType == String.class) {
+                if (meta.assetRef()) {
+                    return FancyPathParser.parseString(defStr, resolveAssetContext(ns));
+                }
                 if (meta.scriptRef()) {
                     ResourceLocation loc = ScriptIdHelper.resolveScriptId(defStr, ns);
                     return loc != null ? loc.toString() : null;
@@ -545,6 +573,9 @@ public final class HnsPropertyBinder {
                 return defStr;
             }
             if (rawType == ResourceLocation.class) {
+                if (meta.assetRef()) {
+                    return FancyPathParser.parseLocation(defStr, resolveAssetContext(ns));
+                }
                 return meta.scriptRef() || !defStr.contains(":")
                         ? ScriptIdHelper.resolveScriptId(defStr, ns)
                         : ResourceLocation.tryParse(defStr.trim());
@@ -703,5 +734,17 @@ public final class HnsPropertyBinder {
 
     private static boolean isVowel(char c) {
         return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';
+    }
+
+    @Nullable
+    private static ResourceLocation resolveAssetContext(String defaultNs) {
+        ResourceLocation active = FancyPathParser.currentScriptSource();
+        if (active != null) {
+            return active;
+        }
+        String safeNs = (defaultNs != null && !defaultNs.isBlank())
+                ? defaultNs.trim()
+                : HnScriptMod.defaultNamespace();
+        return ResourceLocation.tryBuild(safeNs, "__property__");
     }
 }

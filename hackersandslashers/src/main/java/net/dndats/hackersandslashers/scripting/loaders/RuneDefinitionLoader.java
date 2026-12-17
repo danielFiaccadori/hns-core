@@ -12,8 +12,8 @@ import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.utils.FancyLogger;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
-import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -52,39 +52,18 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
     }
 
     private void preloadBuiltinEntry(String subPath, String idName, Map<ResourceLocation, RuneDefinition> target) {
-        InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/scripts/augments/" + subPath + ".hns");
+        String resourcePath = "scripts/augments/" + subPath + ".hns";
+        InputStream rawStream = getClass().getResourceAsStream("/data/hackersandslashers/" + resourcePath);
 
         if (rawStream != null) {
             try (InputStream stream = rawStream) {
-                ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(stream, idName);
+                ResourceLocation sourceContext = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, resourcePath);
+                ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(stream, sourceContext.toString());
                 if (parsed != null) {
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, idName);
                     RuneDefinition def = HnsObjectSchema.of(RuneDefinition.class).fromParsedScript(parsed, id);
-
-                    String itemTex = def.itemTexture();
-                    if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {
-                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(id, itemTex);
-                        if (resolvedLocation != null) {
-                            String base64 = ResourceHelper.readAsBase64(null, resolvedLocation);
-                            if (base64 != null) {
-                                itemTex = base64;
-                            }
-                        }
-                    }
-
-                    String decorator = def.runeTooltipNameDecorator();
-                    if (decorator != null && !ResourceHelper.isBase64Image(decorator)) {
-                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(id, decorator);
-                        if (resolvedLocation != null) {
-                            String base64 = ResourceHelper.readAsBase64(null, resolvedLocation);
-                            if (base64 != null) {
-                                decorator = base64;
-                            }
-                        }
-                    }
-
-                    def.setItemTexture(itemTex);
-                    def.setRuneTooltipNameDecorator(decorator);
+                    def.setItemTexture(resolveRuneAsset(null, sourceContext, def.itemTexture()));
+                    def.setRuneTooltipNameDecorator(resolveRuneAsset(null, sourceContext, def.runeTooltipNameDecorator()));
                     target.put(id, def);
                 }
             } catch (Exception e) {
@@ -122,7 +101,7 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
         Map<ResourceLocation, RuneDefinition> loaded = new HashMap<>();
         HnsObjectSchema<RuneDefinition> schema = HnsObjectSchema.of(RuneDefinition.class);
 
-        map.forEach((rawId, json) -> {
+        FancyPathParser.withResourceManager(resourceManager, () -> map.forEach((rawId, json) -> {
             try {
                 if (json.isJsonObject()) {
                     JsonObject jsonObj = json.getAsJsonObject();
@@ -137,41 +116,16 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
                             ? schema.fromParsedScript(parsed, id)
                             : schema.fromJson(jsonObj, id);
 
-                    String itemTex = def.itemTexture();
-                    if (itemTex != null && !ResourceHelper.isBase64Image(itemTex)) {
-                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(rawId, itemTex);
-                        if (resolvedLocation != null) {
-                            String base64 = ResourceHelper.readAsBase64(resourceManager, resolvedLocation);
-                            if (base64 != null) {
-                                itemTex = base64;
-                            } else {
-                                itemTex = resolvedLocation.toString();
-                            }
-                        }
-                    }
-
-                    String decorator = def.runeTooltipNameDecorator();
-                    if (decorator != null && !ResourceHelper.isBase64Image(decorator)) {
-                        ResourceLocation resolvedLocation = ResourceHelper.resolvePath(rawId, decorator);
-                        if (resolvedLocation != null) {
-                            String base64 = ResourceHelper.readAsBase64(resourceManager, resolvedLocation);
-                            if (base64 != null) {
-                                decorator = base64;
-                            } else {
-                                decorator = resolvedLocation.toString();
-                            }
-                        }
-                    }
-
-                    def.setItemTexture(itemTex);
-                    def.setRuneTooltipNameDecorator(decorator);
+                    ResourceLocation sourceContext = resolveContextLocation(rawId, parsed);
+                    def.setItemTexture(resolveRuneAsset(resourceManager, sourceContext, def.itemTexture()));
+                    def.setRuneTooltipNameDecorator(resolveRuneAsset(resourceManager, sourceContext, def.runeTooltipNameDecorator()));
                     loaded.put(id, def);
                 }
             } catch (Exception e) {
                 FancyLogger.recordDatapackError("RUNE_PARSE", rawId.toString(),
                         "JSON parsing error: " + e.getMessage(), "Check JSON syntax and field types.");
             }
-        });
+        }));
 
         if (loaded.isEmpty()) {
             HackersAndSlashers.LOGGER.warn("No augment definitions found in datapacks; reloading built-in fallbacks.");
@@ -181,6 +135,33 @@ public class RuneDefinitionLoader extends HnsScriptReloadListener {
         replaceMapContents(runes, loaded);
         PublicScriptRegistry.replaceCategory("augment", runes.values());
         HackersAndSlashers.LOGGER.info("Loaded {} augment definitions from datapacks", runes.size());
+    }
+
+    /**
+     * Resolves a synced rune asset path against the script's original {@code sourceName} when available.
+     *
+     * @param parsed     Parsed script carrying the original datapack file path.
+     * @param fallbackId Normalized augment identifier used if {@code sourceName} is unavailable.
+     * @param rawPath    Raw texture path string from the script.
+     * @return Canonical resolved {@link ResourceLocation} string, or {@code null} for invalid/inline Base64 input.
+     */
+    public static String resolveSyncedAssetPath(ParsedHnsScript parsed, ResourceLocation fallbackId, String rawPath) {
+        if (rawPath == null || rawPath.isBlank()) {
+            return rawPath;
+        }
+        ResourceLocation contextLoc = resolveContextLocation(fallbackId, parsed);
+        return FancyPathParser.parseString(rawPath, contextLoc);
+    }
+
+    private static ResourceLocation resolveContextLocation(ResourceLocation fallbackId, ParsedHnsScript parsed) {
+        return FancyPathParser.parseSourceLocation(parsed != null ? parsed.sourceName() : null, fallbackId);
+    }
+
+    private static String resolveRuneAsset(ResourceManager resourceManager, ResourceLocation contextLoc, String rawPath) {
+        if (rawPath == null || rawPath.isBlank()) {
+            return rawPath;
+        }
+        return FancyPathParser.parse(rawPath, contextLoc, resourceManager).asString();
     }
 
     private static String normalizeAugmentPath(String path) {

@@ -14,6 +14,9 @@ import net.dndats.hnscript.scripting.ast.ScriptExpression;
 import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.loaders.AnnotatedScriptObjectLoader;
+import net.dndats.hnscript.scripting.reflection.HnsPropertyBinder;
+import net.dndats.hnscript.scripting.registry.HnsObjectRegistry;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.dndats.hnscript.utils.helper.HnsParserHelper;
@@ -28,11 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Dedicated pure-Java recursive descent parser for the .hns script format.
- * Enforces mandatory single top-level root object declarations, variable scoping qualifiers
- * (static, local, persistent), and procedural event blocks.
- */
 public final class HnsExtensionParser {
 
     private record ParsedKey(String name, boolean isQuoted) {}
@@ -490,13 +488,15 @@ public final class HnsExtensionParser {
             }
 
             ScriptSymbolTable symbolTable = buildCurrentSymbolTable();
+            Set<String> ownerEventParams = resolveOwnerPropertyNames(this.currentRootType);
             ScriptEventBlock scriptBlock = ScriptStatementParser.parseEventBlock(
                     eventBlock.content(),
                     eventBlock.startLine(),
                     eventBlock.startCol(),
                     eventTrigger,
                     capability,
-                    symbolTable
+                    symbolTable,
+                    ownerEventParams
             );
             if (registerRootBlocks) {
                 this.eventBlocks.put(eventKey.name(), scriptBlock);
@@ -1068,5 +1068,17 @@ public final class HnsExtensionParser {
 
     private HnsParseException error(ErrorCodeEnum errorCode, String message, int errLine, int errCol) {
         return new HnsParseException(message, errorCode, this.sourceName, errLine, errCol);
+    }
+
+    private static Set<String> resolveOwnerPropertyNames(@Nullable String rootType) {
+        AnnotatedScriptObjectLoader<?> loader = HnsObjectRegistry.getLoaderByRootType(rootType);
+        if (loader == null || loader.getSchema() == null) {
+            return Collections.emptySet();
+        }
+        Set<String> names = new LinkedHashSet<>();
+        for (HnsPropertyBinder.PropertyBinding binding : loader.getSchema().getPropertyBindings()) {
+            names.add(binding.primaryKey());
+        }
+        return names;
     }
 }

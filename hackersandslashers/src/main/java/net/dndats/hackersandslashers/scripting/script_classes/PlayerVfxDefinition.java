@@ -6,18 +6,11 @@ import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Definition of a reusable player-attached Blockbench VFX ({@code player_vfx}) loaded from datapacks.
- * Supports single-model setups or multi-layer {@code layers} arrays, bone attachment ({@code rootBone}),
- * animation settings, transforms, render parameters, {@code param var} overrides, and visual-only events.
- */
 @HnsObject(
         value = "player_vfx",
         directory = "scripts/player_vfx",
         capability = ScriptEventCapability.CLIENT_SIDE,
         syncOrder = 80,
-        requireSetupBlock = true,
-        requireSetupId = false,
         allowDynamicKeys = true
 )
 public class PlayerVfxDefinition extends VisualEffectDefinition {
@@ -55,6 +48,6 @@ public class PlayerVfxDefinition extends VisualEffectDefinition {
                     "Missing required setup field 'model' or 'layers' array in player_vfx."
             );
         }
-        this.payloadJson = buildMergedPayload(setup, obj);
+        this.payloadJson = buildNormalizedPayload(setup, obj);
     }
 }

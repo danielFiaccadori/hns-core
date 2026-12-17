@@ -81,10 +81,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Dear datapack creator <3, please follow this structure if you want to add a Bootstrap inside your mod too. Other players will
- * be able to use your mod .hns functions if your mod is loaded.
- */
 public final class HnsCombatBootstrap implements HnsEngineBootstrap {
 
     @Override
@@ -178,15 +174,6 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
         ScriptActionRegistry.registerActionParams("knockback", List.of(
                 new ActionParamSpec("strength", "vec3", "[0.0, 0.0, 0.0]", null),
                 new ActionParamSpec("ignoreResistance", "boolean", "false", null)
-        ));
-        ScriptActionRegistry.registerActionParams("applyEffect", List.of(
-                new ActionParamSpec("effect", "resourceLocation", null, null),
-                new ActionParamSpec("duration", "integer", "60", null),
-                new ActionParamSpec("amplifier", "integer", "0", null),
-                new ActionParamSpec("ambient", "boolean", "false", null),
-                new ActionParamSpec("visible", "boolean", "true", null),
-                new ActionParamSpec("showIcon", "boolean", "true", null),
-                new ActionParamSpec("target", "string", "TARGET", null)
         ));
         ScriptActionRegistry.registerActionParams("spawnVfxEntity", List.of(
                 new ActionParamSpec("vfx", "string", null, null),

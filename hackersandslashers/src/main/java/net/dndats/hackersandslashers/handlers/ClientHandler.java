@@ -10,7 +10,7 @@ import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hnscript.client.utils.DynamicTextureManager;
-import net.dndats.hackersandslashers.client.utils.PlayerPreviewTracker;
+import net.dndats.hackersandslashers.client.gui.InventoryTabManager;
 import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.client.viewport.CrosshairClientManager;
 import net.dndats.hackersandslashers.client.viewport.Overlay;
@@ -124,12 +124,13 @@ public class ClientHandler {
     }
 
     @SubscribeEvent
-    public static void onScreenMouseClicked(ScreenEvent.MouseButtonPressed.Pre event) {
-        if (event.getButton() == 0) {
-            if (PlayerPreviewTracker.handleScreenClick(event.getScreen(), event.getMouseX(), event.getMouseY())) {
-                event.setCanceled(true);
-            }
-        }
+    public static void onScreenInit(ScreenEvent.Init.Post event) {
+        InventoryTabManager.onScreenInit(event.getScreen(), event::addListener);
+    }
+
+    @SubscribeEvent
+    public static void onScreenRenderPre(ScreenEvent.Render.Pre event) {
+        InventoryTabManager.onScreenRenderPre(event.getScreen());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

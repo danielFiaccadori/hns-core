@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -102,8 +103,11 @@ public class TrailSparkConfig {
      * Parses spark emitter configuration from JSON, inheriting {@link VfxRenderParameters} from {@code parent}.
      */
     public static TrailSparkConfig parseWithParent(JsonObject obj, TrailLayer parent) {
-        ResourceLocation texture = obj.has("texture")
-                ? ResourceLocation.parse(obj.get("texture").getAsString())
+        ResourceLocation parsedTex = obj.has("texture")
+                ? FancyPathParser.parseLocation(obj.get("texture").getAsString())
+                : null;
+        ResourceLocation texture = parsedTex != null
+                ? parsedTex
                 : ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/particle/attack_spark.png");
 
         int count = obj.has("count") ? obj.get("count").getAsInt() : 12;

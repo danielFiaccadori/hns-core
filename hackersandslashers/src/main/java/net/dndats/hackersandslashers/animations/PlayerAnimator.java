@@ -54,6 +54,7 @@ public class PlayerAnimator {
     public static final ResourceLocation POSE_ACTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_action_layer");
     public static final ResourceLocation POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_layer");
     public static final ResourceLocation FIRST_PERSON_POSE_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "first_person_pose_layer");
+    public static final ResourceLocation INSPECTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "inspection_layer");
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
 
@@ -70,6 +71,7 @@ public class PlayerAnimator {
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(POSE_ACTION_LAYER, 1250, HnSPlayerPoseActionController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(POSE_LAYER, 1000, HnSPlayerPoseController::new);
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(FIRST_PERSON_POSE_LAYER, 1050, HnSPlayerFirstPersonPoseController::new);
+            PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(INSPECTION_LAYER, 2500, HnSPlayerInspectController::new);
 
             CustomKeyFrameEvents.SOUND_KEYFRAME_EVENT.register((animationTick, controller, soundData, animationData) -> {
                 if (!(controller instanceof PlayerAnimationController pController)) return EventResult.PASS;
@@ -120,6 +122,41 @@ public class PlayerAnimator {
             });
             */
         });
+    }
+
+    public static void playInspectionAnimation(Player player, @Nullable String animationId) {
+        if (!(player instanceof AbstractClientPlayer clientPlayer)) {
+            return;
+        }
+        var layer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, INSPECTION_LAYER);
+        if (!(layer instanceof HnSPlayerInspectController controller)) {
+            return;
+        }
+        if (animationId == null || animationId.isBlank()) {
+            controller.stopInspection();
+            return;
+        }
+        ResourceLocation animLoc = animationId.contains(":")
+                ? ResourceLocation.parse(animationId)
+                : ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, animationId);
+        Animation animation = PlayerAnimResources.getAnimation(animLoc);
+        if (animation == null) {
+            controller.stopInspection();
+            return;
+        }
+        stripVisualRootMotion(animation);
+        controller.currentAnim = animLoc;
+        controller.playInspectionAnimation(animation);
+    }
+
+    public static void stopInspectionAnimation(Player player) {
+        if (!(player instanceof AbstractClientPlayer clientPlayer)) {
+            return;
+        }
+        var layer = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, INSPECTION_LAYER);
+        if (layer instanceof HnSPlayerInspectController controller) {
+            controller.stopInspection();
+        }
     }
 
     /**

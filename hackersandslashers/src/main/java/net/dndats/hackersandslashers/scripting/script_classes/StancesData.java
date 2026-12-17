@@ -106,6 +106,8 @@ public class StancesData {
         public StanceAnimation onItemRelease;
         @HnsProperty("onRightClickItem")
         public StanceAnimation onRightClickItem;
+        @HnsProperty("onInspect")
+        public StanceAnimation onInspect;
 
         @HnsProperty("mounted")
         public Map<String, StanceAnimation> mounted = new HashMap<>();
@@ -291,6 +293,14 @@ public class StancesData {
             return anim;
         }
 
+        public String getOnInspect(Player player) {
+            return getOnInspect(player, false);
+        }
+
+        public String getOnInspect(Player player, boolean isFirstPerson) {
+            return getContextualAnim(player, isFirstPerson, "onInspect", onInspect);
+        }
+
         @HnsPostLoad
         private void pruneEmptyAnimations() {
             this.onIdle = prune(this.onIdle);
@@ -306,6 +316,7 @@ public class StancesData {
             this.onItemUse = prune(this.onItemUse);
             this.onItemRelease = prune(this.onItemRelease);
             this.onRightClickItem = prune(this.onRightClickItem);
+            this.onInspect = prune(this.onInspect);
             pruneMap(this.mounted);
         }
 
@@ -347,6 +358,7 @@ public class StancesData {
             merged.onItemUse = this.onItemUse != null ? this.onItemUse.mergeWith(fallback.onItemUse) : fallback.onItemUse;
             merged.onItemRelease = this.onItemRelease != null ? this.onItemRelease.mergeWith(fallback.onItemRelease) : fallback.onItemRelease;
             merged.onRightClickItem = this.onRightClickItem != null ? this.onRightClickItem.mergeWith(fallback.onRightClickItem) : fallback.onRightClickItem;
+            merged.onInspect = this.onInspect != null ? this.onInspect.mergeWith(fallback.onInspect) : fallback.onInspect;
             merged.mounted.putAll(this.mounted);
             if (fallback.mounted != null) {
                 for (Map.Entry<String, StanceAnimation> entry : fallback.mounted.entrySet()) {

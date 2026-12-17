@@ -7,7 +7,6 @@ import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -16,18 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Represents a predefined movement/attack that dictates its animation, audio layers, and trail visuals.
- * Located under {@code data/<namespace>/scripts/moves/}.
- */
-@HnsObject(
-        value = "move",
-        directory = "scripts/moves",
-        capability = ScriptEventCapability.BIDIRECTIONAL,
-        syncOrder = 50,
-        requireSetupBlock = false,
-        requireSetupId = false
-)
+@HnsObject(value = "move", syncOrder = 50, requireSetupBlock = false)
 public class MoveDefinition extends CombatScriptableObject {
 
     @HnsProperty("animation")

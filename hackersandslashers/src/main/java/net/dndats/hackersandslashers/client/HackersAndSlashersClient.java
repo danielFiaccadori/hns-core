@@ -225,6 +225,54 @@ public class HackersAndSlashersClient {
         } catch (IOException e) {
             HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register hitstop_motion_blur shader", e);
         }
+
+        try {
+            event.registerShader(
+                    new ShaderInstance(
+                            event.getResourceProvider(),
+                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "inspection_smoke"),
+                            DefaultVertexFormat.POSITION_TEX_COLOR
+                    ),
+                    (shader) -> {
+                        ModShaders.setInspectionSmokeShader(shader);
+                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered inspection_smoke shader: {}", shader.getName());
+                    }
+            );
+        } catch (IOException e) {
+            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register inspection_smoke shader", e);
+        }
+
+        try {
+            event.registerShader(
+                    new ShaderInstance(
+                            event.getResourceProvider(),
+                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "inspection_floor"),
+                            DefaultVertexFormat.POSITION_TEX_COLOR
+                    ),
+                    (shader) -> {
+                        ModShaders.setInspectionFloorShader(shader);
+                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered inspection_floor shader: {}", shader.getName());
+                    }
+            );
+        } catch (IOException e) {
+            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register inspection_floor shader", e);
+        }
+
+        try {
+            event.registerShader(
+                    new ShaderInstance(
+                            event.getResourceProvider(),
+                            ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "inspection_slot"),
+                            DefaultVertexFormat.POSITION_TEX_COLOR
+                    ),
+                    (shader) -> {
+                        ModShaders.setInspectionSlotShader(shader);
+                        HackersAndSlashers.LOGGER.info("[HnS Core] Successfully registered inspection_slot shader: {}", shader.getName());
+                    }
+            );
+        } catch (IOException e) {
+            HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register inspection_slot shader", e);
+        }
     }
 
 }

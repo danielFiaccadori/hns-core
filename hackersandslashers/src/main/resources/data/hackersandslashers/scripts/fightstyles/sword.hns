@@ -17,6 +17,7 @@ fightstyle {
                 onDefense = "hackersandslashers:hns_sword_parry"
                 onRoll = "hackersandslashers:roll_front"
                 onAirRoll = "hackersandslashers:roll_front"
+                onInspect = "hackersandslashers:hns_sword_inventory_idle"
             }
 
         moveset {

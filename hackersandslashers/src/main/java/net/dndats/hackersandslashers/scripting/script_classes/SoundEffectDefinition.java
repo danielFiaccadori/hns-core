@@ -24,18 +24,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Reusable layered sound effect definition ({@code sound_effect}) loaded from datapacks.
- * Mirrors visual effect definitions by encapsulating one or more {@link SoundLayer} entries,
- * global volume/pitch multipliers, {@code param var} overrides, and client-safe lifecycle events.
- */
 @HnsObject(
         value = "sound_effect",
         directory = "scripts/sound_effect",
         capability = ScriptEventCapability.CLIENT_SIDE,
-        syncOrder = 70,
-        requireSetupBlock = true,
-        requireSetupId = false
+        syncOrder = 70
 )
 public class SoundEffectDefinition extends ScriptableObject {
 

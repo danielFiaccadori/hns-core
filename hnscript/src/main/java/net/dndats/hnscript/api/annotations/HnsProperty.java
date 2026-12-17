@@ -38,6 +38,12 @@ public @interface HnsProperty {
     boolean scriptRef() default false;
 
     /**
+     * When {@code true}, parses file/asset paths (relative, {@code data/}, {@code assets/},
+     * or {@code modid:path}) via {@code FancyPathParser.parse} using the current script source context.
+     */
+    boolean assetRef() default false;
+
+    /**
      * Optional explicit default for floating-point fields ({@link Double#NaN} preserves the field initializer).
      */
     double defaultDouble() default Double.NaN;

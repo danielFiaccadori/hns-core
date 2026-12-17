@@ -43,16 +43,13 @@ import net.dndats.hnscript.utils.helper.HnsStringHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Dedicated parser for procedural statements, conditionals (if/else if/else),
- * Safe Repetition Structures (repeatWhile/stopWhen), library calls, and expressions.
- */
 public final class ScriptStatementParser {
 
     private static final String EVENT_NAMESPACE_PREFIX = "event.";
@@ -79,6 +76,7 @@ public final class ScriptStatementParser {
     private final CombatEventTrigger eventTrigger;
     private final ScriptEventCapability eventCapability;
     private final ScriptSymbolTable symbolTable;
+    private final Set<String> extraEventParams;
     private int blockDepth = 0;
     private boolean consumeCommasInWhitespace = true;
     private boolean allowIdentObjectLiterals = true;
@@ -94,7 +92,8 @@ public final class ScriptStatementParser {
             int baseCol,
             @Nullable CombatEventTrigger eventTrigger,
             @Nullable ScriptEventCapability eventCapability,
-            @Nullable ScriptSymbolTable symbolTable
+            @Nullable ScriptSymbolTable symbolTable,
+            @Nullable Set<String> extraEventParams
     ) {
         this.input = input != null ? input : "";
         this.length = this.input.length();
@@ -103,6 +102,7 @@ public final class ScriptStatementParser {
         this.eventTrigger = eventTrigger;
         this.eventCapability = eventCapability != null ? eventCapability : ScriptEventCapability.BIDIRECTIONAL;
         this.symbolTable = symbolTable != null ? symbolTable : new ScriptSymbolTable();
+        this.extraEventParams = extraEventParams != null ? extraEventParams : Collections.emptySet();
     }
 
     /**
@@ -145,18 +145,6 @@ public final class ScriptStatementParser {
         return parseEventBlock(scriptBody, 1, 1, eventTrigger, eventCapability, null);
     }
 
-    /**
-     * Parses an event block with full global file coordinates and compile-time symbol table validation.
-     *
-     * @param scriptBody      The string containing statement code.
-     * @param baseLine        1-based starting line number inside the source file.
-     * @param baseCol         1-based starting column number inside the source file.
-     * @param eventTrigger    Optional resolved event trigger for schema validation.
-     * @param eventCapability Capability guard governing visual-only vs combat actions.
-     * @param symbolTable     Pre-populated symbol table containing enclosing file/object variables.
-     * @return Compiled ScriptEventBlock.
-     * @throws HnsParseException If a syntax, schema, or symbol error is encountered.
-     */
     public static ScriptEventBlock parseEventBlock(
             String scriptBody,
             int baseLine,
@@ -165,8 +153,20 @@ public final class ScriptStatementParser {
             @Nullable ScriptEventCapability eventCapability,
             @Nullable ScriptSymbolTable symbolTable
     ) throws HnsParseException {
+        return parseEventBlock(scriptBody, baseLine, baseCol, eventTrigger, eventCapability, symbolTable, null);
+    }
+
+    public static ScriptEventBlock parseEventBlock(
+            String scriptBody,
+            int baseLine,
+            int baseCol,
+            @Nullable CombatEventTrigger eventTrigger,
+            @Nullable ScriptEventCapability eventCapability,
+            @Nullable ScriptSymbolTable symbolTable,
+            @Nullable Set<String> extraEventParams
+    ) throws HnsParseException {
         ScriptStatementParser parser = new ScriptStatementParser(
-                scriptBody, baseLine, baseCol, eventTrigger, eventCapability, symbolTable
+                scriptBody, baseLine, baseCol, eventTrigger, eventCapability, symbolTable, extraEventParams
         );
         List<ScriptStatement> statements = parser.parseStatementList(false);
         return new ScriptEventBlock(statements);
@@ -217,7 +217,7 @@ public final class ScriptStatementParser {
             @Nullable String paramKey
     ) throws HnsParseException {
         ScriptStatementParser parser = new ScriptStatementParser(
-                expressionString, baseLine, baseCol, eventTrigger, ScriptEventCapability.BIDIRECTIONAL, symbolTable
+                expressionString, baseLine, baseCol, eventTrigger, ScriptEventCapability.BIDIRECTIONAL, symbolTable, null
         );
         parser.currentObjectParamKey = paramKey;
         ScriptExpression expr = parser.parseExpression();
@@ -1503,6 +1503,7 @@ public final class ScriptStatementParser {
         }
         if (this.eventTrigger != null
                 && !"subject".equals(paramName)
+                && !this.extraEventParams.contains(paramName)
                 && !this.eventTrigger.domain().hasParameter(this.eventTrigger.phase(), paramName)) {
             throw error(ErrorCodeEnum.INVALID_IDENTIFIER, "Unknown event parameter '" + ident + "' for event '" + formatEventName()
                     + "'. Available parameters: " + this.eventTrigger.domain().getParameters(this.eventTrigger.phase()).keySet());

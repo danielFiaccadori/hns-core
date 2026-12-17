@@ -51,13 +51,21 @@ public final class ScriptSyncHelper {
 
     public static class CategorySyncData {
         public Map<String, String> hnsSources = new HashMap<>();
+        public Map<String, String> sourceNames = new HashMap<>();
 
         public CategorySyncData() {
         }
 
         public CategorySyncData(Map<String, String> hnsSources) {
+            this(hnsSources, null);
+        }
+
+        public CategorySyncData(Map<String, String> hnsSources, Map<String, String> sourceNames) {
             if (hnsSources != null) {
                 this.hnsSources.putAll(hnsSources);
+            }
+            if (sourceNames != null) {
+                this.sourceNames.putAll(sourceNames);
             }
         }
     }
@@ -84,7 +92,10 @@ public final class ScriptSyncHelper {
         Map<String, String> hnsMap = new HashMap<>();
         loader.getRawHnsSourcesSnapshot().forEach((id, src) -> hnsMap.put(id.toString(), src));
 
-        return new CategorySyncData(hnsMap);
+        Map<String, String> sourceNamesMap = new HashMap<>();
+        loader.getParsedSourceNamesSnapshot().forEach((id, srcName) -> sourceNamesMap.put(id.toString(), srcName));
+
+        return new CategorySyncData(hnsMap, sourceNamesMap);
     }
 
     public static byte[] compressBundle(SyncBundle bundle) {
@@ -149,8 +160,11 @@ public final class ScriptSyncHelper {
             for (Map.Entry<String, String> entry : data.hnsSources.entrySet()) {
                 ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
                 if (id == null) continue;
+                String sourceName = (data.sourceNames != null)
+                        ? data.sourceNames.getOrDefault(entry.getKey(), entry.getKey())
+                        : entry.getKey();
                 try {
-                    ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(entry.getValue(), entry.getKey());
+                    ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(entry.getValue(), sourceName);
                     if (parsed != null) {
                         hnsConsumer.accept(id, parsed);
                     }

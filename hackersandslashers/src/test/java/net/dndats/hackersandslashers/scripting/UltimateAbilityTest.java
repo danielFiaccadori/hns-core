@@ -276,7 +276,7 @@ public class UltimateAbilityTest {
             Assertions.assertEquals("&7Applies bleed for &e5x&7 stacks.", resolved.get(0).description);
             Assertions.assertEquals("testpack:textures/gui/bleeding_edge.png", resolved.get(0).icon);
             Assertions.assertEquals("&bUltimate", resolved.get(1).title);
-            Assertions.assertEquals("data/hackersandslashers/scripts/ultimates/greatsword/greatsword_ultimate_icon.png", resolved.get(1).icon);
+            Assertions.assertEquals("hackersandslashers:scripts/ultimates/greatsword/greatsword_ultimate_icon.png", resolved.get(1).icon);
         } finally {
             AbilityLoader.INSTANCE.abilities.remove(bleedingPassive.getId());
             AbilityLoader.INSTANCE.abilities.remove(suppressed.getId());
@@ -360,7 +360,7 @@ public class UltimateAbilityTest {
         Assertions.assertEquals(100, rapierUltimate.getDurationTicks());
         Assertions.assertEquals(100, rapierUltimate.getRequiredStylePoints());
         Assertions.assertNotNull(rapierUltimate.getTooltipEntry());
-        Assertions.assertEquals("data/hackersandslashers/scripts/ultimates/rapier/rapier_ultimate_icon.png",
+        Assertions.assertEquals("hackersandslashers:scripts/ultimates/rapier/rapier_ultimate_icon.png",
                 rapierUltimate.getTooltipEntry().icon);
         Assertions.assertNotNull(rapierUltimate.getEventBlock("onAbilityCast"));
         Assertions.assertNotNull(rapierUltimate.getEventBlock("onAbilityEnd"));

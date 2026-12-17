@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,7 +48,7 @@ public class TrailLayer {
         }
 
         @HnsPostLoad
-        private void normalizeFrames() {
+        protected void normalizeFrames() {
             this.columns = Math.max(1, this.columns);
             this.rows = Math.max(1, this.rows);
             if (this.totalFrames <= 0) {
@@ -113,7 +114,7 @@ public class TrailLayer {
 
         public static TrailParticleConfig parseWithParent(JsonObject obj, TrailLayer parent) {
             ResourceLocation texture = obj.has("texture")
-                    ? ResourceLocation.parse(obj.get("texture").getAsString())
+                    ? FancyPathParser.parseLocation(obj.get("texture").getAsString())
                     : (parent.getTextures() != null && !parent.getTextures().isEmpty()
                             ? parent.getTextures().get(0)
                             : ResourceLocation.parse("minecraft:textures/particle/crit.png"));
@@ -385,7 +386,10 @@ public class TrailLayer {
         this.textures = new ArrayList<>();
         if (obj.has("textures") && obj.get("textures").isJsonArray()) {
             for (JsonElement element : obj.getAsJsonArray("textures")) {
-                this.textures.add(ResourceLocation.parse(element.getAsString()));
+                ResourceLocation resolved = FancyPathParser.parseLocation(element.getAsString());
+                if (resolved != null) {
+                    this.textures.add(resolved);
+                }
             }
         }
 

@@ -1,14 +1,13 @@
 package net.dndats.hnscript.api;
 
 import net.dndats.hnscript.HnScriptMod;
+import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
+import net.dndats.hnscript.scripting.execution.HnsCoreActions;
+import net.dndats.hnscript.scripting.execution.HnsSoundManager;
 
 import java.util.ServiceLoader;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Coordinates one-time discovery and execution of {@link HnsEngineBootstrap} implementations
- * via {@link ServiceLoader}, ensuring both full modpacks and unit tests initialize host domains automatically.
- */
 public final class HnsBootstrapManager {
 
     private static final AtomicBoolean BOOTSTRAPPED = new AtomicBoolean(false);
@@ -16,13 +15,11 @@ public final class HnsBootstrapManager {
     private HnsBootstrapManager() {
     }
 
-    /**
-     * Ensures all {@link HnsEngineBootstrap} providers on the classpath have executed once.
-     */
     public static void ensureBootstrapped() {
         if (!BOOTSTRAPPED.compareAndSet(false, true)) {
             return;
         }
+        HnsAnnotationManager.registerAnnotatedClass(HnsCoreActions.class, HnsSoundManager.class);
         try {
             ServiceLoader<HnsEngineBootstrap> loader = ServiceLoader.load(
                     HnsEngineBootstrap.class,

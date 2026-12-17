@@ -10,7 +10,6 @@ import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.components.SetupValidator;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
@@ -18,19 +17,36 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Data model representing an augment (rune, fragment, or soul gem) definition loaded from datapacks.
- * Extends {@link ItemScriptableObject} to share attributes, tooltip metadata, and combat events.
- */
-@HnsObject(
-        value = "augment",
-        directory = "scripts/augments",
-        capability = ScriptEventCapability.BIDIRECTIONAL,
-        syncOrder = 100,
-        requireSetupBlock = true,
-        requireSetupId = false
-)
+@HnsObject(value = "augment", syncOrder = 100)
 public class RuneDefinition extends ItemScriptableObject {
+
+    public static class ItemTextureAnimationConfig extends TrailLayer.TrailAnimationConfig {
+        @HnsProperty("fps")
+        public float fps = 10.0f;
+
+        public ItemTextureAnimationConfig() {
+        }
+
+        public ItemTextureAnimationConfig(int columns, int rows, int totalFrames, boolean interpolate, float fps) {
+            super(columns, rows, totalFrames, interpolate);
+            this.fps = fps > 0.0f ? fps : 10.0f;
+        }
+
+        @HnsPostLoad
+        private void normalizeAnimation() {
+            normalizeFrames();
+            if (this.fps <= 0.0f) {
+                this.fps = 10.0f;
+            }
+        }
+
+        @Override
+        public JsonObject toJson() {
+            JsonObject obj = super.toJson();
+            obj.addProperty("fps", this.fps);
+            return obj;
+        }
+    }
 
     @HnsProperty(value = "type", scope = PropertyScope.SETUP_ONLY, required = true)
     private AugmentType augmentType = AugmentType.RUNE;
@@ -42,6 +58,7 @@ public class RuneDefinition extends ItemScriptableObject {
     private int colorModifier = 0xFFFFFFFF;
 
     private String itemTexture;
+    private ItemTextureAnimationConfig itemTextureAnimation;
     private String runeTooltipNameDecorator;
 
     public RuneDefinition() {
@@ -214,6 +231,18 @@ public class RuneDefinition extends ItemScriptableObject {
         this.itemTexture = itemTexture;
     }
 
+    public ItemTextureAnimationConfig getItemTextureAnimation() {
+        return this.itemTextureAnimation;
+    }
+
+    public ItemTextureAnimationConfig itemTextureAnimation() {
+        return this.itemTextureAnimation;
+    }
+
+    public void setItemTextureAnimation(ItemTextureAnimationConfig itemTextureAnimation) {
+        this.itemTextureAnimation = itemTextureAnimation;
+    }
+
     /**
      * Gets the tooltip flourish/decorator icon path.
      *
@@ -290,6 +319,10 @@ public class RuneDefinition extends ItemScriptableObject {
 
         if (this.itemTexture != null) {
             json.addProperty("itemTexture", this.itemTexture);
+        }
+
+        if (this.itemTextureAnimation != null) {
+            json.add("itemTextureAnimation", this.itemTextureAnimation.toJson());
         }
 
         if (this.runeTooltipNameDecorator != null) {

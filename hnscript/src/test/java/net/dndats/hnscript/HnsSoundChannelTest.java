@@ -33,46 +33,44 @@ public class HnsSoundChannelTest {
     }
 
     @Test
-    @DisplayName("HnsSoundHelper converts Base64 .ogg and script-relative .ogg files into AssetLoader sound IDs")
+    @DisplayName("HnsSoundHelper resolves script-relative .ogg files via FancyPathParser and rejects inline Base64 payloads")
     public void testBase64AndRelativeSoundConversion() {
         byte[] fakeOgg = sampleOggBytes();
         String rawBase64 = Base64.getEncoder().encodeToString(fakeOgg);
         String dataUri = "data:audio/ogg;base64," + rawBase64;
 
-        Assertions.assertTrue(HnsSoundHelper.isBase64Sound(rawBase64));
-        Assertions.assertTrue(HnsSoundHelper.isBase64Sound(dataUri));
-        Assertions.assertFalse(HnsSoundHelper.isBase64Sound("minecraft:entity.player.attack.sweep"));
-        Assertions.assertFalse(HnsSoundHelper.isBase64Sound("heavy_swing.ogg"));
-
         ResourceLocation scriptSource = ResourceLocation.fromNamespaceAndPath(
                 "custompack", "scripts/fightstyles/battleaxe/battleaxe.hns"
         );
 
-        ResourceLocation inlineId1 = HnsSoundHelper.resolveAndRegisterSound(rawBase64, scriptSource, null);
-        ResourceLocation inlineId2 = HnsSoundHelper.resolveAndRegisterSound(dataUri, scriptSource, null);
-        Assertions.assertNotNull(inlineId1);
-        Assertions.assertEquals(inlineId1, inlineId2);
-        Assertions.assertEquals("custompack", inlineId1.getNamespace());
-        Assertions.assertTrue(inlineId1.getPath().startsWith("inline_sound_"));
-        Assertions.assertArrayEquals(fakeOgg, AssetLoader.INSTANCE.getSound(inlineId1));
+        // Inline Base64 payloads directly in script lines are no longer supported
+        Assertions.assertNull(HnsSoundHelper.resolveAndRegisterSound(rawBase64, scriptSource, null));
+        Assertions.assertNull(HnsSoundHelper.resolveAndRegisterSound(dataUri, scriptSource, null));
 
         ResourceLocation expectedOggLoc = ResourceLocation.fromNamespaceAndPath(
                 "custompack", "scripts/fightstyles/battleaxe/custom_swing.ogg"
         );
-        Function<ResourceLocation, byte[]> resolver = loc -> expectedOggLoc.equals(loc) ? fakeOgg : null;
+        ResourceLocation expectedParentOggLoc = ResourceLocation.fromNamespaceAndPath(
+                "custompack", "scripts/fightstyles/shared_swing.ogg"
+        );
+        Function<ResourceLocation, byte[]> resolver = loc ->
+                (expectedOggLoc.equals(loc) || expectedParentOggLoc.equals(loc)) ? fakeOgg : null;
         ResourceHelper.registerFallbackByteResolver(resolver);
         try {
             ResourceLocation resolvedFromOgg = HnsSoundHelper.resolveAndRegisterSound("custom_swing.ogg", scriptSource, null);
             ResourceLocation resolvedWithoutExt = HnsSoundHelper.resolveAndRegisterSound("./custom_swing", scriptSource, null);
+            ResourceLocation resolvedParent = HnsSoundHelper.resolveAndRegisterSound("../shared_swing.ogg", scriptSource, null);
             Assertions.assertEquals(
                     ResourceLocation.fromNamespaceAndPath("custompack", "scripts/fightstyles/battleaxe/custom_swing"),
                     resolvedFromOgg
             );
             Assertions.assertEquals(resolvedFromOgg, resolvedWithoutExt);
             Assertions.assertArrayEquals(fakeOgg, AssetLoader.INSTANCE.getSound(resolvedFromOgg));
-
-            String roundTrippedBase64 = HnsSoundHelper.readSoundAsBase64(null, scriptSource, "custom_swing.ogg");
-            Assertions.assertEquals(rawBase64, roundTrippedBase64);
+            Assertions.assertEquals(
+                    ResourceLocation.fromNamespaceAndPath("custompack", "scripts/fightstyles/shared_swing"),
+                    resolvedParent
+            );
+            Assertions.assertArrayEquals(fakeOgg, AssetLoader.INSTANCE.getSound(resolvedParent));
         } finally {
             ResourceHelper.unregisterFallbackByteResolver(resolver);
         }

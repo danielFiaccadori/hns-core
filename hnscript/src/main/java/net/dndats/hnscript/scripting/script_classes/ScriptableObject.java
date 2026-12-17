@@ -1,27 +1,39 @@
 package net.dndats.hnscript.scripting.script_classes;
 
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.HnsActionContext;
+import net.dndats.hnscript.api.HnsEventBinding;
+import net.dndats.hnscript.api.SimpleHnsContext;
+import net.dndats.hnscript.api.annotations.HnsEvent;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.components.ScriptComponentRegistry;
+import net.dndats.hnscript.scripting.events.EventDomain;
+import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
+import net.dndats.hnscript.scripting.events.ScriptEventRegistry;
+import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
+import net.dndats.hnscript.scripting.execution.HnsEventDispatcher;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.RecordComponent;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Base abstract class for all scriptable data objects loaded from .hns or .json definitions.
- * Provides unique resource identification, static constants, transient local variables,
- * persistent variables, modular components, and compiled procedural event blocks.
- */
 public abstract class ScriptableObject {
 
     protected ResourceLocation id;
@@ -219,5 +231,157 @@ public abstract class ScriptableObject {
     public ScriptEventCapability getEventCapability() {
         HnsObject meta = getClass().getAnnotation(HnsObject.class);
         return meta != null ? meta.capability() : ScriptEventCapability.BIDIRECTIONAL;
+    }
+
+    public final void fire(String eventAlias, @Nullable Player player) {
+        fire(eventAlias, player, null, null);
+    }
+
+    public final void fire(String eventAlias, @Nullable Player player, @Nullable Entity target) {
+        fire(eventAlias, player, target, null);
+    }
+
+    public final void fire(
+            String eventAlias,
+            @Nullable Player player,
+            @Nullable Entity target,
+            @Nullable Map<String, ?> params
+    ) {
+        fire(eventAlias, new SimpleHnsContext(player, target, player, null, mergeEventParams(params)));
+    }
+
+    public final void fire(String eventAlias, @Nullable HnsActionContext context) {
+        if (!hasEventBlocks()) {
+            return;
+        }
+        ScriptEventRegistry.ResolvedEventTrigger resolved = ScriptEventRegistry.resolveByAlias(eventAlias);
+        if (resolved == null) {
+            return;
+        }
+        HnsActionContext effectiveContext = withMergedPropertyParams(context);
+        dispatchTrigger(resolved.domain(), resolved.phase(), effectiveContext);
+    }
+
+    public final void fire(String eventAlias, HnsEventBinding binding) {
+        if (binding == null) {
+            return;
+        }
+        Map<String, Object> merged = mergeEventParams(binding.toEventParams());
+        HnsActionContext ctx = new SimpleHnsContext(
+                binding.getEventPlayer(),
+                binding.getEventTarget(),
+                binding.getEventSubject(),
+                binding.getEventWeapon(),
+                merged
+        );
+        fire(eventAlias, ctx);
+    }
+
+    public final void fire(Object event) {
+        if (event == null || !hasEventBlocks()) {
+            return;
+        }
+        HnsEvent meta = event.getClass().getAnnotation(HnsEvent.class);
+        EventDomain domain = null;
+        EventPhase phase = EventPhase.INSTANT;
+
+        if (meta != null) {
+            domain = ScriptEventRegistry.getDomain(HnsAnnotationManager.resolveEventDomainName(event.getClass(), meta));
+            phase = meta.phase();
+        }
+        if (domain == null && meta != null && meta.aliases().length > 0) {
+            ScriptEventRegistry.ResolvedEventTrigger resolved = ScriptEventRegistry.resolveByAlias(meta.aliases()[0]);
+            if (resolved != null) {
+                domain = resolved.domain();
+                phase = resolved.phase();
+            }
+        }
+        if (domain == null) {
+            return;
+        }
+
+        HnsActionContext ctx = buildContextFromEventObject(event);
+        dispatchTrigger(domain, phase, ctx);
+    }
+
+    private void dispatchTrigger(EventDomain domain, EventPhase phase, @Nullable HnsActionContext context) {
+        Player player = context != null ? context.player() : null;
+        Entity target = context != null ? context.target() : null;
+        ItemStack weapon = context != null ? context.weapon() : null;
+        Level level = player != null ? player.level() : (target != null ? target.level() : null);
+        String sourceKey = getClass().getSimpleName() + "_" + (this.id != null ? this.id : "anonymous");
+
+        HnsEventDispatcher.dispatchScriptableObject(
+                player,
+                target,
+                weapon,
+                level,
+                context,
+                sourceKey,
+                this,
+                domain,
+                phase,
+                null,
+                null
+        );
+    }
+
+    private HnsActionContext withMergedPropertyParams(@Nullable HnsActionContext context) {
+        Map<String, Object> baseParams = context != null ? context.parameters() : Collections.emptyMap();
+        Map<String, Object> merged = mergeEventParams(baseParams);
+        if (context == null) {
+            return new SimpleHnsContext(null, null, null, null, merged);
+        }
+        return new SimpleHnsContext(context.player(), context.target(), context.subject(), context.weapon(), merged);
+    }
+
+    private Map<String, Object> mergeEventParams(@Nullable Map<String, ?> extraParams) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        if (getClass().isAnnotationPresent(HnsObject.class)) {
+            merged.putAll(HnsObjectSchema.of(getClass()).extractPropertyValues(this));
+        }
+        if (extraParams != null && !extraParams.isEmpty()) {
+            merged.putAll(extraParams);
+        }
+        return merged;
+    }
+
+    private HnsActionContext buildContextFromEventObject(Object event) {
+        if (event instanceof HnsEventBinding binding) {
+            return new SimpleHnsContext(
+                    binding.getEventPlayer(),
+                    binding.getEventTarget(),
+                    binding.getEventSubject(),
+                    binding.getEventWeapon(),
+                    mergeEventParams(binding.toEventParams())
+            );
+        }
+        Player player = null;
+        Entity target = null;
+        Entity subject = null;
+        ItemStack weapon = null;
+        Map<String, Object> extracted = mergeEventParams(null);
+
+        if (event.getClass().isRecord()) {
+            for (RecordComponent component : event.getClass().getRecordComponents()) {
+                try {
+                    Object value = component.getAccessor().invoke(event);
+                    String name = component.getName();
+                    if ("player".equals(name) && value instanceof Player p) {
+                        player = p;
+                    } else if ("target".equals(name) && value instanceof Entity e) {
+                        target = e;
+                    } else if ("subject".equals(name) && value instanceof Entity e) {
+                        subject = e;
+                    } else if ("weapon".equals(name) && value instanceof ItemStack stack) {
+                        weapon = stack;
+                    } else if (value != null) {
+                        extracted.put(name, value);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return new SimpleHnsContext(player, target, subject != null ? subject : player, weapon, extracted);
     }
 }

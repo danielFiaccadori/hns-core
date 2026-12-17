@@ -4,12 +4,12 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hnscript.client.utils.DynamicTextureManager;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -64,19 +64,11 @@ public class CombatHudHelper {
         }
 
         try {
-            byte[] srcBytes;
-            if (ResourceHelper.isBase64Image(rawSource)) {
-                srcBytes = Base64.getDecoder().decode(ResourceHelper.cleanBase64(rawSource));
-            } else {
-                ResourceLocation parsed = ResourceHelper.resolvePath(null, rawSource.trim());
-                if (parsed == null) {
-                    parsed = ResourceLocation.tryParse(rawSource.trim());
-                }
-                if (parsed == null) {
-                    return null;
-                }
-                srcBytes = ResourceHelper.readBytes(Minecraft.getInstance().getResourceManager(), parsed);
+            ResourceLocation parsed = FancyPathParser.parseLocation(rawSource);
+            if (parsed == null) {
+                return null;
             }
+            byte[] srcBytes = ResourceHelper.readBytes(Minecraft.getInstance().getResourceManager(), parsed);
 
             if (srcBytes == null || srcBytes.length == 0) {
                 return null;

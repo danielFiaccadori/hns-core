@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 public class TooltipEntry {
 
     @Nullable
-    @HnsProperty("icon")
+    @HnsProperty(value = "icon", assetRef = true)
     public String icon;
     @Nullable
     @HnsProperty("title")

@@ -10,7 +10,6 @@ import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -19,23 +18,9 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Unified {@link ScriptableObject} representing all player combat abilities ({@code PASSIVE}, {@code ACTIVE},
- * and {@code ULTIMATE}). Behavioral differences are driven polymorphically by {@link AbilityType} and
- * {@link AbilityActivationComponent}.
- */
-@HnsObject(
-        value = "ability",
-        directory = "scripts/abilities",
-        capability = ScriptEventCapability.BIDIRECTIONAL,
-        syncOrder = 110,
-        requireSetupBlock = true,
-        requireSetupId = true
-)
+@HnsObject(value = "ability", syncOrder = 110, requireSetupId = true)
 public class Ability extends CombatScriptableObject {
 
-    // Defines type of slot frame
-    // TODO: add scalable slot type if possible later
     public enum AbilityHudFrame {
         NONE,
         ABILITY,
@@ -50,7 +35,7 @@ public class Ability extends CombatScriptableObject {
     @HnsProperty(value = "description", scope = PropertyScope.SETUP_ONLY)
     protected TooltipEntry setupDescriptionBlock = null;
     @Nullable
-    @HnsProperty(value = "icon", scope = PropertyScope.SETUP_ONLY)
+    @HnsProperty(value = "icon", scope = PropertyScope.SETUP_ONLY, assetRef = true)
     protected String setupIcon = null;
     @Nullable
     @HnsProperty(value = "title", scope = PropertyScope.SETUP_ONLY)

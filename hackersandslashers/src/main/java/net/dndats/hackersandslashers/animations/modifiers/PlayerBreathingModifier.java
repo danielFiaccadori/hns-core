@@ -11,12 +11,18 @@ import org.jetbrains.annotations.NotNull;
 
 public class PlayerBreathingModifier extends AbstractModifier {
     private final AbstractClientPlayer player;
+    private final boolean ignoreWalkSpeed;
 
     private static final float BREATH_FREQ = 0.067f;
     private static final float BREATH_AMPLITUDE = 0.02f;
 
     public PlayerBreathingModifier(AbstractClientPlayer player) {
+        this(player, false);
+    }
+
+    public PlayerBreathingModifier(AbstractClientPlayer player, boolean ignoreWalkSpeed) {
         this.player = player;
+        this.ignoreWalkSpeed = ignoreWalkSpeed;
     }
 
     @Override
@@ -29,9 +35,7 @@ public class PlayerBreathingModifier extends AbstractModifier {
         }
 
         float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-        float walkSpeed = player.walkAnimation.speed(partialTicks);
-        
-        if (walkSpeed > 0.05f) {
+        if (!this.ignoreWalkSpeed && player.walkAnimation.speed(partialTicks) > 0.05f) {
             return bone;
         }
 

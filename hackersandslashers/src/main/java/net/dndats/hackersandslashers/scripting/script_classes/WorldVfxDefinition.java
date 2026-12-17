@@ -6,18 +6,11 @@ import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Definition of a reusable world-spawned Blockbench VFX ({@code world_vfx}) loaded from datapacks.
- * Encapsulates model, texture, animation, duration, world orientation, offsets, render parameters,
- * {@code param var} overrides, and visual-only lifecycle events.
- */
 @HnsObject(
         value = "world_vfx",
         directory = "scripts/world_vfx",
         capability = ScriptEventCapability.CLIENT_SIDE,
         syncOrder = 90,
-        requireSetupBlock = true,
-        requireSetupId = false,
         allowDynamicKeys = true
 )
 public class WorldVfxDefinition extends VisualEffectDefinition {
@@ -54,6 +47,6 @@ public class WorldVfxDefinition extends VisualEffectDefinition {
                     "Missing required setup field 'model' in world_vfx."
             );
         }
-        this.payloadJson = buildMergedPayload(setup, obj);
+        this.payloadJson = buildNormalizedPayload(setup, obj);
     }
 }

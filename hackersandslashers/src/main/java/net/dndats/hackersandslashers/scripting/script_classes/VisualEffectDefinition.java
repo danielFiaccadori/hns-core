@@ -2,16 +2,19 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Unified abstract base {@link ScriptableObject} for all visual effect definitions in HnScript
@@ -20,6 +23,8 @@ import java.util.Map;
  * along with configuration JSON extraction helpers.
  */
 public abstract class VisualEffectDefinition extends ScriptableObject {
+
+    private static final Set<String> VFX_ASSET_PATH_KEYS = Set.of("model", "texture", "animation");
 
     protected final Map<String, Object> declaredParameters = new LinkedHashMap<>();
 
@@ -50,7 +55,14 @@ public abstract class VisualEffectDefinition extends ScriptableObject {
     public void populateFromParsedScript(ParsedHnsScript script) {
         super.populateFromParsedScript(script);
         if (script != null && script.abilityParameters() != null) {
-            this.declaredParameters.putAll(script.abilityParameters());
+            for (Map.Entry<String, Object> entry : script.abilityParameters().entrySet()) {
+                Object val = entry.getValue();
+                if (val instanceof String str && !str.isBlank() && VFX_ASSET_PATH_KEYS.contains(entry.getKey())) {
+                    String resolved = FancyPathParser.parseString(str);
+                    val = resolved != null ? resolved : str.trim();
+                }
+                this.declaredParameters.put(entry.getKey(), val);
+            }
         }
     }
 
@@ -161,6 +173,41 @@ public abstract class VisualEffectDefinition extends ScriptableObject {
             }
         }
         return merged;
+    }
+
+    /**
+     * Normalizes configured asset paths ({@code model}, {@code texture}, {@code animation}) inside
+     * top-level payload properties and nested {@code layers} entries via {@link FancyPathParser},
+     * skipping values that reference declared {@code param var} identifiers.
+     */
+    protected JsonObject buildNormalizedPayload(JsonObject setup, JsonObject root) {
+        JsonObject merged = buildMergedPayload(setup, root);
+        normalizeObjectAssetPaths(merged);
+        if (merged.has("layers") && merged.get("layers").isJsonArray()) {
+            JsonArray layers = merged.getAsJsonArray("layers");
+            for (JsonElement elem : layers) {
+                if (elem != null && elem.isJsonObject()) {
+                    normalizeObjectAssetPaths(elem.getAsJsonObject());
+                }
+            }
+        }
+        return merged;
+    }
+
+    private void normalizeObjectAssetPaths(JsonObject obj) {
+        for (String key : VFX_ASSET_PATH_KEYS) {
+            if (!obj.has(key) || obj.get(key).isJsonNull() || !obj.get(key).isJsonPrimitive()) {
+                continue;
+            }
+            String raw = obj.get(key).getAsString();
+            if (raw == null || raw.isBlank() || this.declaredParameters.containsKey(raw.trim())) {
+                continue;
+            }
+            String parsed = FancyPathParser.parseString(raw);
+            if (parsed != null && !parsed.isBlank()) {
+                obj.addProperty(key, parsed);
+            }
+        }
     }
 }
 

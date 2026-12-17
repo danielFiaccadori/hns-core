@@ -8,7 +8,6 @@ import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 import net.dndats.hnscript.scripting.script_classes.ScriptLibrary;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.minecraft.resources.ResourceLocation;
@@ -18,24 +17,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Data-driven {@code resource { ... }} definition loaded from {@code data/<ns>/scripts/resources/*.hns}.
- * Configures built-in resource overrides (such as {@code hackersandslashers:energy} and
- * {@code hackersandslashers:style}), cross-mod {@code redirectTo} rules, or brand new custom pools.
- */
-@HnsObject(
-        value = "resource",
-        directory = "scripts/resources",
-        capability = ScriptEventCapability.BIDIRECTIONAL,
-        syncOrder = 20,
-        requireSetupBlock = true,
-        requireSetupId = true
-)
+@HnsObject(value = "resource", syncOrder = 20, requireSetupId = true)
 public class CombatResourceDefinition extends ScriptableObject {
 
-    /**
-     * Passive regeneration settings extracted from a resource's {@code regeneration { ... }} block.
-     */
     public record RegenerationConfig(
             double amount,
             @Nullable ResourceLocation intervalAttribute,
@@ -101,11 +85,6 @@ public class CombatResourceDefinition extends ScriptableObject {
 
     public CombatResourceDefinition(ResourceLocation id) {
         super(id);
-    }
-
-    @Override
-    public ScriptEventCapability getEventCapability() {
-        return ScriptEventCapability.BIDIRECTIONAL;
     }
 
     public List<String> getAliases() {

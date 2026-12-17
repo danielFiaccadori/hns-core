@@ -2,6 +2,7 @@ package net.dndats.hnscript.utils.helper;
 
 import net.dndats.hnscript.api.annotations.HnsAction;
 import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsEvent;
 import net.dndats.hnscript.api.annotations.HnsLibrary;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsResource;
@@ -29,21 +30,38 @@ public final class HnsAnnotationDiscoveryHelper {
     private static final Type LIBRARY_TYPE = Type.getType(HnsLibrary.class);
     private static final Type ACTION_TYPE = Type.getType(HnsAction.class);
     private static final Type RESOURCE_TYPE = Type.getType(HnsResource.class);
+    private static final Type EVENT_TYPE = Type.getType(HnsEvent.class);
     private static final Type OBJECT_TYPE = Type.getType(HnsObject.class);
     private static final Type COMPONENT_TYPE = Type.getType(HnsComponent.class);
 
-    /**
-     * Snapshot of discovered fully-qualified class names grouped by HnScript annotation category,
-     * along with the owning NeoForge {@code modId} discovered for each {@link HnsLibrary} class.
-     */
     public record DiscoveryResult(
             Set<String> libraryClasses,
             Set<String> actionClasses,
             Set<String> resourceClasses,
+            Set<String> eventClasses,
             Set<String> objectClasses,
             Set<String> componentClasses,
             Map<String, String> libraryModIds
     ) {
+        public DiscoveryResult(
+                Set<String> libraryClasses,
+                Set<String> actionClasses,
+                Set<String> resourceClasses,
+                Set<String> objectClasses,
+                Set<String> componentClasses,
+                Map<String, String> libraryModIds
+        ) {
+            this(
+                    libraryClasses,
+                    actionClasses,
+                    resourceClasses,
+                    Collections.emptySet(),
+                    objectClasses,
+                    componentClasses,
+                    libraryModIds
+            );
+        }
+
         public DiscoveryResult(
                 Set<String> libraryClasses,
                 Set<String> actionClasses,
@@ -54,6 +72,7 @@ public final class HnsAnnotationDiscoveryHelper {
                     libraryClasses,
                     actionClasses,
                     resourceClasses,
+                    Collections.emptySet(),
                     Collections.emptySet(),
                     Collections.emptySet(),
                     libraryModIds
@@ -96,6 +115,7 @@ public final class HnsAnnotationDiscoveryHelper {
         Set<String> libraries = new LinkedHashSet<>();
         Set<String> actions = new LinkedHashSet<>();
         Set<String> resources = new LinkedHashSet<>();
+        Set<String> events = new LinkedHashSet<>();
         Set<String> objects = new LinkedHashSet<>();
         Set<String> components = new LinkedHashSet<>();
         Map<String, String> libraryModIds = new LinkedHashMap<>();
@@ -104,10 +124,10 @@ public final class HnsAnnotationDiscoveryHelper {
         try {
             modList = ModList.get();
         } catch (Throwable ignored) {
-            return new DiscoveryResult(libraries, actions, resources, objects, components, libraryModIds);
+            return new DiscoveryResult(libraries, actions, resources, events, objects, components, libraryModIds);
         }
         if (modList == null) {
-            return new DiscoveryResult(libraries, actions, resources, objects, components, libraryModIds);
+            return new DiscoveryResult(libraries, actions, resources, events, objects, components, libraryModIds);
         }
 
         Map<ModFileScanData, String> scanDataToModId = mapScanDataToModId(modList);
@@ -129,6 +149,8 @@ public final class HnsAnnotationDiscoveryHelper {
                     actions.add(className);
                 } else if (RESOURCE_TYPE.equals(annotationType)) {
                     resources.add(className);
+                } else if (EVENT_TYPE.equals(annotationType) && annotation.targetType() == ElementType.TYPE) {
+                    events.add(className);
                 } else if (OBJECT_TYPE.equals(annotationType) && annotation.targetType() == ElementType.TYPE) {
                     objects.add(className);
                 } else if (COMPONENT_TYPE.equals(annotationType) && annotation.targetType() == ElementType.TYPE) {
@@ -137,7 +159,7 @@ public final class HnsAnnotationDiscoveryHelper {
             }
         }
 
-        return new DiscoveryResult(libraries, actions, resources, objects, components, libraryModIds);
+        return new DiscoveryResult(libraries, actions, resources, events, objects, components, libraryModIds);
     }
 
     private static Map<ModFileScanData, String> mapScanDataToModId(ModList modList) {

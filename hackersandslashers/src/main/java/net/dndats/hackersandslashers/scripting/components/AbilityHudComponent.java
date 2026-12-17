@@ -47,7 +47,7 @@ public class AbilityHudComponent implements ScriptComponent {
     private String cooldownParam = null;
 
     @Nullable
-    @HnsProperty("hudIcon")
+    @HnsProperty(value = "hudIcon", assetRef = true)
     private String hudIcon = null;
 
     public AbilityHudComponent() {

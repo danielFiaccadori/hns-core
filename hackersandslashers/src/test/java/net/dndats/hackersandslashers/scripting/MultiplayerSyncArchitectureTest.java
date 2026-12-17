@@ -234,7 +234,7 @@ public class MultiplayerSyncArchitectureTest {
 
         ResourceLocation runeId = ResourceLocation.parse("testpack:remote_rune");
         RuneDefinition preSyncedMeta = new RuneDefinition(runeId, "Remote Rune", 0xFFFFFF);
-        preSyncedMeta.setItemTexture("data:image/png;base64,AAA");
+        preSyncedMeta.setItemTexture("testpack:textures/item/remote_rune.png");
         RuneDefinitionLoader.INSTANCE.runes.put(runeId, preSyncedMeta);
 
         ScriptSyncHelper.applySyncedBundle(clientDecoded);
@@ -275,7 +275,7 @@ public class MultiplayerSyncArchitectureTest {
         RuneDefinition rune = RuneDefinitionLoader.INSTANCE.getRune(runeId);
         Assertions.assertNotNull(rune);
         Assertions.assertTrue(rune.hasEventBlocks(), "Synced rune script should attach eventBlocks");
-        Assertions.assertEquals("data:image/png;base64,AAA", rune.itemTexture(), "Existing resolved Base64 texture must be preserved");
+        Assertions.assertEquals("testpack:textures/item/remote_rune.png", rune.itemTexture(), "Existing resolved texture path must be preserved");
     }
 
     @Test

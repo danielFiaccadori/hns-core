@@ -4,37 +4,20 @@ import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Data model representing a combat fight style loaded from datapacks.
- * Bridges animation stances, combo movesets, and bidirectional {@code withOffhand} pair overrides
- * to {@link CombatItem} definitions.
- */
-@HnsObject(
-        value = "fightstyle",
-        directory = "scripts/fightstyles",
-        capability = ScriptEventCapability.BIDIRECTIONAL,
-        syncOrder = 60,
-        requireSetupBlock = true,
-        requireSetupId = false
-)
+@HnsObject(value = "fightstyle", syncOrder = 60)
 public class FightStyle extends CombatScriptableObject {
 
-    @HnsProperty(value = "stances", scope = PropertyScope.SETUP_ONLY, required = false)
+    @HnsProperty(value = "stances", scope = PropertyScope.SETUP_ONLY)
     public StancesData stances;
 
-    @HnsProperty(value = "moveset", scope = PropertyScope.SETUP_ONLY, required = false)
+    @HnsProperty(value = "moveset", scope = PropertyScope.SETUP_ONLY)
     public MovesetData moveset;
 
-    /**
-     * Bidirectional pair overrides keyed by {@code weaponStyle} (e.g. {@code dagger}), {@code empty},
-     * or namespaced {@code fightstyle} ID (e.g. {@code "mod_id:pistol"}).
-     */
-    @HnsProperty(value = "withOffhand", scope = PropertyScope.SETUP_ONLY, required = false)
+    @HnsProperty(value = "withOffhand", scope = PropertyScope.SETUP_ONLY)
     public Map<String, FightStyleOverrideData> withOffhand = new LinkedHashMap<>();
 
     public FightStyle() {

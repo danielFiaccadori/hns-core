@@ -2,6 +2,7 @@ package net.dndats.hnscript.utils.helper;
 
 import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.api.HnsBootstrapManager;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackResources;
@@ -142,56 +143,7 @@ public class ResourceHelper {
      * @return Resolved ResourceLocation or null if invalid.
      */
     public static ResourceLocation resolvePath(ResourceLocation contextLocation, String pathString) {
-        if (pathString == null || pathString.isBlank()) {
-            return null;
-        }
-
-        // If input is Base64 data, it is not a ResourceLocation path
-        if (isBase64Image(pathString)) {
-            return null;
-        }
-
-        String trimmed = pathString.trim().replace('\\', '/');
-
-        // 1. If explicit data/ or assets/ prefix exists
-        if (trimmed.startsWith("data/")) {
-            String withoutData = trimmed.substring("data/".length());
-            int slashIndex = withoutData.indexOf('/');
-            if (slashIndex != -1) {
-                String namespace = withoutData.substring(0, slashIndex);
-                String path = withoutData.substring(slashIndex + 1);
-                return ResourceLocation.tryBuild(namespace, path);
-            }
-        } else if (trimmed.startsWith("assets/")) {
-            String withoutAssets = trimmed.substring("assets/".length());
-            int slashIndex = withoutAssets.indexOf('/');
-            if (slashIndex != -1) {
-                String namespace = withoutAssets.substring(0, slashIndex);
-                String path = withoutAssets.substring(slashIndex + 1);
-                return ResourceLocation.tryBuild(namespace, path);
-            }
-        }
-
-        // 2. If explicit namespace exists (e.g. "modid:path/image.png")
-        if (trimmed.contains(":")) {
-            return ResourceLocation.tryParse(trimmed);
-        }
-
-        // 3. Relative resolution based on context location
-        String cleanRelative = trimmed.startsWith("./") ? trimmed.substring(2) : trimmed;
-        if (cleanRelative.startsWith("/")) {
-            cleanRelative = cleanRelative.substring(1);
-        }
-
-        if (contextLocation != null) {
-            String parentPath = contextLocation.getPath();
-            int lastSlash = parentPath.lastIndexOf('/');
-            String folder = lastSlash != -1 ? parentPath.substring(0, lastSlash + 1) : "";
-            return ResourceLocation.tryBuild(contextLocation.getNamespace(), folder + cleanRelative);
-        }
-
-        // 4. Fallback to default modid
-        return ResourceLocation.tryBuild(HnScriptMod.defaultNamespace(), cleanRelative);
+        return FancyPathParser.parseLocation(pathString, contextLocation);
     }
 
     /**

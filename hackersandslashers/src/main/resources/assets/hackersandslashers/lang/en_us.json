@@ -49,6 +49,8 @@
 
   "item.hackersandslashers.rune": "Rune",
   "item.hackersandslashers.fragment": "Fragment",
-  "gui.hackersandslashers.player_inspect": "Character Runes",
-  "gui.hackersandslashers.empty_rune_slot": "Empty Rune Slot"
+  "gui.hackersandslashers.player_inspect": "Inspection",
+  "gui.hackersandslashers.empty_rune_slot": "Empty Rune Slot",
+  "gui.hackersandslashers.tab.inventory": "Inventory",
+  "gui.hackersandslashers.tab.inspection": "Inspection"
 }

@@ -19,6 +19,7 @@ import net.dndats.hnscript.scripting.reflection.HnsPropertyBinder.PropertyBindin
 import net.dndats.hnscript.scripting.registry.ScriptDomainDescriptor;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+import net.dndats.hnscript.utils.FancyPathParser;
 import net.dndats.hnscript.utils.helper.HnsSoundHelper;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -27,17 +28,14 @@ import org.jetbrains.annotations.Nullable;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Cold-path cached reflection schema for instantiating and populating an {@link HnsObject}-annotated
- * {@link ScriptableObject} subclass from parsed {@code .hns} scripts.
- *
- * @param <T> Concrete {@link ScriptableObject} type.
- */
 public final class HnsObjectSchema<T extends ScriptableObject> {
 
     private static final ConcurrentHashMap<Class<? extends ScriptableObject>, HnsObjectSchema<?>> CACHE = new ConcurrentHashMap<>();
@@ -178,6 +176,23 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         return this.componentBindings;
     }
 
+    public Map<String, Object> extractPropertyValues(ScriptableObject instance) {
+        if (instance == null || this.propertyBindings.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (PropertyBinding binding : this.propertyBindings) {
+            try {
+                Object value = binding.field().get(instance);
+                if (value != null) {
+                    values.put(binding.primaryKey(), value);
+                }
+            } catch (IllegalAccessException ignored) {
+            }
+        }
+        return values;
+    }
+
     /**
      * Instantiates and populates a {@link ScriptableObject} of type {@code T} from a compiled {@link ParsedHnsScript}.
      */
@@ -255,7 +270,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
                 ? resolvedId.getNamespace()
                 : defaultNs;
 
-        ResourceLocation scriptSource = HnsSoundHelper.parseSourceLocation(
+        ResourceLocation scriptSource = FancyPathParser.parseSourceLocation(
                 parsed != null ? parsed.sourceName() : null,
                 resolvedId != null ? resolvedId : fallbackId
         );
@@ -265,7 +280,8 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
             validateStrictKeys(instance, resolvedSetupObj, rootJson);
         }
 
-        return HnsSoundHelper.withScriptContext(scriptSource, HnsSoundHelper.currentResourceManager(), () -> {
+        HnsSoundHelper.init();
+        return FancyPathParser.withContext(scriptSource, FancyPathParser.currentResourceManager(), () -> {
             // 1. Bind @HnsProperty fields
             for (PropertyBinding binding : this.propertyBindings) {
                 // Skip re-binding 'id' if it maps directly to ScriptableObject.id and was already resolved
@@ -322,7 +338,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
             instance.populateLooseComponents(rootJson);
             instance.parseEventsFromJson(rootJson);
             if (parsed != null) {
-                HnsSoundHelper.resolveEventBlockSounds(parsed, scriptSource, HnsSoundHelper.currentResourceManager());
+                FancyPathParser.resolveEventBlockPaths(parsed, scriptSource, FancyPathParser.currentResourceManager());
                 instance.populateFromParsedScript(parsed);
             }
 

@@ -5,6 +5,7 @@ import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.dndats.hnscript.api.annotations.HnsAction;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsContext;
+import net.dndats.hnscript.api.annotations.HnsEvent;
 import net.dndats.hnscript.api.annotations.HnsFunction;
 import net.dndats.hnscript.api.annotations.HnsLibrary;
 import net.dndats.hnscript.api.annotations.HnsObject;
@@ -14,8 +15,13 @@ import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.components.ScriptComponentRegistry;
+import net.dndats.hnscript.scripting.events.EventDomain;
+import net.dndats.hnscript.scripting.events.EventPhase;
+import net.dndats.hnscript.scripting.events.ScriptEventRegistry;
 import net.dndats.hnscript.scripting.execution.ScriptActionRegistry.ActionParamSpec;
 import net.dndats.hnscript.scripting.loaders.ScriptLibraryLoader;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
+import net.dndats.hnscript.scripting.reflection.HnsPropertyBinder;
 import net.dndats.hnscript.scripting.registry.HnsObjectRegistry;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.FancyLogger;
@@ -28,22 +34,21 @@ import org.jetbrains.annotations.Nullable;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/**
- * Discovers and binds Java classes and methods annotated with {@link HnsLibrary}, {@link HnsFunction},
- * {@link HnsAction}, and {@link HnsResource} into HnScript registries.
- */
 public final class HnsAnnotationManager {
 
     private static final Map<Class<?>, Function<HnsActionContext, ?>> CONTEXT_ADAPTERS = new ConcurrentHashMap<>();
-    private static final List<Consumer<Class<?>>> RESOURCE_CLASS_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final List<Consumer<Class<?>>> RESOURCE_CLASS_HANDLERS = new CopyOnWriteArrayList<>();
 
     private HnsAnnotationManager() {
     }
@@ -95,6 +100,12 @@ public final class HnsAnnotationManager {
                 registerResourceClass(clazz);
             }
         }
+        for (String className : result.eventClasses()) {
+            Class<?> clazz = loadClassQuietly(className, classLoader, "event");
+            if (clazz != null) {
+                registerEventClass(clazz);
+            }
+        }
         for (String className : result.componentClasses()) {
             Class<?> clazz = loadClassQuietly(className, classLoader, "component");
             if (clazz != null) {
@@ -109,9 +120,6 @@ public final class HnsAnnotationManager {
         }
     }
 
-    /**
-     * Registers one or more explicitly provided annotated classes against the active registries.
-     */
     public static void registerAnnotatedClass(Class<?>... classes) {
         HnsBootstrapManager.ensureBootstrapped();
         if (classes == null) {
@@ -127,6 +135,9 @@ public final class HnsAnnotationManager {
             registerActionMethods(clazz);
             if (clazz.isAnnotationPresent(HnsResource.class)) {
                 registerResourceClass(clazz);
+            }
+            if (clazz.isAnnotationPresent(HnsEvent.class)) {
+                registerEventClass(clazz);
             }
             if (clazz.isAnnotationPresent(HnsComponent.class)) {
                 registerComponentClass(clazz);
@@ -297,9 +308,54 @@ public final class HnsAnnotationManager {
         }
     }
 
-    /**
-     * Registers an {@link HnsObject}-annotated {@link ScriptableObject} class into {@link HnsObjectRegistry}.
-     */
+    public static void registerEventClass(Class<?> clazz) {
+        HnsBootstrapManager.ensureBootstrapped();
+        if (clazz == null) {
+            return;
+        }
+        HnsEvent meta = clazz.getAnnotation(HnsEvent.class);
+        if (meta == null || !HnsAnnotationDiscoveryHelper.isModRequirementMet(meta.requiredMod())) {
+            return;
+        }
+
+        String domainName = resolveEventDomainName(clazz, meta);
+        EventDomain domain = ScriptEventRegistry.register(domainName)
+                .supports(meta.phase())
+                .side(meta.side());
+        if (meta.visual()) {
+            domain.visualEvent();
+        }
+        if (!meta.defaultSubject().isBlank()) {
+            domain.defaultSubject(meta.defaultSubject().trim());
+        }
+
+        boolean registeredAlias = false;
+        for (String alias : meta.aliases()) {
+            if (alias != null && !alias.isBlank()) {
+                domain.alias(alias.trim(), meta.phase());
+                registeredAlias = true;
+            }
+        }
+        if (!registeredAlias) {
+            String fallbackAlias = !meta.value().isBlank() ? meta.value().trim() : domainName;
+            domain.alias(fallbackAlias, meta.phase());
+        }
+
+        for (String paramName : meta.params()) {
+            if (paramName != null && !paramName.isBlank()) {
+                domain.param(paramName.trim(), Object.class, "");
+            }
+        }
+        if (clazz.isRecord()) {
+            for (RecordComponent component : clazz.getRecordComponents()) {
+                String name = component.getName();
+                if (!isImplicitActorParam(name)) {
+                    domain.param(name, component.getType(), "");
+                }
+            }
+        }
+    }
+
     @SuppressWarnings("unchecked")
     public static void registerObjectClass(Class<?> clazz) {
         HnsBootstrapManager.ensureBootstrapped();
@@ -314,10 +370,55 @@ public final class HnsAnnotationManager {
             return;
         }
         try {
-            HnsObjectRegistry.register((Class<? extends ScriptableObject>) clazz);
+            Class<? extends ScriptableObject> objectClass = (Class<? extends ScriptableObject>) clazz;
+            HnsObjectRegistry.register(objectClass);
+            HnsObject meta = clazz.getAnnotation(HnsObject.class);
+            if (meta != null && meta.events().length > 0) {
+                registerObjectDeclaredEvents(HnsObjectSchema.of(objectClass), meta.events());
+            }
         } catch (Exception e) {
             logRegistrationError(clazz.getName(), e.getMessage());
         }
+    }
+
+    private static void registerObjectDeclaredEvents(
+            HnsObjectSchema<? extends ScriptableObject> schema,
+            String[] eventNames
+    ) {
+        for (String rawEvent : eventNames) {
+            if (rawEvent == null || rawEvent.isBlank()) {
+                continue;
+            }
+            String eventName = rawEvent.trim();
+            if (ScriptEventRegistry.resolveByAlias(eventName) != null) {
+                continue;
+            }
+            EventDomain domain = ScriptEventRegistry.register(eventName.toLowerCase(Locale.ROOT))
+                    .supports(EventPhase.INSTANT)
+                    .alias(eventName, EventPhase.INSTANT);
+            for (HnsPropertyBinder.PropertyBinding binding : schema.getPropertyBindings()) {
+                domain.param(binding.primaryKey(), binding.rawType(), "");
+            }
+        }
+    }
+
+    public static String resolveEventDomainName(Class<?> clazz, HnsEvent meta) {
+        if (!meta.domain().isBlank()) {
+            return meta.domain().trim();
+        }
+        if (!meta.value().isBlank()) {
+            return meta.value().trim();
+        }
+        String simple = clazz.getSimpleName();
+        if (simple.endsWith("Event") && simple.length() > "Event".length()) {
+            simple = simple.substring(0, simple.length() - "Event".length());
+        }
+        return simple.toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isImplicitActorParam(String name) {
+        return "player".equals(name) || "target".equals(name)
+                || "subject".equals(name) || "weapon".equals(name);
     }
 
     private static List<String> extractPositionalParamNames(Method method) {
