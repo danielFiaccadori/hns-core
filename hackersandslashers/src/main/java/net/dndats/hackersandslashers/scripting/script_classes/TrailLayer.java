@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
@@ -22,11 +23,13 @@ import java.util.List;
 /**
  * Represents a configurable visual layer for weapon trails and combat particles.
  */
+@HnsComponent(allowDynamicKeys = true)
 public class TrailLayer {
 
     /**
      * Configuration for animated particle spritesheets.
      */
+    @HnsComponent(allowDynamicKeys = true)
     public static class TrailAnimationConfig {
         @HnsProperty("columns")
         public int columns = 1;
@@ -140,16 +143,24 @@ public class TrailLayer {
         }
     }
 
+    @HnsProperty(value = "id", defaultString = "base")
     private String id = "base";
+    @HnsProperty(value = "textures", assetRef = true)
     private List<ResourceLocation> textures = new ArrayList<>();
+    @HnsProperty("renderParameters")
     private VfxRenderParameters renderParameters = VfxRenderParameters.defaults(AnimatableChannelLoader.DEFAULT_SHRINK_FADE_OUT_ID);
+    @HnsProperty(value = "durationMultiplier", defaultDouble = 1.0)
     private float durationMultiplier = 1.0f;
+    @HnsProperty("condition")
     private String condition = null;
     private float scaleMultiplierX = 1.0f;
     private float scaleMultiplierZ = 1.0f;
     private List<TrailLayer> variants = null;
+    @HnsProperty("animation")
     private TrailAnimationConfig animation = null;
+    @HnsProperty(value = "airResistance", defaultDouble = 0.0)
     private float airResistance = 0.0f;
+    @HnsProperty("momentum")
     private boolean forwardMomentum = false;
     private TrailParticleConfig particles;
     private TrailSparkConfig sparks;

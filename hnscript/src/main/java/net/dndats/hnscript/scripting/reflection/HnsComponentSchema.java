@@ -305,12 +305,14 @@ public final class HnsComponentSchema<C> {
         String ownerName = this.componentClass.getSimpleName();
 
         boolean hasAnnotatedFields = !this.propertyBindings.isEmpty() || !this.nestedComponentBindings.isEmpty();
+        boolean boundViaFactoryOnly = false;
         C instance;
         if (this.factoryMethod != null && (!hasAnnotatedFields || this.noArgConstructor == null)) {
             instance = invokeFactory(safeJson, ownerName);
             if (instance == null) {
                 return null;
             }
+            boundViaFactoryOnly = (this.noArgConstructor == null);
         } else {
             instance = instantiateDefault(ownerName);
         }
@@ -331,11 +333,13 @@ public final class HnsComponentSchema<C> {
                 validateComponentBlockKeys(safeJson, nestedSetup);
             }
 
-            for (PropertyBinding binding : this.propertyBindings) {
-                HnsPropertyBinder.bindProperty(instance, binding, nestedSetup, safeJson, ownerName, defaultNamespace);
-            }
+            if (!boundViaFactoryOnly) {
+                for (PropertyBinding binding : this.propertyBindings) {
+                    HnsPropertyBinder.bindProperty(instance, binding, nestedSetup, safeJson, ownerName, defaultNamespace);
+                }
 
-            bindNestedComponents(instance, null, nestedSetup, safeJson, owner, ownerName, defaultNamespace);
+                bindNestedComponents(instance, null, nestedSetup, safeJson, owner, ownerName, defaultNamespace);
+            }
         }
 
         if (!this.postLoadMethods.isEmpty()) {

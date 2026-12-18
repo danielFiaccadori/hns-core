@@ -3,6 +3,7 @@ package net.dndats.hnscript;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
+import net.dndats.hnscript.assets.AssetLoader;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.dndats.hnscript.scripting.ast.ScriptStatement;
 import net.dndats.hnscript.scripting.events.EventPhase;
@@ -15,6 +16,7 @@ import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 import net.dndats.hnscript.scripting.script_classes.EventEmitterDefinition;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.FancyPathParser;
+import net.dndats.hnscript.utils.helper.ResourceHelper;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -22,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Map;
 
 /**
  * Verifies unified path normalization via {@link FancyPathParser}, inline Base64 rejection,
@@ -170,5 +173,23 @@ public class FancyPathParserTest {
         var chStmt = Assertions.assertInstanceOf(ScriptStatement.ActionStatement.class, block.getStatements().get(1));
         var chParams = chStmt.evaluateParams(new ScriptExecutionContext(null, null, null, null));
         Assertions.assertEquals("myaddon:scripts/event_emitters/slash/crosshair.png", chParams.getString("texture", ""));
+    }
+
+    @Test
+    @DisplayName("ResourceHelper.normalizeAssetPath and AssetLoader.getModel handle empty prefixes without looping")
+    public void testEmptyPrefixAssetLookupDoesNotLoop() {
+        Assertions.assertEquals("scripts/vfx/slash.geo.json",
+                ResourceHelper.normalizeAssetPath("scripts/vfx/slash.geo.json", "", ""));
+
+        ResourceLocation modelId = ResourceLocation.fromNamespaceAndPath("myaddon", "scripts/vfx/slash.geo.json");
+        byte[] modelBytes = "{}".getBytes(StandardCharsets.UTF_8);
+        Map<ResourceLocation, byte[]> cache = Map.of(modelId, modelBytes);
+        Assertions.assertArrayEquals(modelBytes, ResourceHelper.lookupAssetBytes(cache, modelId, "", ""));
+        Assertions.assertNull(ResourceHelper.lookupAssetBytes(
+                cache,
+                ResourceLocation.fromNamespaceAndPath("myaddon", "missing_sound_probe"),
+                "",
+                ""
+        ));
     }
 }

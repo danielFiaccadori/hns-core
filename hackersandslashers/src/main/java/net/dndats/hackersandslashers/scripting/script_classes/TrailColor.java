@@ -3,17 +3,27 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@HnsComponent(allowDynamicKeys = true)
 public class TrailColor {
+    @HnsProperty("colors")
+    private JsonElement colorsSchemaHint; // schema-only; runtime binds via populateFromElement
     private List<Integer> colors;
+    @HnsProperty(value = "gradientRotation", defaultDouble = 0.0)
     private float gradientRotation;
+    @HnsProperty("time")
     private Float time;
+    @HnsProperty("next")
     private TrailColor next;
+    @HnsProperty("colorModifier")
     private ColorModifier colorModifier;
+    @HnsProperty("positions")
     private List<Float> positions;
 
     public TrailColor() {
@@ -21,9 +31,19 @@ public class TrailColor {
         this.positions = new ArrayList<>();
     }
 
+    @HnsComponent(allowDynamicKeys = true)
     public static class ColorModifier {
-        public final String type;
-        public final List<float[]> modifiers;
+        @HnsProperty(value = "type", defaultString = "HSL", allowedValues = {"HSL", "RGB"})
+        public String type;
+        @HnsProperty("modifiers")
+        public List<float[]> modifiers;
+
+        /**
+         * Required for reflective {@code HnsComponentSchema} instantiation and schema export.
+         */
+        public ColorModifier() {
+            this("HSL", List.of());
+        }
 
         public ColorModifier(String type, List<float[]> modifiers) {
             this.type = type;

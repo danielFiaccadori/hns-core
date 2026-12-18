@@ -46,6 +46,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.PlayerVfxDefinitio
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundEffectDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hackersandslashers.scripting.script_classes.WorldVfxDefinition;
 import net.dndats.hackersandslashers.common.setup.ModTags;
 import net.dndats.hackersandslashers.config.ServerConfig;
@@ -184,7 +185,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("duration", "integer", "40", null),
                 new ActionParamSpec("scale", "number", "1.0", null),
                 new ActionParamSpec("offset", "vec3", "[0.0, 0.0, 0.0]", null),
-                new ActionParamSpec("renderParameters", "object", null, null)
+                new ActionParamSpec("renderParameters", "object", null, null, VfxRenderParameters.class)
         ));
         ScriptActionRegistry.registerActionParams("attachPlayerVfx", List.of(
                 new ActionParamSpec("vfx", "string", null, null),
@@ -194,7 +195,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("firstPerson", "boolean", "false", null),
                 new ActionParamSpec("duration", "integer", "40", null),
                 new ActionParamSpec("scale", "number", "1.0", null),
-                new ActionParamSpec("renderParameters", "object", null, null)
+                new ActionParamSpec("renderParameters", "object", null, null, VfxRenderParameters.class)
         ));
         ScriptActionRegistry.registerActionParams("applyEnvelopment", List.of(
                 new ActionParamSpec("envelopment", "string", null, null),

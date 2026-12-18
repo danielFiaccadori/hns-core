@@ -209,6 +209,61 @@ public final class RootMotionHelper {
     }
 
     /**
+     * Determines the timestamp in seconds where the root_motion bone finishes its last active translation.
+     */
+    public static float getTranslationEndTime(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline, float fallbackLength) {
+        if (timeline == null || timeline.isEmpty()) {
+            return fallbackLength;
+        }
+        Vec3 prevPos = sampleLocalTranslation(timeline, 0.0f);
+        float lastActiveTime = -1.0f;
+
+        for (Float keyTime : timeline.keySet()) {
+            if (keyTime <= 0.0f) {
+                continue;
+            }
+            Vec3 currPos = sampleLocalTranslation(timeline, keyTime);
+            if (currPos.distanceTo(prevPos) > TRANSLATION_EPSILON) {
+                lastActiveTime = keyTime;
+            }
+            prevPos = currPos;
+        }
+        return lastActiveTime > 0.0f ? lastActiveTime : fallbackLength;
+    }
+
+    /**
+     * Computes the instantaneous exit velocity (in blocks per game tick) at {@code exitTimeSeconds}
+     * so residual root-motion momentum can be handed off naturally to Minecraft physics.
+     */
+    public static Vec3 computeExitVelocity(
+            TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
+            float exitTimeSeconds,
+            float tickStepSeconds,
+            float referenceYawDegrees,
+            float referencePitchDegrees,
+            boolean followCameraPitch
+    ) {
+        if (timeline == null || timeline.isEmpty() || exitTimeSeconds <= 0.0f) {
+            return Vec3.ZERO;
+        }
+        float effectiveStep = Math.max(0.01f, tickStepSeconds);
+        float sampleStart = Math.max(0.0f, exitTimeSeconds - effectiveStep);
+        Vec3 delta = computeWorldDelta(
+                timeline,
+                sampleStart,
+                exitTimeSeconds,
+                referenceYawDegrees,
+                referencePitchDegrees,
+                followCameraPitch
+        );
+        float span = exitTimeSeconds - sampleStart;
+        if (span > 1.0E-4f && span < effectiveStep) {
+            delta = delta.scale(effectiveStep / span);
+        }
+        return delta;
+    }
+
+    /**
      * Determines the timestamp in seconds where the root_motion bone finishes its last active translation or rotation.
      */
     public static float getMotionEndTime(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline, float fallbackLength) {

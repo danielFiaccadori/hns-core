@@ -329,17 +329,19 @@ public class ResourceHelper {
             return "";
         }
         String normalized = path;
-        boolean stripped;
-        do {
-            stripped = false;
-            for (String prefix : prefixes) {
-                if (normalized.startsWith(prefix)) {
-                    normalized = normalized.substring(prefix.length());
-                    stripped = true;
-                    break;
+        if (prefixes != null) {
+            boolean stripped;
+            do {
+                stripped = false;
+                for (String prefix : prefixes) {
+                    if (prefix != null && !prefix.isEmpty() && normalized.startsWith(prefix)) {
+                        normalized = normalized.substring(prefix.length());
+                        stripped = true;
+                        break;
+                    }
                 }
-            }
-        } while (stripped);
+            } while (stripped);
+        }
 
         if (extension != null && !extension.isEmpty() && normalized.endsWith(extension)) {
             normalized = normalized.substring(0, normalized.length() - extension.length());
@@ -389,7 +391,7 @@ public class ResourceHelper {
 
         String namespace = location.getNamespace();
         String candidate = location.getPath();
-        if (extension != null && candidate.endsWith(extension)) {
+        if (extension != null && !extension.isEmpty() && candidate.endsWith(extension)) {
             candidate = candidate.substring(0, candidate.length() - extension.length());
             byte[] withoutExt = cache.get(ResourceLocation.fromNamespaceAndPath(namespace, candidate));
             if (withoutExt != null) {

@@ -33,12 +33,12 @@ weapon_vfx {
             {
                 id = "base"
                 textures = [
-                    "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
+                    "hackersandslashers:textures/vfx/trail_spin.png"
                 ]
                 firstPerson {
                     durationMultiplier = 2
                 }
-                durationMultiplier = 1.5
+                durationMultiplier = 1
                 renderParameters {
                     textureSmoothing = true
                     channels = bright_fade_out
@@ -56,29 +56,21 @@ weapon_vfx {
                     }
                 }
             },
-            {
+               {
                 id = "shine"
                 textures = [
-                    "hackersandslashers:textures/vfx/trail_slash_shine.png"
+                    "sword_ultimate_shine.png"
                 ]
                 firstPerson {
                     durationMultiplier = 2
                 }
-                durationMultiplier = 1.5
+                durationMultiplier = 0.75
                 renderParameters {
                     textureSmoothing = true
-                    channels = bright_fade_out
-                    opacity = 0.5
+                    channels = additive_fade_out
+                    opacity = 1.0
                     color {
-                        gradientRotation = 0.0
-                        colorModifier {
-                            type = "HSL"
-                            modifiers = [
-                                [1, 2, 0.5, 0.0],
-                                [1, 2, 0.5, 0.75],
-                                [1, 2, 0.5, 1.0]
-                            ]
-                        }
+                        colors = ["#FFF07A", "#FFC400"]
                     }
                 }
             }

@@ -644,13 +644,19 @@ public class ComboManager {
                         boolean hasVerticalJump = jumpMeta.hasVerticalJump();
                         float apexTime = jumpMeta.apexTime();
                         float lastKeyTime = rmTimeline.lastKey();
-                        boolean reachedEnd = prevTimeSec >= lastKeyTime;
+                        float motionEndTime = RootMotionHelper.getMotionEndTime(rmTimeline, lastKeyTime);
+                        float translationEndTime = RootMotionHelper.getTranslationEndTime(rmTimeline, motionEndTime);
+                        float tickStepSec = 0.05f * Math.max(0.1f, state.currentAttackAnimSpeed);
+                        boolean reachedEnd = prevTimeSec >= motionEndTime;
                         boolean landedEarly = hasVerticalJump && currTimeSec > apexTime && (player.onGround() || player.verticalCollisionBelow);
 
                         if (reachedEnd || landedEarly) {
-                            clearRootMotion(player, state);
+                            if (reachedEnd && !landedEarly && !state.rootMotionMomentumReleased) {
+                                releaseRootMotionMomentum(player, state, rmTimeline, translationEndTime, tickStepSec);
+                            }
+                            clearRootMotion(player, state, true);
                         } else {
-                            float sampleTimeSec = Math.min(currTimeSec, lastKeyTime);
+                            float sampleTimeSec = Math.min(currTimeSec, motionEndTime);
                             float prevYawOffset = RootMotionHelper.sampleRootYaw(rmTimeline, prevTimeSec);
                             float currYawOffset = RootMotionHelper.sampleRootYaw(rmTimeline, sampleTimeSec);
                             float yawDelta = currYawOffset - prevYawOffset;
@@ -661,69 +667,76 @@ public class ComboManager {
                             }
 
                             if (state.hasRootMotionLockedYaw) {
-                                HitType hitType = state.rootMotionHitType != null ? state.rootMotionHitType : HitType.SLASH;
-                                boolean followPitch = hitType.followsCameraPitch();
-                                Vec3 worldDelta = RootMotionHelper.computeWorldDelta(
-                                        rmTimeline,
-                                        prevTimeSec,
-                                        sampleTimeSec,
-                                        state.rootMotionStartYaw,
-                                        state.rootMotionStartPitch,
-                                        followPitch
-                                );
-                                Vec3 currLocal = RootMotionHelper.sampleLocalTranslation(rmTimeline, sampleTimeSec);
+                                boolean translationFinished = prevTimeSec >= translationEndTime;
+                                if (translationFinished && !state.rootMotionMomentumReleased) {
+                                    releaseRootMotionMomentum(player, state, rmTimeline, translationEndTime, tickStepSec);
+                                }
 
-                                double requiredVelY = player.getDeltaMovement().y;
-                                boolean activeVertical = false;
+                                if (!translationFinished) {
+                                    HitType hitType = state.rootMotionHitType != null ? state.rootMotionHitType : HitType.SLASH;
+                                    boolean followPitch = hitType.followsCameraPitch();
+                                    Vec3 worldDelta = RootMotionHelper.computeWorldDelta(
+                                            rmTimeline,
+                                            prevTimeSec,
+                                            sampleTimeSec,
+                                            state.rootMotionStartYaw,
+                                            state.rootMotionStartPitch,
+                                            followPitch
+                                    );
+                                    Vec3 currLocal = RootMotionHelper.sampleLocalTranslation(rmTimeline, sampleTimeSec);
 
-                                if (hitType.usesGroundedJumpPhysics() && hasVerticalJump) {
-                                    if (state.rootMotionStartedGrounded) {
-                                        activeVertical = true;
-                                        double targetOffset = currLocal.y - jumpMeta.originY();
-                                        requiredVelY = targetOffset - state.rootMotionAppliedVerticalOffset;
-                                        state.rootMotionAppliedVerticalOffset = targetOffset;
-                                    } else if (sampleTimeSec <= apexTime) {
-                                        double animApex = jumpMeta.animApexHeight();
-                                        if (state.rootMotionInitialVelY > 0.02 && state.rootMotionInitialGroundDist < animApex) {
+                                    double requiredVelY = player.getDeltaMovement().y;
+                                    boolean activeVertical = false;
+
+                                    if (hitType.usesGroundedJumpPhysics() && hasVerticalJump) {
+                                        if (state.rootMotionStartedGrounded) {
                                             activeVertical = true;
-                                            double remainingClimb = animApex - state.rootMotionInitialGroundDist;
-                                            double climbProgress = RootMotionHelper.computeClimbProgress(rmTimeline, sampleTimeSec, jumpMeta);
-                                            double targetOffset = climbProgress * remainingClimb;
+                                            double targetOffset = currLocal.y - jumpMeta.originY();
+                                            requiredVelY = targetOffset - state.rootMotionAppliedVerticalOffset;
+                                            state.rootMotionAppliedVerticalOffset = targetOffset;
+                                        } else if (sampleTimeSec <= apexTime) {
+                                            double animApex = jumpMeta.animApexHeight();
+                                            if (state.rootMotionInitialVelY > 0.02 && state.rootMotionInitialGroundDist < animApex) {
+                                                activeVertical = true;
+                                                double remainingClimb = animApex - state.rootMotionInitialGroundDist;
+                                                double climbProgress = RootMotionHelper.computeClimbProgress(rmTimeline, sampleTimeSec, jumpMeta);
+                                                double targetOffset = climbProgress * remainingClimb;
+                                                requiredVelY = targetOffset - state.rootMotionAppliedVerticalOffset;
+                                                state.rootMotionAppliedVerticalOffset = targetOffset;
+                                            }
+                                        } else {
+                                            if (!state.rootMotionDescentAnchored) {
+                                                state.rootMotionDescentAnchored = true;
+                                                double distAtApex = CombatHelper.getDistanceToGround(player, RootMotionHelper.MAX_GROUND_SCAN);
+                                                boolean hasGroundBelow = distAtApex < RootMotionHelper.MAX_GROUND_SCAN - 0.1;
+                                                state.rootMotionDescentDrop = hasGroundBelow
+                                                        ? Math.min(distAtApex, RootMotionHelper.MAX_GROUND_SNAP_DROP)
+                                                        : Math.max(jumpMeta.animApexHeight(), 1.0);
+                                                state.rootMotionDescentBaseOffset = state.rootMotionAppliedVerticalOffset;
+                                            }
+                                            activeVertical = true;
+                                            double descentProgress = RootMotionHelper.computeDescentProgress(rmTimeline, sampleTimeSec, jumpMeta);
+                                            double targetOffset = state.rootMotionDescentBaseOffset - descentProgress * state.rootMotionDescentDrop;
                                             requiredVelY = targetOffset - state.rootMotionAppliedVerticalOffset;
                                             state.rootMotionAppliedVerticalOffset = targetOffset;
                                         }
                                     } else {
-                                        if (!state.rootMotionDescentAnchored) {
-                                            state.rootMotionDescentAnchored = true;
-                                            double distAtApex = CombatHelper.getDistanceToGround(player, RootMotionHelper.MAX_GROUND_SCAN);
-                                            boolean hasGroundBelow = distAtApex < RootMotionHelper.MAX_GROUND_SCAN - 0.1;
-                                            state.rootMotionDescentDrop = hasGroundBelow
-                                                    ? Math.min(distAtApex, RootMotionHelper.MAX_GROUND_SNAP_DROP)
-                                                    : Math.max(jumpMeta.animApexHeight(), 1.0);
-                                            state.rootMotionDescentBaseOffset = state.rootMotionAppliedVerticalOffset;
+                                        activeVertical = hasVerticalJump
+                                                || Math.abs(currLocal.y - jumpMeta.originY()) > 0.05
+                                                || (followPitch && Math.abs(worldDelta.y) > 1.0E-4);
+                                        if (activeVertical) {
+                                            requiredVelY = worldDelta.y;
                                         }
-                                        activeVertical = true;
-                                        double descentProgress = RootMotionHelper.computeDescentProgress(rmTimeline, sampleTimeSec, jumpMeta);
-                                        double targetOffset = state.rootMotionDescentBaseOffset - descentProgress * state.rootMotionDescentDrop;
-                                        requiredVelY = targetOffset - state.rootMotionAppliedVerticalOffset;
-                                        state.rootMotionAppliedVerticalOffset = targetOffset;
                                     }
-                                } else {
-                                    activeVertical = hasVerticalJump
-                                            || Math.abs(currLocal.y - jumpMeta.originY()) > 0.05
-                                            || (followPitch && Math.abs(worldDelta.y) > 1.0E-4);
-                                    if (activeVertical) {
-                                        requiredVelY = worldDelta.y;
-                                    }
-                                }
 
-                                player.setDeltaMovement(worldDelta.x, requiredVelY, worldDelta.z);
-                                player.hasImpulse = true;
-                                if (activeVertical) {
-                                    player.fallDistance = 0f;
-                                    player.setNoGravity(true);
-                                } else {
-                                    player.setNoGravity(false);
+                                    player.setDeltaMovement(worldDelta.x, requiredVelY, worldDelta.z);
+                                    player.hasImpulse = true;
+                                    if (activeVertical) {
+                                        player.fallDistance = 0f;
+                                        player.setNoGravity(true);
+                                    } else {
+                                        player.setNoGravity(false);
+                                    }
                                 }
                             }
                             state.prevRootMotionTimeSeconds = sampleTimeSec;
@@ -947,7 +960,18 @@ public class ComboManager {
                         && canCancel;
 
                 if (movementCancel || isAnimFinished) {
-                    clearRootMotion(player, state);
+                    if (isAnimFinished && state.currentRootMotionAnim != null && !state.rootMotionMomentumReleased) {
+                        var finTimeline = AnimationTimelineCache.getRootMotionTimeline(state.currentRootMotionAnim);
+                        if (!finTimeline.isEmpty()) {
+                            float finEnd = RootMotionHelper.getTranslationEndTime(
+                                    finTimeline, RootMotionHelper.getMotionEndTime(finTimeline, finTimeline.lastKey())
+                            );
+                            releaseRootMotionMomentum(
+                                    player, state, finTimeline, finEnd, 0.05f * Math.max(0.1f, state.currentAttackAnimSpeed)
+                            );
+                        }
+                    }
+                    clearRootMotion(player, state, isAnimFinished);
                     Animator.cancelAnimation(player, PlayerAnimator.ATTACK_LAYER);
                     BladeTracker.forceStopAttack();
                     state.currentMoveId = null;
@@ -1659,15 +1683,51 @@ public class ComboManager {
             state.rootMotionAppliedVerticalOffset = 0.0;
             state.prevRootMotionTimeSeconds = 0.0f;
             state.hasRootMotionLockedYaw = false;
+            state.rootMotionMomentumReleased = false;
         } else {
             clearRootMotion(player, state);
         }
     }
 
-    /**
-     * Clears active root motion state and restores normal gravity and horizontal velocity on the player.
-     */
+    private static void releaseRootMotionMomentum(
+            Player player,
+            ClientCombatState state,
+            TreeMap<Float, AnimationTimelineCache.RootMotionData> rmTimeline,
+            float translationEndTime,
+            float tickStepSec
+    ) {
+        if (player == null || state.rootMotionMomentumReleased || !state.hasRootMotionLockedYaw) {
+            return;
+        }
+        state.rootMotionMomentumReleased = true;
+        HitType hitType = state.rootMotionHitType != null ? state.rootMotionHitType : HitType.SLASH;
+        boolean followPitch = hitType.followsCameraPitch();
+        Vec3 exitVel = RootMotionHelper.computeExitVelocity(
+                rmTimeline,
+                translationEndTime,
+                tickStepSec,
+                state.rootMotionStartYaw,
+                state.rootMotionStartPitch,
+                followPitch
+        );
+        if (exitVel.horizontalDistanceSqr() > 1.0E-6) {
+            double nextY = (followPitch && Math.abs(exitVel.y) > 1.0E-4)
+                    ? exitVel.y
+                    : player.getDeltaMovement().y;
+            player.setDeltaMovement(exitVel.x, nextY, exitVel.z);
+            player.hasImpulse = true;
+        }
+        player.setNoGravity(false);
+    }
+
     private static void clearRootMotion(Player player, ClientCombatState state) {
+        clearRootMotion(player, state, false);
+    }
+
+    /**
+     * Clears active root motion state, restoring gravity and optionally preserving horizontal exit momentum.
+     */
+    private static void clearRootMotion(Player player, ClientCombatState state, boolean preserveHorizontalMomentum) {
         if (state.currentRootMotionAnim != null) {
             state.currentRootMotionAnim = null;
             state.prevRootMotionTimeSeconds = 0.0f;
@@ -1680,10 +1740,13 @@ public class ComboManager {
             state.rootMotionDescentBaseOffset = 0.0;
             state.rootMotionDescentDrop = 0.0;
             state.rootMotionAppliedVerticalOffset = 0.0;
+            state.rootMotionMomentumReleased = false;
             if (player != null) {
                 player.setNoGravity(false);
                 player.fallDistance = 0f;
-                player.setDeltaMovement(0.0, player.getDeltaMovement().y, 0.0);
+                if (!preserveHorizontalMomentum) {
+                    player.setDeltaMovement(0.0, player.getDeltaMovement().y, 0.0);
+                }
             }
         } else {
             state.prevRootMotionTimeSeconds = 0.0f;
@@ -1696,6 +1759,7 @@ public class ComboManager {
             state.rootMotionDescentBaseOffset = 0.0;
             state.rootMotionDescentDrop = 0.0;
             state.rootMotionAppliedVerticalOffset = 0.0;
+            state.rootMotionMomentumReleased = false;
         }
     }
 }

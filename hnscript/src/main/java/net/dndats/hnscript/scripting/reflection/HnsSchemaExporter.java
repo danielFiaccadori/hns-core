@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.ast.HnsLibraryCallable;
@@ -32,6 +33,7 @@ import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.dndats.hnscript.utils.helper.HnsTypeCoercionHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -94,6 +96,24 @@ public final class HnsSchemaExporter {
             Files.createDirectories(parent);
         }
         Files.writeString(outputPath, PRETTY_GSON.toJson(schema), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Attempts to write {@code .hnscript/hnscript-schema.json} inside the active NeoForge game directory
+     * so IDEs pick up schemas from all installed HnScript-based mods automatically at runtime.
+     */
+    public static boolean exportRuntimeSchemaSafely() {
+        try {
+            Path gameDir = FMLPaths.GAMEDIR.get();
+            if (gameDir == null) {
+                return false;
+            }
+            exportToFile(gameDir.resolve(".hnscript").resolve("hnscript-schema.json"));
+            return true;
+        } catch (Throwable ignored) {
+            HnScriptMod.LOGGER.debug("Skipping runtime HnScript schema export in non-FML environment.");
+            return false;
+        }
     }
 
     /**
@@ -339,6 +359,11 @@ public final class HnsSchemaExporter {
         Type genericType = binding.genericType();
         describeType(prop, rawType, genericType, visiting);
 
+        String[] allowed = binding.annotation().allowedValues();
+        if (allowed != null && allowed.length > 0 && !rawType.isEnum()) {
+            prop.add("suggestedValues", toStringArray(List.of(allowed)));
+        }
+
         String defaultStr = describePropertyDefault(rawType, binding);
         if (defaultStr != null) {
             prop.addProperty("defaultValue", defaultStr);
@@ -383,6 +408,10 @@ public final class HnsSchemaExporter {
                 values.add(String.valueOf(constant));
             }
             target.add("enumValues", values);
+            return;
+        }
+        if (rawType.isArray()) {
+            target.addProperty("type", "array");
             return;
         }
         if (Collection.class.isAssignableFrom(rawType)) {
@@ -596,7 +625,11 @@ public final class HnsSchemaExporter {
             for (ActionParamSpec p : meta.params()) {
                 JsonObject pObj = new JsonObject();
                 pObj.addProperty("name", p.name());
-                pObj.addProperty("type", p.type());
+                if (p.nestedSchemaClass() != null) {
+                    describeType(pObj, p.nestedSchemaClass(), null, new HashSet<>());
+                } else {
+                    pObj.addProperty("type", p.type());
+                }
                 if (p.defaultValue() != null) {
                     pObj.addProperty("defaultValue", p.defaultValue());
                 }
@@ -648,6 +681,9 @@ public final class HnsSchemaExporter {
             bObj.addProperty("name", spec.name());
             bObj.addProperty("minArgs", spec.minArgs());
             bObj.addProperty("maxArgs", spec.maxArgs());
+            if (spec.paramNames() != null && !spec.paramNames().isEmpty()) {
+                bObj.add("params", toStringArray(spec.paramNames()));
+            }
             sorted.put(spec.name(), bObj);
         }
         JsonObject out = new JsonObject();

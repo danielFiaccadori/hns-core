@@ -5,8 +5,8 @@ fightstyle {
                     thirdPerson = "hackersandslashers:hns_glaive_idle"
                     firstPerson = "hackersandslashers:hns_glaive_idle_fp"
                 }
-                onWalk = "hackersandslashers:dual_handed_walk"
-                onSprint = "hackersandslashers:dual_handed_sprint"
+                onWalk = "hackersandslashers:hns_glaive_walk"
+                onSprint = "hackersandslashers:hns_glaive_sprint"
                 onDefense = "hackersandslashers:hns_greatsword_parry"
                 onRoll = "hackersandslashers:roll_front"
                 mounted {

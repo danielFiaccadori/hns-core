@@ -263,6 +263,47 @@ public class RootMotionAndCameraBoneTest {
         Assertions.assertEquals(10.0, Math.toDegrees(result.getRotZ()), 1.0E-2);
     }
 
+    @Test
+    @DisplayName("RootMotionHelper preserves instantaneous exit velocity at translationEndTime across trailing hold frames")
+    public void testExitMomentumComputation() {
+        // 1. Linear lunge from 0.0s to 0.4s (+2.0 blocks forward Z), followed by static hold until 0.8s
+        TreeMap<Float, AnimationTimelineCache.RootMotionData> linearHold = new TreeMap<>();
+        AnimationTimelineCache.RootMotionData k0 = new AnimationTimelineCache.RootMotionData();
+        k0.zTranslation = 0.0f;
+        k0.positionEasing = "linear";
+        AnimationTimelineCache.RootMotionData k1 = new AnimationTimelineCache.RootMotionData();
+        k1.zTranslation = 2.0f;
+        k1.positionEasing = "linear";
+        AnimationTimelineCache.RootMotionData k2 = new AnimationTimelineCache.RootMotionData();
+        k2.zTranslation = 2.0f;
+        linearHold.put(0.0f, k0);
+        linearHold.put(0.4f, k1);
+        linearHold.put(0.8f, k2);
+
+        float translationEnd = RootMotionHelper.getTranslationEndTime(linearHold, 0.8f);
+        Assertions.assertEquals(0.4f, translationEnd, 1.0E-4f);
+
+        // Velocity per 1 tick (0.05s) at speed 1.0 is (2.0 / 0.4) * 0.05 = 0.25 blocks/tick
+        Vec3 exitVel = RootMotionHelper.computeExitVelocity(linearHold, translationEnd, 0.05f, 0.0f, 0.0f, false);
+        Assertions.assertEquals(0.0, exitVel.x, 1.0E-4);
+        Assertions.assertEquals(0.25, exitVel.z, 1.0E-4);
+
+        // Decelerating easeOutCubic approaching stop yields low exit velocity
+        TreeMap<Float, AnimationTimelineCache.RootMotionData> easeOutStop = new TreeMap<>();
+        AnimationTimelineCache.RootMotionData e0 = new AnimationTimelineCache.RootMotionData();
+        e0.zTranslation = 0.0f;
+        e0.positionEasing = "easeOutCubic";
+        AnimationTimelineCache.RootMotionData e1 = new AnimationTimelineCache.RootMotionData();
+        e1.zTranslation = 2.0f;
+        e1.positionEasing = "easeOutCubic";
+        easeOutStop.put(0.0f, e0);
+        easeOutStop.put(0.4f, e1);
+
+        Vec3 easeOutExit = RootMotionHelper.computeExitVelocity(easeOutStop, 0.4f, 0.05f, 0.0f, 0.0f, false);
+        Assertions.assertTrue(easeOutExit.z < 0.05, "easeOutCubic ending smoothly should have small residual velocity");
+        Assertions.assertTrue(exitVel.z > easeOutExit.z * 4.0, "Linear/impulsive motion must preserve significantly higher momentum than easeOut stop");
+    }
+
     private record StubAngleAnimation(float bodyRotX, float bodyRotY, float bodyRotZ) implements IAnimation {
         @Override
         public boolean isActive() {

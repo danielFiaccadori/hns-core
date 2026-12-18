@@ -45,8 +45,20 @@ public final class ScriptBuiltins {
             int maxArgs,
             @Nullable int[] exactCounts,
             boolean deterministic,
-            BuiltinImpl impl
+            BuiltinImpl impl,
+            List<String> paramNames
     ) {
+        public BuiltinSpec(
+                String name,
+                int minArgs,
+                int maxArgs,
+                @Nullable int[] exactCounts,
+                boolean deterministic,
+                BuiltinImpl impl
+        ) {
+            this(name, minArgs, maxArgs, exactCounts, deterministic, impl, List.of());
+        }
+
         public boolean acceptsArgCount(int argCount) {
             if (argCount < this.minArgs || argCount > this.maxArgs) {
                 return false;
@@ -73,9 +85,9 @@ public final class ScriptBuiltins {
     }
 
     private static void registerCoreBuiltins() {
-        registerBuiltin(fixed("min", 2, args -> Math.min(num(args, 0), num(args, 1))));
-        registerBuiltin(fixed("max", 2, args -> Math.max(num(args, 0), num(args, 1))));
-        registerBuiltin(fixed("clamp", 3, args -> {
+        registerBuiltin(fixed("min", 2, List.of("a", "b"), args -> Math.min(num(args, 0), num(args, 1))));
+        registerBuiltin(fixed("max", 2, List.of("a", "b"), args -> Math.max(num(args, 0), num(args, 1))));
+        registerBuiltin(fixed("clamp", 3, List.of("value", "min", "max"), args -> {
             double val = num(args, 0);
             double lo = num(args, 1);
             double hi = num(args, 2);
@@ -86,17 +98,17 @@ public final class ScriptBuiltins {
             }
             return Math.max(lo, Math.min(hi, val));
         }));
-        registerBuiltin(fixed("abs", 1, args -> Math.abs(num(args, 0))));
-        registerBuiltin(fixed("floor", 1, args -> Math.floor(num(args, 0))));
-        registerBuiltin(fixed("ceil", 1, args -> Math.ceil(num(args, 0))));
-        registerBuiltin(fixed("round", 1, args -> (double) Math.round(num(args, 0))));
-        registerBuiltin(fixed("sqrt", 1, args -> {
+        registerBuiltin(fixed("abs", 1, List.of("value"), args -> Math.abs(num(args, 0))));
+        registerBuiltin(fixed("floor", 1, List.of("value"), args -> Math.floor(num(args, 0))));
+        registerBuiltin(fixed("ceil", 1, List.of("value"), args -> Math.ceil(num(args, 0))));
+        registerBuiltin(fixed("round", 1, List.of("value"), args -> (double) Math.round(num(args, 0))));
+        registerBuiltin(fixed("sqrt", 1, List.of("value"), args -> {
             double v = num(args, 0);
             return v <= 0.0 ? 0.0 : Math.sqrt(v);
         }));
-        registerBuiltin(fixed("sin", 1, args -> Math.sin(num(args, 0))));
-        registerBuiltin(fixed("cos", 1, args -> Math.cos(num(args, 0))));
-        registerBuiltin(fixed("lerp", 3, args -> {
+        registerBuiltin(fixed("sin", 1, List.of("angleRad"), args -> Math.sin(num(args, 0))));
+        registerBuiltin(fixed("cos", 1, List.of("angleRad"), args -> Math.cos(num(args, 0))));
+        registerBuiltin(fixed("lerp", 3, List.of("a", "b", "t"), args -> {
             double a = num(args, 0);
             double b = num(args, 1);
             double t = num(args, 2);
@@ -118,7 +130,7 @@ public final class ScriptBuiltins {
                 hi = tmp;
             }
             return lo + rng.nextDouble() * (hi - lo);
-        }));
+        }, List.of("min", "max")));
         registerBuiltin(new BuiltinSpec("randomInt", 2, 2, null, false, (ctx, args) -> {
             int lo = (int) Math.floor(num(args, 0));
             int hi = (int) Math.floor(num(args, 1));
@@ -131,7 +143,7 @@ public final class ScriptBuiltins {
                 hi = tmp;
             }
             return (double) ThreadLocalRandom.current().nextInt(lo, hi + 1);
-        }));
+        }, List.of("min", "max")));
         registerBuiltin(new BuiltinSpec("chance", 1, 1, null, false, (ctx, args) -> {
             double prob = num(args, 0);
             if (prob <= 0.0) {
@@ -141,7 +153,7 @@ public final class ScriptBuiltins {
                 return true;
             }
             return ThreadLocalRandom.current().nextDouble() < prob;
-        }));
+        }, List.of("probability")));
         registerBuiltin(new BuiltinSpec("modLoaded", 1, 1, null, false, (ctx, args) -> {
             String modId = str(args, 0);
             if (modId == null || modId.isBlank()) {
@@ -153,11 +165,11 @@ public final class ScriptBuiltins {
             } catch (Throwable ignored) {
                 return false;
             }
-        }));
+        }, List.of("modId")));
         registerBuiltin(new BuiltinSpec("hasLibrary", 1, 1, null, false, (ctx, args) -> {
             String libId = str(args, 0);
             return libId != null && ScriptLibraryLoader.INSTANCE.getLibrary(libId) != null;
-        }));
+        }, List.of("libraryId")));
         registerBuiltin(new BuiltinSpec("hasFunction", 1, 1, null, false, (ctx, args) -> {
             String qualified = str(args, 0);
             if (qualified == null || qualified.isBlank()) {
@@ -171,7 +183,7 @@ public final class ScriptBuiltins {
             String fnName = qualified.substring(dotIdx + 1).trim();
             ScriptLibrary lib = ScriptLibraryLoader.INSTANCE.getLibrary(libId);
             return lib != null && lib.getCallable(fnName) != null;
-        }));
+        }, List.of("qualifiedName")));
     }
 
     /**
@@ -183,8 +195,12 @@ public final class ScriptBuiltins {
         }
     }
 
+    private static BuiltinSpec fixed(String name, int arity, List<String> paramNames, Function<List<Object>, Object> impl) {
+        return new BuiltinSpec(name, arity, arity, null, true, (ctx, args) -> impl.apply(args), paramNames);
+    }
+
     private static BuiltinSpec fixed(String name, int arity, Function<List<Object>, Object> impl) {
-        return new BuiltinSpec(name, arity, arity, null, true, (ctx, args) -> impl.apply(args));
+        return fixed(name, arity, List.of(), impl);
     }
 
     /**

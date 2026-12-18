@@ -82,6 +82,7 @@ public class ClientCombatState {
     public double rootMotionDescentBaseOffset = 0.0;
     public double rootMotionDescentDrop = 0.0;
     public double rootMotionAppliedVerticalOffset = 0.0;
+    public boolean rootMotionMomentumReleased = false;
 
     public float currentAnimationTimeSeconds = 0.0f;
     public int attackWindowStartTick = -1;

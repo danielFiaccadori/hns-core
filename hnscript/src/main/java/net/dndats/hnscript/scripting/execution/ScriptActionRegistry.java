@@ -25,8 +25,17 @@ public final class ScriptActionRegistry {
             String name,
             String type,
             @Nullable String defaultValue,
-            @Nullable String contextFallback
+            @Nullable String contextFallback,
+            @Nullable Class<?> nestedSchemaClass
     ) {
+        public ActionParamSpec(
+                String name,
+                String type,
+                @Nullable String defaultValue,
+                @Nullable String contextFallback
+        ) {
+            this(name, type, defaultValue, contextFallback, null);
+        }
     }
 
     /**

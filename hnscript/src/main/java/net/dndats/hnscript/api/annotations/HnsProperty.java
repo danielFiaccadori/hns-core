@@ -44,6 +44,11 @@ public @interface HnsProperty {
     boolean assetRef() default false;
 
     /**
+     * Optional suggested literal values exposed to IDE autocompletion when the Java field is non-enum.
+     */
+    String[] allowedValues() default {};
+
+    /**
      * Optional explicit default for floating-point fields ({@link Double#NaN} preserves the field initializer).
      */
     double defaultDouble() default Double.NaN;

@@ -7,7 +7,7 @@ ability {
         description {
             icon = "data/hackersandslashers/scripts/ultimates/katana/katana_ultimate.png"
             title = "&bUltimate"
-            description = "&7Unleash a dash slash dealing &c3.5x&7 of damage\n&7pushing enemies on the path.\n"
+            description = "&7Unleash a dash slash, dealing damage"
         }
     }
 

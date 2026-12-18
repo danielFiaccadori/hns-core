@@ -9,6 +9,7 @@ import net.dndats.hnscript.network.S2C_PacketSyncHnsScripts;
 import net.dndats.hnscript.network.S2C_PacketSyncScriptVars;
 import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
 import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hnscript.scripting.reflection.HnsSchemaExporter;
 import net.dndats.hnscript.scripting.registry.ScriptDomainDescriptor;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
@@ -79,6 +80,7 @@ public class HnScriptMod {
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
         FancyLogger.register(event.getServer().getCommands().getDispatcher());
+        HnsSchemaExporter.exportRuntimeSchemaSafely();
     }
 
     @SubscribeEvent
@@ -127,6 +129,7 @@ public class HnScriptMod {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onDatapackSync(OnDatapackSyncEvent event) {
         if (event.getPlayer() == null) {
+            HnsSchemaExporter.exportRuntimeSchemaSafely();
             if (FancyLogger.hasPendingDatapackIssues()) {
                 FancyLogger.flushDatapackDiagnostics(null);
             }

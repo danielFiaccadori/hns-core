@@ -4,6 +4,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.VfxTransparencyModifier;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -20,23 +22,34 @@ import java.util.Map;
  * {@link AnimatableChannelProfile} ({@code alpha}, {@code additive}, {@code glow}, {@code scale}),
  * while {@link VfxTransparencyModifier} controls optional screen-space refraction or blur passes.
  */
+@HnsComponent(allowDynamicKeys = true)
 public class VfxRenderParameters {
 
     private static final TrailColor NEUTRAL_COLOR = new TrailColor(java.util.List.of(-1), 0.0f, null, null, null);
 
     @Nullable
+    @HnsProperty(value = "channels", scriptRef = true)
     private final String channelsId;
     @Nullable
     private final AnimatableChannelProfile inlineChannels;
+    @HnsProperty("transparencyModifier")
     private final VfxTransparencyModifier transparencyModifier;
+    @HnsProperty("opacity")
     private final float opacity;
+    @HnsProperty("cull")
     private final boolean cull;
+    @HnsProperty("textureSmoothing")
     private final boolean textureSmoothing;
+    @HnsProperty("fadeIn")
     private final float fadeIn;
+    @HnsProperty("fadeOut")
     private final float fadeOut;
+    @HnsProperty("startScale")
     private final float startScale;
+    @HnsProperty("endScale")
     private final float endScale;
     @Nullable
+    @HnsProperty("color")
     private final TrailColor color;
 
     /**
@@ -140,6 +153,13 @@ public class VfxRenderParameters {
      * Parses a standalone {@code renderParameters} JSON object using {@link #defaults()}.
      */
     public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj) {
+        return fromBlockJson(obj, defaults());
+    }
+
+    /**
+     * Entry point for {@code HnsComponentSchema} instantiation from nested component blocks.
+     */
+    public static VfxRenderParameters fromJson(@Nullable JsonObject obj) {
         return fromBlockJson(obj, defaults());
     }
 
