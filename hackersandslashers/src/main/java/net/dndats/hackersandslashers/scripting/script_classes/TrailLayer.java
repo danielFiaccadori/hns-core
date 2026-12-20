@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.utils.FancyPathParser;
 import net.minecraft.core.Holder;
@@ -24,7 +25,7 @@ import java.util.List;
  * Represents a configurable visual layer for weapon trails and combat particles.
  */
 @HnsComponent(allowDynamicKeys = true)
-public class TrailLayer {
+public class TrailLayer implements ScriptComponent {
 
     /**
      * Configuration for animated particle spritesheets.

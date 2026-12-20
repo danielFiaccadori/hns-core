@@ -18,7 +18,7 @@
             onBasicAttack = [
                     {
                         attack = "hackersandslashers:hnsattack_axe_hit"
-                        hitType = "SLAM"
+                        hitType = "SLASH"
                         damageMultiplier = "1.0"
                         haste = "1"
                         weaponVfx = trail_slash

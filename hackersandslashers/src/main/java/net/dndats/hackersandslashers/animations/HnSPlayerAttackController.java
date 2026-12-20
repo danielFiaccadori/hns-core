@@ -31,152 +31,55 @@ public class HnSPlayerAttackController extends HnSPlayerBaseController {
     public final DynamicAttackSpeedModifier speedModifier;
     public final MirrorModifier mirrorModifier;
     public boolean fadeLocksBodyAlignment = false;
-    public float smoothPitch = 0f;
-
-    // ─── Aim-Following Tuning Constants ──────────────────────────────────────────
-    //
-    // These values control how much the upper body bends to follow the crosshair
-    // vertically during attack animations. References: Vermintide 2, Chivalry 2.
-    //
-    // BODY_FACTOR + TORSO_FACTOR = total proportion absorbed by the spine.
-    // The remainder (1 - sum) goes to the arms, pointing the weapon at the crosshair.
-    // ──────────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Maximum vertical bend angle (in degrees). Beyond this, the soft-clamp
-     * smooths the rotation.
-     */
-    private static final float MAX_VERTICAL_AIM_DEGREES = 85.0f;
-
-    /** Fraction of pitch absorbed by the "body" bone (hips/lower spine). */
-    private static final float BODY_FACTOR = 0.50f;
-
-    /** Fraction of pitch absorbed by the "torso" bone (chest/shoulders). */
-    private static final float TORSO_FACTOR = 0.20f;
-
-    /**
-     * Leg compensation when looking down (counter-weight to avoid "floating").
-     */
-    private static final float LEG_DOWN_FACTOR = 0.25f;
-
-    /**
-     * Leg compensation when looking up (slight counter-weight for stability).
-     */
-    private static final float LEG_UP_FACTOR = 0.10f;
-
-    /**
-     * Smooth soft-clamp based on smoothstep.
-     * Instead of abruptly cutting the pitch at the limit, it gradually decelerates,
-     * allowing a ~20% compressed overshoot. This prevents visual "snapping"
-     * when the player crosses the max angle quickly.
-     *
-     * @param value the input value (pitch in radians)
-     * @param limit the soft limit (MAX_VERTICAL_AIM_DEGREES converted to rad)
-     * @return the value with soft-clamp applied
-     */
-    private static float softClamp(float value, float limit) {
-        float abs = Math.abs(value);
-        if (abs <= limit)
-            return value;
-
-        float sign = Math.signum(value);
-        float excess = abs - limit;
-        float maxExcess = (float) Math.toRadians(90.0) - limit;
-
-        // Avoid division by zero in edge cases
-        if (maxExcess <= 0.0001f)
-            return sign * limit;
-
-        float t = Math.min(excess / maxExcess, 1.0f);
-
-        // Smoothstep: compresses excess into 20% extra limit
-        // 3t² - 2t³ creates a smooth deceleration S-curve
-        float dampened = limit + (limit * 0.2f) * (3.0f * t * t - 2.0f * t * t * t);
-        return sign * dampened;
-    }
+    public float smoothSpinePitch = 0f;
+    public float smoothArmPitch = 0f;
+    private VerticalAimHelper.VerticalAimSolution currentAimSolution = VerticalAimHelper.VerticalAimSolution.ZERO;
 
     public HnSPlayerAttackController(AbstractClientPlayer player) {
         super(player);
-        // Spine Bending Modifier: This modifier dynamically adds Euler rotation offsets to the spine, legs, and arms
-        // to make the character's body naturally lean into the aim pitch, applying smooth damping and constraints.
+        // Spine Bending Modifier: dynamically tilts hips, torso, head, and legs to follow vertical aim,
+        // while the shared "arms" bone bends both arms together directly toward the camera.
         AdjustmentModifier adjustmentModifier = new AdjustmentModifier((partName) -> {
-            if (this.isCancelling)
+            if (this.isCancelling) {
                 return Optional.of(new AdjustmentModifier.PartModifier(
                         new Vec3f(0, 0, 0),
                         Vec3f.ZERO,
                         Vec3f.ZERO));
+            }
 
+            VerticalAimHelper.VerticalAimSolution sol = this.currentAimSolution;
             float rotX = 0;
-            float rotY = 0;
-            float rotZ = 0;
-            float posX = 0;
             float posY = 0;
             float posZ = 0;
 
-            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-            float targetPitch = player.getViewXRot(partialTicks);
-
-            HitType activeHitType = CombatHelper.resolveActiveAttackHitType(player);
-            if (activeHitType != null) {
-                if (activeHitType.locksVerticalAim()) {
-                    HnSPlayerAttackController.this.smoothPitch = 0f;
-                    return Optional.of(new AdjustmentModifier.PartModifier(
-                            Vec3f.ZERO,
-                            Vec3f.ZERO,
-                            Vec3f.ZERO));
-                } else if (activeHitType == HitType.THRUST) {
-                    float limit = 35.0f;
-                    if (targetPitch > limit) {
-                        targetPitch = targetPitch - limit;
-                    } else if (targetPitch < -limit) {
-                        targetPitch = targetPitch + limit;
-                    } else {
-                        targetPitch = 0f;
-                    }
-                } else if (activeHitType != HitType.SLASH) {
-                    targetPitch = 0f;
-                }
-            }
-
-            HnSPlayerAttackController.this.smoothPitch = Mth.lerp(0.15f, HnSPlayerAttackController.this.smoothPitch, targetPitch);
-            float pitchRad = (float) Math.toRadians(HnSPlayerAttackController.this.smoothPitch);
-
-            float maxBendRad = (float) Math.toRadians(MAX_VERTICAL_AIM_DEGREES);
-            float clampedPitch = softClamp(pitchRad, maxBendRad);
-
-            float totalSpineBend = (clampedPitch * BODY_FACTOR) + (clampedPitch * TORSO_FACTOR);
-            float lookDownFactor = Math.max(0, clampedPitch) / maxBendRad;
-
             switch (partName) {
                 case "body" -> {
-                    rotX = clampedPitch * BODY_FACTOR;
-                    posZ = lookDownFactor * 4.0f;
-                    posY = lookDownFactor * 1.5f;
+                    rotX = sol.bodyRotX();
+                    posY = sol.bodyPosY();
+                    posZ = sol.bodyPosZ();
                 }
-
-                case "torso" -> {
-                    rotX = clampedPitch * TORSO_FACTOR;
-                }
-
-                case "head" -> {
-                    rotX = clampedPitch - totalSpineBend;
-                }
-
+                case "torso" -> rotX = sol.torsoRotX();
+                case "head" -> rotX = sol.headRotX();
                 case "right_arm", "left_arm", "right_item", "left_item" -> {
-                    rotX = pitchRad - totalSpineBend;
+                    if (Math.abs(sol.legacyArmEulerRotX()) <= 1.0E-5f) {
+                        return Optional.empty();
+                    }
+                    rotX = sol.legacyArmEulerRotX();
                 }
-                
                 case "right_leg", "left_leg" -> {
-                    rotX = -clampedPitch * LEG_DOWN_FACTOR;
-                    posZ = lookDownFactor * -4.0f;
-                    posY = lookDownFactor * -1.5f;
+                    rotX = sol.legRotX();
+                    posY = sol.legPosY();
+                    posZ = sol.legPosZ();
+                }
+                default -> {
+                    return Optional.empty();
                 }
             }
 
             return Optional.of(new AdjustmentModifier.PartModifier(
                     new Vec3f(rotX, 0, 0),
                     Vec3f.ZERO,
-                    new Vec3f(posX, posY, posZ)));
+                    new Vec3f(0, posY, posZ)));
         });
 
         this.addModifierBefore(adjustmentModifier);
@@ -192,7 +95,7 @@ public class HnSPlayerAttackController extends HnSPlayerBaseController {
         this.addModifierLast(new BodyAlignmentModifier(player, true, () -> this.isCancelling && this.fadeLocksBodyAlignment));
         this.addModifierLast(new RidingLegModifier(player));
         this.addModifierLast(new WeaponReachModifier(player));
-        this.addModifierLast(new CrosshairAimModifier(player));
+        this.addModifierLast(new CrosshairAimModifier());
         FirstPersonBoneCameraModifier.attachTo(this, player, () -> this.currentAnim, () -> this.mirrorModifier.enabled);
         this.addModifierLast(new CameraHeightSyncModifier(player));
         this.addModifierLast(new CrouchPostureModifier(player, false, true, -4.0f));
@@ -202,15 +105,54 @@ public class HnSPlayerAttackController extends HnSPlayerBaseController {
     }
 
     @Override
+    protected void onBeforePlayAnimation(ResourceLocation resourceLocation) {
+        this.fadeLocksBodyAlignment = false;
+        if ((!this.isActive() || this.isCancelling) && getPlayer() instanceof AbstractClientPlayer clientPlayer) {
+            float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+            float cameraPitch = clientPlayer.getViewXRot(partialTicks);
+            HitType activeHitType = CombatHelper.resolveActiveAttackHitType(clientPlayer);
+            this.smoothSpinePitch = VerticalAimHelper.resolveAttackSpineTargetPitch(cameraPitch, activeHitType);
+            this.smoothArmPitch = VerticalAimHelper.resolveAttackArmTargetPitch(cameraPitch, activeHitType);
+            this.currentAimSolution = VerticalAimHelper.computeAttackSolution(this.smoothSpinePitch, this.smoothArmPitch, activeHitType);
+            this.armsAimPitchRad = this.currentAimSolution.armsPitchRad();
+            this.thrustSingleArmPitchRad = this.currentAimSolution.thrustSingleArmPitchRad();
+        }
+    }
+
+    @Override
+    protected void updateAimState(float partialTicks) {
+        if (!(getPlayer() instanceof AbstractClientPlayer clientPlayer)) {
+            this.currentAimSolution = VerticalAimHelper.VerticalAimSolution.ZERO;
+            this.armsAimPitchRad = 0.0f;
+            this.thrustSingleArmPitchRad = 0.0f;
+            return;
+        }
+        HitType activeHitType = CombatHelper.resolveActiveAttackHitType(clientPlayer);
+        if (activeHitType != null && activeHitType.locksVerticalAim()) {
+            this.smoothSpinePitch = 0.0f;
+            this.smoothArmPitch = 0.0f;
+            this.currentAimSolution = VerticalAimHelper.VerticalAimSolution.ZERO;
+            this.armsAimPitchRad = 0.0f;
+            this.thrustSingleArmPitchRad = 0.0f;
+            return;
+        }
+
+        float cameraPitch = clientPlayer.getViewXRot(partialTicks);
+        float targetSpinePitch = VerticalAimHelper.resolveAttackSpineTargetPitch(cameraPitch, activeHitType);
+        float targetArmPitch = VerticalAimHelper.resolveAttackArmTargetPitch(cameraPitch, activeHitType);
+
+        this.smoothSpinePitch = Mth.lerp(0.5f, this.smoothSpinePitch, targetSpinePitch);
+        this.smoothArmPitch = Mth.lerp(0.5f, this.smoothArmPitch, targetArmPitch);
+        this.currentAimSolution = VerticalAimHelper.computeAttackSolution(this.smoothSpinePitch, this.smoothArmPitch, activeHitType);
+        this.armsAimPitchRad = this.currentAimSolution.armsPitchRad();
+        this.thrustSingleArmPitchRad = this.currentAimSolution.thrustSingleArmPitchRad();
+    }
+
+    @Override
     protected void onCancelToIdle() {
         HitType activeHitType = getPlayer() instanceof AbstractClientPlayer clientPlayer
                 ? CombatHelper.resolveActiveAttackHitType(clientPlayer)
                 : null;
         this.fadeLocksBodyAlignment = activeHitType != null && activeHitType.locksBodyAlignment();
-    }
-
-    @Override
-    protected void onBeforePlayAnimation(ResourceLocation resourceLocation) {
-        this.fadeLocksBodyAlignment = false;
     }
 }

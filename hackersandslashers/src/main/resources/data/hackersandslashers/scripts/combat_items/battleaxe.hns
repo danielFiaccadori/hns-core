@@ -13,6 +13,7 @@ combat_item {
     abilities = [
         brutal_strike,
         battleaxe_ultimate,
+        pull,
         power_attack {
             attack = "hackersandslashers:hnsattack_battleaxe_spin_rightswing"
             hitType = "SPIN"
@@ -28,10 +29,7 @@ combat_item {
             movespeedDuring = 0.9
             hasKnockback = false
         },
-        parry,
-        jump_attack {
-            usedHand = "BOTH"
-        }
+        parry
     ]
 
     attributes {

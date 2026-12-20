@@ -2,7 +2,8 @@ package net.dndats.hackersandslashers.client.gui;
 
 import net.dndats.hackersandslashers.client.gui.InventoryTabButton.TabPlacement;
 import net.dndats.hackersandslashers.client.gui.InventoryTabButton.TabStyle;
-import net.dndats.hackersandslashers.common.setup.ModItems;
+import net.dndats.hackersandslashers.client.gui.inspection.InspectionManager;
+import net.dndats.hackersandslashers.client.gui.inspection.InspectionSection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -11,6 +12,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -19,17 +21,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Manages inventory and inspection tab injection and dynamic positioning across
- * {@link InventoryScreen}, {@link CreativeModeInventoryScreen}, and {@link PlayerInspectScreen}.
- */
 public class InventoryTabManager {
 
     private static final int TAB_SPACING = 27;
     private static final int CREATIVE_BOTTOM_RIGHT_INSPECT_OFFSET_X = 142;
 
     private static final Component TAB_INVENTORY_LABEL = Component.translatable("gui.hackersandslashers.tab.inventory");
-    private static final Component TAB_INSPECTION_LABEL = Component.translatable("gui.hackersandslashers.tab.inspection");
 
     private static WeakReference<Screen> trackedScreen = new WeakReference<>(null);
     private static final List<TrackedTab> activeTabs = new ArrayList<>();
@@ -37,25 +34,19 @@ public class InventoryTabManager {
     private record TrackedTab(InventoryTabButton button, int offsetX, int offsetY) {
     }
 
-    /**
-     * Initializes tabs for supported inventory screens during ScreenEvent.Init.Post.
-     */
     public static void onScreenInit(Screen screen, Consumer<GuiEventListener> addWidget) {
         activeTabs.clear();
         trackedScreen = new WeakReference<>(screen);
 
-        if (screen instanceof InventoryScreen inventoryScreen) {
-            setupSurvivalTabs(inventoryScreen, addWidget);
-        } else if (screen instanceof CreativeModeInventoryScreen creativeScreen) {
-            setupCreativeTab(creativeScreen, addWidget);
-        } else if (screen instanceof PlayerInspectScreen inspectScreen) {
-            setupInspectTabs(inspectScreen, addWidget);
+        switch (screen) {
+            case InventoryScreen inventoryScreen -> setupSurvivalTabs(inventoryScreen, addWidget);
+            case CreativeModeInventoryScreen creativeScreen -> setupCreativeTab(creativeScreen, addWidget);
+            case PlayerInspectScreen inspectScreen -> setupInspectTabs(inspectScreen, addWidget);
+            case null, default -> {
+            }
         }
     }
 
-    /**
-     * Updates dynamic tab positions and visibility before rendering (handles Recipe Book sliding).
-     */
     public static void onScreenRenderPre(Screen screen) {
         if (trackedScreen.get() != screen || activeTabs.isEmpty()) {
             return;
@@ -64,15 +55,24 @@ public class InventoryTabManager {
             return;
         }
 
-        int leftPos = containerScreen.getGuiLeft();
-        int topPos = containerScreen.getGuiTop();
+        int leftPos;
+        int topPos;
         boolean visible = true;
 
-        if (screen instanceof InventoryScreen inventoryScreen) {
-            visible = !(inventoryScreen.getRecipeBookComponent().isVisible() && inventoryScreen.width < 379);
-        } else if (screen instanceof PlayerInspectScreen inspectScreen) {
-            leftPos = inspectScreen.getMainPanelX();
-            topPos = inspectScreen.getMainPanelY();
+        switch (screen) {
+            case InventoryScreen inventoryScreen -> {
+                leftPos = inventoryScreen.getGuiLeft();
+                topPos = inventoryScreen.getGuiTop();
+                visible = !(inventoryScreen.getRecipeBookComponent().isVisible() && inventoryScreen.width < 379);
+            }
+            case PlayerInspectScreen inspectScreen -> {
+                leftPos = inspectScreen.getMainPanelX();
+                topPos = inspectScreen.getMainPanelY();
+            }
+            default -> {
+                leftPos = containerScreen.getGuiLeft();
+                topPos = containerScreen.getGuiTop();
+            }
         }
 
         for (TrackedTab tracked : activeTabs) {
@@ -82,6 +82,12 @@ public class InventoryTabManager {
     }
 
     private static void setupSurvivalTabs(InventoryScreen screen, Consumer<GuiEventListener> addWidget) {
+        Player player = Minecraft.getInstance().player;
+        InspectionSection primary = InspectionManager.getPrimarySection(player);
+        if (primary == null) {
+            return;
+        }
+
         int leftPos = screen.getGuiLeft();
         int topPos = screen.getGuiTop();
         int topTabOffsetY = -(InventoryTabButton.TAB_HEIGHT - InventoryTabButton.TAB_OVERLAP);
@@ -94,27 +100,39 @@ public class InventoryTabManager {
 
             registerTab(addWidget, leftPos, topPos, TAB_SPACING, topTabOffsetY,
                     TabStyle.VANILLA, TabPlacement.TOP, 1, false,
-                    createInspectionIcon(), TAB_INSPECTION_LABEL, btn -> openInspectScreen(screen));
-        } else {
-            int offsetX = Math.max(TAB_SPACING, external.rightmostLocalX() + 1);
-            int spriteIndex = Math.min(6, external.count());
-            registerTab(addWidget, leftPos, topPos, offsetX, topTabOffsetY,
-                    TabStyle.VANILLA, TabPlacement.TOP, spriteIndex, false,
-                    createInspectionIcon(), TAB_INSPECTION_LABEL, btn -> openInspectScreen(screen));
+                    primary.icon(), primary.displayName(), btn -> openInspectScreen(screen));
+            return;
         }
+
+        int offsetX = Math.max(TAB_SPACING, external.rightmostLocalX() + 1);
+        int spriteIndex = Math.min(6, external.count());
+        registerTab(addWidget, leftPos, topPos, offsetX, topTabOffsetY,
+                TabStyle.VANILLA, TabPlacement.TOP, spriteIndex, false,
+                primary.icon(), primary.displayName(), btn -> openInspectScreen(screen));
     }
 
     private static void setupCreativeTab(CreativeModeInventoryScreen screen, Consumer<GuiEventListener> addWidget) {
+        Player player = Minecraft.getInstance().player;
+        InspectionSection primary = InspectionManager.getPrimarySection(player);
+        if (primary == null) {
+            return;
+        }
+
         int leftPos = screen.getGuiLeft();
         int topPos = screen.getGuiTop();
         int bottomOffsetY = screen.getYSize() - InventoryTabButton.TAB_OVERLAP;
 
         registerTab(addWidget, leftPos, topPos, CREATIVE_BOTTOM_RIGHT_INSPECT_OFFSET_X, bottomOffsetY,
                 TabStyle.VANILLA, TabPlacement.BOTTOM, 5, false,
-                createInspectionIcon(), TAB_INSPECTION_LABEL, btn -> openInspectScreen(screen));
+                primary.icon(), primary.displayName(), btn -> openInspectScreen(screen));
     }
 
     private static void setupInspectTabs(PlayerInspectScreen screen, Consumer<GuiEventListener> addWidget) {
+        InspectionSection primary = InspectionManager.getPrimarySection(Minecraft.getInstance().player);
+        if (primary == null) {
+            return;
+        }
+
         int leftPos = screen.getMainPanelX();
         int topPos = screen.getMainPanelY();
         int topTabOffsetY = -(InventoryTabButton.TAB_HEIGHT - InventoryTabButton.TAB_OVERLAP);
@@ -129,7 +147,7 @@ public class InventoryTabManager {
 
         registerTab(addWidget, leftPos, topPos, TAB_SPACING, topTabOffsetY,
                 TabStyle.DARK, TabPlacement.TOP, 1, true,
-                createInspectionIcon(), TAB_INSPECTION_LABEL, btn -> {});
+                primary.icon(), primary.displayName(), btn -> {});
     }
 
     private static void registerTab(Consumer<GuiEventListener> addWidget, int leftPos, int topPos,
@@ -146,27 +164,7 @@ public class InventoryTabManager {
 
     private static void openInspectScreen(Screen sourceScreen) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
-            return;
-        }
-        if (sourceScreen instanceof AbstractContainerScreen<?> containerScreen
-                && containerScreen.getMenu() != mc.player.inventoryMenu) {
-            ItemStack carried = containerScreen.getMenu().getCarried();
-            if (!carried.isEmpty()) {
-                containerScreen.getMenu().setCarried(ItemStack.EMPTY);
-                mc.player.inventoryMenu.setCarried(carried);
-            }
-        }
-        mc.setScreen(new PlayerInspectScreen(
-                mc.player.inventoryMenu,
-                mc.player.getInventory(),
-                Component.translatable("gui.hackersandslashers.player_inspect"),
-                sourceScreen
-        ));
-    }
-
-    private static ItemStack createInspectionIcon() {
-        return new ItemStack(ModItems.RUNE.get());
+        InspectionManager.openPrimarySection(mc.player, sourceScreen);
     }
 
     private static ExternalTabSummary inspectExternalTopTabs(InventoryScreen screen, int leftPos, int topPos) {

@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 
 import net.dndats.hackersandslashers.animations.modifiers.BodyAlignmentModifier;
+import net.dndats.hackersandslashers.animations.modifiers.CrosshairAimModifier;
 import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.hackersandslashers.animations.modifiers.RidingLegModifier;
 
@@ -54,16 +55,6 @@ public class HnSPlayerDefenseController extends HnSPlayerBaseController {
                     rotX = pitchRad * torsoFactor;
                 }
 
-                case "right_arm" -> {
-                    rotX = pitchRad - totalSpineBend;
-                    rotY = 0;
-                    rotZ = 0;
-                }
-
-                case "left_arm" -> {
-                    rotX = pitchRad - totalSpineBend;
-                }
-
                 case "right_leg", "left_leg" -> {
                     if (player.isPassenger()) {
                         return Optional.empty();
@@ -94,6 +85,7 @@ public class HnSPlayerDefenseController extends HnSPlayerBaseController {
         this.mirrorModifier.enabled = false;
 
         this.addModifierLast(this.speedModifier);
+        this.addModifierBefore(new CrosshairAimModifier());
         this.addModifierBefore(this.mirrorModifier);
 
         this.addModifierLast(new BodyAlignmentModifier(player, false));
@@ -103,6 +95,17 @@ public class HnSPlayerDefenseController extends HnSPlayerBaseController {
 
         this.cameraModifier = new FirstPersonCameraModifier();
         this.addModifierLast(this.cameraModifier);
+    }
+
+    @Override
+    protected void updateAimState(float partialTicks) {
+        if (!(getPlayer() instanceof AbstractClientPlayer clientPlayer)) {
+            this.armsAimPitchRad = 0.0f;
+            return;
+        }
+        float pitchRad = (float) Math.toRadians(clientPlayer.getViewXRot(partialTicks));
+        float totalSpineBend = (pitchRad * VerticalAimHelper.BODY_FACTOR) + (pitchRad * VerticalAimHelper.TORSO_FACTOR);
+        this.armsAimPitchRad = pitchRad - totalSpineBend;
     }
 
     @Override

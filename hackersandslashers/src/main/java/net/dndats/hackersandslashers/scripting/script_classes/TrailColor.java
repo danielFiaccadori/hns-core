@@ -6,12 +6,13 @@ import com.google.gson.JsonObject;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @HnsComponent(allowDynamicKeys = true)
-public class TrailColor {
+public class TrailColor implements ScriptComponent {
     @HnsProperty("colors")
     private JsonElement colorsSchemaHint; // schema-only; runtime binds via populateFromElement
     private List<Integer> colors;

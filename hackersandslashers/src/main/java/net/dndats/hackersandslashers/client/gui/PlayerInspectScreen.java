@@ -13,6 +13,7 @@ import com.mojang.math.Axis;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
+import net.dndats.hackersandslashers.client.gui.inspection.InspectionManager;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketEquipPlayerAugment;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketUnequipPlayerAugment;
@@ -123,9 +124,12 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
     @Override
     protected void init() {
         super.init();
-        if (this.minecraft != null && this.minecraft.player != null) {
-            this.minecraft.player.containerMenu = this.menu;
+        if (this.minecraft == null || this.minecraft.player == null
+                || !InspectionManager.hasAvailableSections(this.minecraft.player)) {
+            returnToVanillaInventory();
+            return;
         }
+        this.minecraft.player.containerMenu = this.menu;
         this.leftPos = (this.width - MAIN_WIDTH) / 2;
         this.topPos = (this.height - MAIN_HEIGHT) / 2;
 
@@ -425,49 +429,64 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
 
     @Override
     protected void slotClicked(@Nullable Slot slot, int slotId, int mouseButton, @NotNull ClickType type) {
-        if (this.minecraft != null && this.minecraft.player != null) {
-            if (type == ClickType.QUICK_MOVE && slot != null && slot.hasItem()) {
-                ItemStack slotStack = slot.getItem();
-                if (RuneManager.getAugmentType(slotStack) != null) {
-                    PlayerRuneData runeData = this.minecraft.player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
-                    int targetDiamond = -1;
-                    for (int i = 0; i < DIAMOND_OFFSETS.length; i++) {
-                        if (RuneManager.canEquipInSlot(slotStack, i) && runeData.getRune(i).isEmpty()) {
-                            targetDiamond = i;
-                            break;
-                        }
-                    }
+        if (this.minecraft == null || this.minecraft.player == null) {
+            super.slotClicked(slot, slotId, mouseButton, type);
+            return;
+        }
 
-                    if (targetDiamond != -1) {
-                        ItemStack equippedCopy = slotStack.copyWithCount(1);
-                        int invSlotIndex = slot.getSlotIndex();
-                        PacketDistributor.sendToServer(new C2S_PacketEquipPlayerAugment(targetDiamond, invSlotIndex, equippedCopy.copy()));
+        if (type == ClickType.QUICK_MOVE && slot != null && slot.hasItem() && tryQuickMoveAugment(slot)) {
+            return;
+        }
 
-                        slotStack.shrink(1);
-                        if (slotStack.isEmpty()) {
-                            slot.setByPlayer(ItemStack.EMPTY);
-                        } else {
-                            slot.setChanged();
-                        }
+        if (this.minecraft.gameMode != null && this.minecraft.gameMode.hasInfiniteItems()
+                && this.previousScreen instanceof CreativeModeInventoryScreen) {
+            int index = slot != null ? slot.index : slotId;
+            this.menu.clicked(index, mouseButton, type, this.minecraft.player);
+            syncCreativeInventorySlotsIfNeeded();
+            return;
+        }
 
-                        runeData.setRune(targetDiamond, equippedCopy);
-                        triggerEquipVisuals(targetDiamond, equippedCopy);
-                        RuneManager.refreshPlayerRuneAttributes(this.minecraft.player);
-                        syncCreativeInventorySlotsIfNeeded();
-                        return;
-                    }
-                }
-            }
+        super.slotClicked(slot, slotId, mouseButton, type);
+    }
 
-            if (this.minecraft.gameMode != null && this.minecraft.gameMode.hasInfiniteItems()
-                    && this.previousScreen instanceof CreativeModeInventoryScreen) {
-                int index = slot != null ? slot.index : slotId;
-                this.menu.clicked(index, mouseButton, type, this.minecraft.player);
-                syncCreativeInventorySlotsIfNeeded();
-                return;
+    private boolean tryQuickMoveAugment(Slot slot) {
+        if (this.minecraft == null || this.minecraft.player == null) {
+            return false;
+        }
+        ItemStack slotStack = slot.getItem();
+        if (RuneManager.getAugmentType(slotStack) == null) {
+            return false;
+        }
+        PlayerRuneData runeData = this.minecraft.player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
+        int targetDiamond = findFirstAvailableAugmentSlot(runeData, slotStack);
+        if (targetDiamond == -1) {
+            return false;
+        }
+
+        ItemStack equippedCopy = slotStack.copyWithCount(1);
+        PacketDistributor.sendToServer(new C2S_PacketEquipPlayerAugment(targetDiamond, slot.getSlotIndex(), equippedCopy.copy()));
+
+        slotStack.shrink(1);
+        if (slotStack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+
+        runeData.setRune(targetDiamond, equippedCopy);
+        triggerEquipVisuals(targetDiamond, equippedCopy);
+        RuneManager.refreshPlayerRuneAttributes(this.minecraft.player);
+        syncCreativeInventorySlotsIfNeeded();
+        return true;
+    }
+
+    private int findFirstAvailableAugmentSlot(PlayerRuneData runeData, ItemStack stack) {
+        for (int i = 0; i < DIAMOND_OFFSETS.length; i++) {
+            if (RuneManager.canEquipInSlot(stack, i) && runeData.getRune(i).isEmpty()) {
+                return i;
             }
         }
-        super.slotClicked(slot, slotId, mouseButton, type);
+        return -1;
     }
 
     private void triggerEquipVisuals(int slotIndex, ItemStack equippedStack) {
@@ -513,21 +532,26 @@ public class PlayerInspectScreen extends AbstractContainerScreen<InventoryMenu> 
             PlayerAnimator.stopInspectionAnimation(this.minecraft.player);
         }
         restoreSlotPositions();
-        if (this.minecraft != null) {
-            ItemStack carried = this.menu.getCarried();
-            if (this.previousScreen instanceof AbstractContainerScreen<?> containerScreen) {
+        if (this.minecraft == null) {
+            return;
+        }
+        switch (this.previousScreen) {
+            case AbstractContainerScreen<?> containerScreen -> {
                 if (this.minecraft.player != null) {
                     this.minecraft.player.containerMenu = containerScreen.getMenu();
                 }
+                ItemStack carried = this.menu.getCarried();
                 if (containerScreen.getMenu() != this.menu && !carried.isEmpty()) {
                     this.menu.setCarried(ItemStack.EMPTY);
                     containerScreen.getMenu().setCarried(carried);
                 }
                 this.minecraft.setScreen(this.previousScreen);
-            } else if (this.previousScreen != null) {
-                this.minecraft.setScreen(this.previousScreen);
-            } else if (this.minecraft.player != null) {
-                this.minecraft.setScreen(new InventoryScreen(this.minecraft.player));
+            }
+            case Screen screen -> this.minecraft.setScreen(screen);
+            case null -> {
+                if (this.minecraft.player != null) {
+                    this.minecraft.setScreen(new InventoryScreen(this.minecraft.player));
+                }
             }
         }
     }

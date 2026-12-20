@@ -42,6 +42,10 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.dndats.hackersandslashers.client.gui.HnSConfigScreen;
+import net.dndats.hackersandslashers.client.gui.inspection.AugmentInspectionSection;
+import net.dndats.hackersandslashers.client.gui.inspection.InspectionManager;
+import net.dndats.hackersandslashers.client.gui.inspection.RegisterInspectionSectionsEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.dndats.hackersandslashers.client.effects.ModShaders;
@@ -67,6 +71,8 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         ClientScriptActionBridge.Holder.register(new ClientScriptActionBridgeImpl());
+        InspectionManager.register(new AugmentInspectionSection());
+        NeoForge.EVENT_BUS.post(new RegisterInspectionSectionsEvent());
         S2C_PacketSyncAssets.registerClientPostSyncHook(() -> {
             CombatHudHelper.clearCache();
             PlayerVfxManager.clearCaches();

@@ -176,6 +176,12 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("strength", "vec3", "[0.0, 0.0, 0.0]", null),
                 new ActionParamSpec("ignoreResistance", "boolean", "false", null)
         ));
+        ScriptActionRegistry.registerActionParams("pullToAnchor", List.of(
+                new ActionParamSpec("distanceInFront", "number", "1.8", null),
+                new ActionParamSpec("speed", "number", "0.32", null),
+                new ActionParamSpec("lift", "number", "0.34", null),
+                new ActionParamSpec("ignoreResistance", "boolean", "false", null)
+        ));
         ScriptActionRegistry.registerActionParams("spawnVfxEntity", List.of(
                 new ActionParamSpec("vfx", "string", null, null),
                 new ActionParamSpec("model", "string", null, null),

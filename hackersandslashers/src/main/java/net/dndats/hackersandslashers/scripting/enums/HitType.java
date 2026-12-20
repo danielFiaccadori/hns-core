@@ -21,6 +21,18 @@ public enum HitType {
         NONE
     }
 
+    /**
+     * Defines how vertical camera pitch is distributed across upper-body and arm bones during an attack.
+     */
+    public enum VerticalAimMode {
+        /** Rotates the shared {@code "arms"} virtual parent bone in parent space. */
+        ARMS_PIVOT,
+        /** Keeps spine upright within ±35° and aims only the thrusting arm around its own pivot. */
+        THRUST_SINGLE_ARM,
+        /** Disables vertical camera aim compensation. */
+        LOCKED
+    }
+
     public final double width;
     public final double height;
     public final double depth;
@@ -54,6 +66,16 @@ public enum HitType {
      */
     public boolean locksVerticalAim() {
         return this == SLAM || this == SPIN;
+    }
+
+    /**
+     * Returns the vertical camera-aim strategy used during attacks of this {@link HitType}.
+     */
+    public VerticalAimMode getVerticalAimMode() {
+        if (locksVerticalAim()) {
+            return VerticalAimMode.LOCKED;
+        }
+        return this == THRUST ? VerticalAimMode.THRUST_SINGLE_ARM : VerticalAimMode.ARMS_PIVOT;
     }
 
     /**

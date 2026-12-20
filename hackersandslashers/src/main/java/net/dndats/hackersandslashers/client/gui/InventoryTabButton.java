@@ -11,10 +11,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Reusable inventory tab widget supporting both vanilla creative-style tab sprites
- * and dark arcane tabs matching {@link PlayerInspectScreen}.
- */
 public class InventoryTabButton extends Button {
 
     public static final int TAB_WIDTH = 26;
@@ -129,17 +125,15 @@ public class InventoryTabButton extends Button {
         int y = this.getY();
 
         if (!this.selected) {
-            if (this.placement == TabPlacement.TOP) {
-                guiGraphics.enableScissor(x, y, x + TAB_WIDTH, y + TAB_HEIGHT - TAB_OVERLAP);
-            } else {
-                guiGraphics.enableScissor(x, y + TAB_OVERLAP, x + TAB_WIDTH, y + TAB_HEIGHT);
+            switch (this.placement) {
+                case TOP -> guiGraphics.enableScissor(x, y, x + TAB_WIDTH, y + TAB_HEIGHT - TAB_OVERLAP);
+                case BOTTOM -> guiGraphics.enableScissor(x, y + TAB_OVERLAP, x + TAB_WIDTH, y + TAB_HEIGHT);
             }
         }
 
-        if (this.style == TabStyle.VANILLA) {
-            renderVanillaBackground(guiGraphics, x, y);
-        } else {
-            renderDarkBackground(guiGraphics, x, y);
+        switch (this.style) {
+            case VANILLA -> renderVanillaBackground(guiGraphics, x, y);
+            case DARK -> renderDarkBackground(guiGraphics, x, y);
         }
 
         if (!this.selected) {
@@ -155,21 +149,16 @@ public class InventoryTabButton extends Button {
     }
 
     private void renderVanillaBackground(GuiGraphics guiGraphics, int x, int y) {
-        ResourceLocation sprite;
-        if (this.placement == TabPlacement.TOP) {
-            sprite = this.selected ? VANILLA_TOP_SELECTED[this.spriteIndex] : VANILLA_TOP_UNSELECTED[this.spriteIndex];
-        } else {
-            sprite = this.selected ? VANILLA_BOTTOM_SELECTED[this.spriteIndex] : VANILLA_BOTTOM_UNSELECTED[this.spriteIndex];
-        }
+        ResourceLocation sprite = switch (this.placement) {
+            case TOP -> this.selected ? VANILLA_TOP_SELECTED[this.spriteIndex] : VANILLA_TOP_UNSELECTED[this.spriteIndex];
+            case BOTTOM -> this.selected ? VANILLA_BOTTOM_SELECTED[this.spriteIndex] : VANILLA_BOTTOM_UNSELECTED[this.spriteIndex];
+        };
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         guiGraphics.blitSprite(sprite, x, y, TAB_WIDTH, TAB_HEIGHT);
         RenderSystem.disableBlend();
     }
 
-    /**
-     * Renders a top tab matching the slate-stone palette of player_inspection_backgrond.
-     */
     private void renderDarkBackground(GuiGraphics guiGraphics, int x, int y) {
         int topOffset = this.selected ? 0 : 2;
         int topY = y + topOffset;

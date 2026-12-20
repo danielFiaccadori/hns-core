@@ -33,7 +33,7 @@ weapon_vfx {
             {
                 id = "base"
                 textures = [
-                    "hackersandslashers:textures/vfx/trail_spin.png"
+                    "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
                 ]
                 firstPerson {
                     durationMultiplier = 2
@@ -42,7 +42,7 @@ weapon_vfx {
                 renderParameters {
                     textureSmoothing = true
                     channels = bright_fade_out
-                    opacity = 0.8
+                    opacity = 1.0
                     color {
                         gradientRotation = 0.0
                         colorModifier {

@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
+import net.dndats.hackersandslashers.animations.modifiers.CrosshairAimModifier;
 import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
@@ -45,16 +46,7 @@ public class HnSPlayerActionController extends HnSPlayerBaseController {
 
             float spineTotalRotation = (pitchRad * bodyBend) + (pitchRad * torsoBend);
 
-            ClientCombatState state = ComboManager
-                    .getState(player);
-            float targetCharge = state.isPowerAttackCharging ? 1.0f : 0.0f;
-
-            // Only update the blend weight once per entity render to avoid super-speed
-            // lerping
-            if (partName.equals("body")) {
-                state.chargeBlendWeight = Mth.lerp(0.15f, state.chargeBlendWeight, targetCharge);
-            }
-            float cw = state.chargeBlendWeight;
+            float cw = ComboManager.getState(player).chargeBlendWeight;
 
             // Dynamic camera bending based on pitchRad
             // Looking up (negative pitch) yields negative dynamicLean.
@@ -69,13 +61,6 @@ public class HnSPlayerActionController extends HnSPlayerBaseController {
                 case "torso" -> {
                     rotX = (pitchRad * torsoBend) + (dynamicLean * 0.15f);
                     rotZ = 0f;
-                }
-
-                case "right_arm", "left_arm" -> {
-                    // Keep arms straight relative to pose (ignoring camera pitch)
-                    rotX = Mth.lerp(cw, pitchRad - spineTotalRotation, 0f);
-                    rotY = 0;
-                    rotZ = 0;
                 }
 
                 case "head" -> {
@@ -113,11 +98,27 @@ public class HnSPlayerActionController extends HnSPlayerBaseController {
         this.mirrorModifier.enabled = false;
 
         this.addModifierLast(this.speedModifier);
+        this.addModifierBefore(new CrosshairAimModifier());
         this.addModifierBefore(this.mirrorModifier);
 
         this.addModifierLast(new RidingLegBlocker(player));
         FirstPersonBoneCameraModifier.attachTo(this, player, () -> this.currentAnim, () -> this.mirrorModifier.enabled);
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentAnim, () -> this.speedModifier.getDynamicSpeed()));
+    }
+
+    @Override
+    protected void updateAimState(float partialTicks) {
+        if (!(getPlayer() instanceof AbstractClientPlayer clientPlayer)) {
+            this.armsAimPitchRad = 0.0f;
+            return;
+        }
+        ClientCombatState state = ComboManager.getState(clientPlayer);
+        float targetCharge = state.isPowerAttackCharging ? 1.0f : 0.0f;
+        state.chargeBlendWeight = Mth.lerp(0.15f, state.chargeBlendWeight, targetCharge);
+
+        float pitchRad = (float) Math.toRadians(clientPlayer.getViewXRot(partialTicks));
+        float spineTotalRotation = (pitchRad * 0.05F) + (pitchRad * 0.05F);
+        this.armsAimPitchRad = Mth.lerp(state.chargeBlendWeight, pitchRad - spineTotalRotation, 0.0f);
     }
 
     public static class RidingLegBlocker extends AbstractModifier {

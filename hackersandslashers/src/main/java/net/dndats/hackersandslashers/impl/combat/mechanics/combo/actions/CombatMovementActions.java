@@ -18,9 +18,11 @@ import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.ast.ScriptExecutionContext;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
@@ -49,6 +51,72 @@ public final class CombatMovementActions {
             if (bridge != null) {
                 bridge.setHoldSlowdown(player, reduction);
             }
+        }
+    }
+
+    @HnsAction("pullToAnchor")
+    public static void pullToAnchor(
+            CombatContext context,
+            @HnsParam(value = "distanceInFront", defaultDouble = 1.8) double distanceInFront,
+            @HnsParam(value = "funnelWidth", defaultDouble = 1.4) double funnelWidth,
+            @HnsParam(value = "funnelCompression", defaultDouble = 0.25) double funnelCompression,
+            @HnsParam(value = "speed", defaultDouble = 0.32) double speed,
+            @HnsParam(value = "maxSpeed", defaultDouble = 1.15) double maxSpeed,
+            @HnsParam(value = "lift", defaultDouble = 0.34) double lift,
+            @HnsParam(value = "stopRadius", defaultDouble = 0.35) double stopRadius,
+            @HnsParam(value = "ignoreResistance", defaultBoolean = false) boolean ignoreResistance
+    ) {
+        Entity target = CombatActionSupport.resolveTargetSubject(context);
+        Entity anchor = context != null ? context.player() : null;
+        if (!(target instanceof LivingEntity livingTarget) || anchor == null || livingTarget == anchor) {
+            return;
+        }
+
+        double resistance = ignoreResistance
+                ? 1.0
+                : Math.max(0.0, 1.0 - livingTarget.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+        if (resistance <= 0.0) {
+            return;
+        }
+
+        Vec3 look = anchor.getLookAngle();
+        Vec3 flatLook = new Vec3(look.x, 0.0, look.z);
+        if (flatLook.lengthSqr() > 1.0E-6) {
+            flatLook = flatLook.normalize();
+        } else {
+            flatLook = Vec3.directionFromRotation(0.0F, anchor.getYRot());
+        }
+
+        Vec3 right = new Vec3(-flatLook.z, 0.0, flatLook.x);
+
+        Vec3 centerDest = anchor.position().add(flatLook.scale(distanceInFront));
+        Vec3 targetFromAnchor = livingTarget.position().subtract(anchor.position());
+        double lateralOffset = targetFromAnchor.x * right.x + targetFromAnchor.z * right.z;
+
+        double halfWidth = Math.max(0.0, funnelWidth * 0.5);
+        double clampedLateral = Mth.clamp(lateralOffset * funnelCompression, -halfWidth, halfWidth);
+        Vec3 destination = centerDest.add(right.scale(clampedLateral));
+
+        Vec3 toDest = destination.subtract(livingTarget.position());
+        Vec3 flatDelta = new Vec3(toDest.x, 0.0, toDest.z);
+        double dist = flatDelta.length();
+        if (dist < stopRadius) {
+            return;
+        }
+
+        double stepSpeed = Math.min(maxSpeed, dist * speed) * resistance;
+        Vec3 velocity = flatDelta.normalize().scale(stepSpeed);
+
+        if (livingTarget instanceof Mob mob) {
+            mob.getNavigation().stop();
+        }
+
+        livingTarget.setDeltaMovement(velocity.x, lift * resistance, velocity.z);
+        livingTarget.hasImpulse = true;
+        livingTarget.hurtMarked = true;
+
+        if (livingTarget instanceof ServerPlayer serverTarget) {
+            serverTarget.connection.send(new ClientboundSetEntityMotionPacket(serverTarget));
         }
     }
 

@@ -142,15 +142,26 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertNull(HnsExtensionInterpreter.interpret(standardJson, "water_rune.json"));
     }
 
-    @Test
-    @DisplayName("Verify that RuneDefinitionLoader preloads fire_rune from .hns file correctly")
-    public void testRuneDefinitionLoaderPreloadsFireRune() {
-        RuneDefinitionLoader loader = RuneDefinitionLoader.INSTANCE;
-        RuneDefinition fireRune = loader.getRune("fire_rune");
+    private static RuneDefinition loadAugmentFromDisk(String subPath, String idName) throws Exception {
+        String resourcePath = "scripts/augments/" + subPath + ".hns";
+        String source = Files.readString(Paths.get("src/main/resources/data/hackersandslashers/" + resourcePath));
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(source, "hackersandslashers:" + resourcePath);
+        Assertions.assertNotNull(parsed, "Failed to parse " + resourcePath);
+        return HnsObjectSchema.of(RuneDefinition.class).fromParsedScript(
+                parsed,
+                ResourceLocation.fromNamespaceAndPath("hackersandslashers", idName)
+        );
+    }
 
-        Assertions.assertNotNull(fireRune, "fire_rune should be preloaded from .hns");
+    @Test
+    @DisplayName("Verify that RuneDefinitionLoader starts empty without fallback and fire_rune parses cleanly from .hns")
+    public void testRuneDefinitionLoaderPreloadsFireRune() throws Exception {
+        RuneDefinitionLoader emptyLoader = new RuneDefinitionLoader();
+        Assertions.assertTrue(emptyLoader.getAllRunes().isEmpty(), "RuneDefinitionLoader must not preload fallback augments");
+
+        RuneDefinition fireRune = loadAugmentFromDisk("runes/fire_rune", "fire_rune");
         Assertions.assertEquals("&cFire Rune", fireRune.name());
-        Assertions.assertEquals(0xFFFF0000, fireRune.colorModifier());
+        Assertions.assertEquals(0xFF870000, fireRune.colorModifier());
         Assertions.assertEquals(1, fireRune.tooltipAbilities().size());
         Assertions.assertEquals("&cIgnition Strike", fireRune.tooltipAbilities().get(0).title);
         Assertions.assertTrue(fireRune.hasComponent(AbilitiesComponent.class), "fire_rune should attach abilities via AbilitiesComponent");
@@ -164,14 +175,12 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals("minecraft:item.firecharge.use", ignitionStrike.staticVariables().get("attack1"));
         Assertions.assertEquals(0, ((Number) ignitionStrike.initialLocalVariables().get("attack_index")).intValue());
 
-        RuneDefinition furyFragment = loader.getRune("fury_fragment");
-        Assertions.assertNotNull(furyFragment, "fury_fragment should be preloaded from .hns");
+        RuneDefinition furyFragment = loadAugmentFromDisk("fragments/fury_fragment", "fury_fragment");
         Assertions.assertEquals(AugmentType.FRAGMENT, furyFragment.augmentType(), "fury_fragment should be inferred as FRAGMENT");
         Assertions.assertEquals("&cFury Fragment", furyFragment.name());
         Assertions.assertEquals(1, furyFragment.attributes().size());
 
-        RuneDefinition precisionFragment = loader.getRune("precision_fragment");
-        Assertions.assertNotNull(precisionFragment, "precision_fragment should be preloaded from .hns");
+        RuneDefinition precisionFragment = loadAugmentFromDisk("fragments/precision_fragment", "precision_fragment");
         Assertions.assertEquals(AugmentType.FRAGMENT, precisionFragment.augmentType(), "precision_fragment should be inferred as FRAGMENT");
     }
 
@@ -362,9 +371,8 @@ public class HnsExtensionInterpreterTest {
 
     @Test
     @DisplayName("Verify fire_rune attaches ignition_strike PassiveAbility and executes 1st, 2nd, 3rd, and 4th hit cycle")
-    public void testFireRuneProceduralExecutionCycle() {
-        RuneDefinitionLoader runeLoader = RuneDefinitionLoader.INSTANCE;
-        RuneDefinition fireRune = runeLoader.getRune("fire_rune");
+    public void testFireRuneProceduralExecutionCycle() throws Exception {
+        RuneDefinition fireRune = loadAugmentFromDisk("runes/fire_rune", "fire_rune");
 
         Assertions.assertNotNull(fireRune, "fire_rune must be preloaded");
         AbilitiesComponent abilitiesComp = fireRune.getComponent(AbilitiesComponent.class);
@@ -405,9 +413,8 @@ public class HnsExtensionInterpreterTest {
 
     @Test
     @DisplayName("Verify that RuneDefinition preserves AbilitiesComponent and compiled eventBlocks across sync JSON")
-    public void testRuneDefinitionPreservesEventBlocksOnSync() {
-        RuneDefinitionLoader loader = RuneDefinitionLoader.INSTANCE;
-        RuneDefinition original = loader.getRune("fire_rune");
+    public void testRuneDefinitionPreservesEventBlocksOnSync() throws Exception {
+        RuneDefinition original = loadAugmentFromDisk("runes/fire_rune", "fire_rune");
         Assertions.assertNotNull(original, "Original fire_rune must exist");
         Assertions.assertTrue(original.hasComponent(AbilitiesComponent.class), "fire_rune must carry AbilitiesComponent");
 

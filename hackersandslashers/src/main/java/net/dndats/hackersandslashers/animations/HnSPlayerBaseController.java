@@ -2,13 +2,17 @@ package net.dndats.hackersandslashers.animations;
 
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranimcore.animation.AnimationController;
+import com.zigythebird.playeranimcore.animation.AnimationData;
 import com.zigythebird.playeranimcore.animation.layered.AnimationSnapshot;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.bones.AdvancedBoneSnapshot;
+import com.zigythebird.playeranimcore.bones.AdvancedPlayerAnimBone;
+import com.zigythebird.playeranimcore.bones.PivotBone;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.enums.PlayState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -26,6 +30,8 @@ public abstract class HnSPlayerBaseController extends PlayerAnimationController 
     public ResourceLocation currentAnim = null;
     public boolean isCancelling = false;
     public int fadeOutTicks = 0;
+    protected float armsAimPitchRad = 0.0f;
+    protected float thrustSingleArmPitchRad = 0.0f;
 
     /**
      * Constructs a controller that automatically stops once its active animation completes.
@@ -87,6 +93,85 @@ public abstract class HnSPlayerBaseController extends PlayerAnimationController 
             this.fadeOutTicks--;
         } else {
             stopAndResetFirstPerson();
+        }
+    }
+
+    /**
+     * Updates vertical aim state once per frame before modifier and pivot hierarchy evaluation.
+     */
+    protected void updateAimState(float partialTicks) {
+        this.armsAimPitchRad = 0.0f;
+        this.thrustSingleArmPitchRad = 0.0f;
+    }
+
+    /**
+     * Returns the current vertical pitch angle in radians applied to the {@code "arms"} bone hierarchy.
+     */
+    public float getArmsAimPitchRad() {
+        return this.isCancelling ? 0.0f : this.armsAimPitchRad;
+    }
+
+    /**
+     * Returns the single-arm vertical pitch angle in radians applied to {@code "right_arm"} during {@code THRUST} attacks.
+     */
+    public float getThrustSingleArmPitchRad() {
+        return this.isCancelling ? 0.0f : this.thrustSingleArmPitchRad;
+    }
+
+    /**
+     * Returns whether the given arm bone is parented under the {@code "arms"} pivot for the current animation.
+     */
+    public boolean isArmDrivenByArmsPivot(String boneName) {
+        if (this.currentAnimation == null) {
+            return false;
+        }
+        if (!this.pivotBones.containsKey(VerticalAimHelper.HNS_ARMS_BONE)) {
+            return false;
+        }
+        return VerticalAimHelper.HNS_ARMS_BONE.equals(this.currentAnimation.animation().parents().get(boneName));
+    }
+
+    @Override
+    public void setupAnim(AnimationData state) {
+        float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        updateAimState(partialTicks);
+        super.setupAnim(state);
+    }
+
+    /**
+     * Injects the camera aim pitch directly into the {@code "arms"} {@link PivotBone} right before
+     * PAL bakes parent-child transforms into {@code "right_arm"} and {@code "left_arm"}.
+     */
+    @Override
+    protected void applyCustomPivotPoints() {
+        float aimPitch = getArmsAimPitchRad();
+        PivotBone armsBone = this.pivotBones.get(VerticalAimHelper.HNS_ARMS_BONE);
+        if (armsBone == null || Math.abs(aimPitch) <= 1.0E-5f) {
+            super.applyCustomPivotPoints();
+            return;
+        }
+
+        float prevRotX = armsBone.getRotX();
+        float prevRotY = armsBone.getRotY();
+        float prevRotZ = armsBone.getRotZ();
+
+        VerticalAimHelper.applyArmsPitchToPivotBone(armsBone, aimPitch);
+        enableArmsDrivenChildBone("right_arm");
+        enableArmsDrivenChildBone("left_arm");
+
+        super.applyCustomPivotPoints();
+
+        armsBone.updateRotation(prevRotX, prevRotY, prevRotZ);
+    }
+
+    private void enableArmsDrivenChildBone(String boneName) {
+        if (!isArmDrivenByArmsPivot(boneName)) {
+            return;
+        }
+        AdvancedPlayerAnimBone childBone = this.bones.get(boneName);
+        if (childBone != null) {
+            childBone.setRotEnabled(true);
+            childBone.setPositionEnabled(true);
         }
     }
 

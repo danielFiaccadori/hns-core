@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.mixin.client;
 import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.math.Vec3f;
+import net.dndats.hackersandslashers.animations.VerticalAimHelper;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -47,9 +48,6 @@ import java.util.HashMap;
 public abstract class PlayerAnimResourcesMixin {
 
     @Unique
-    private static final String HNS_ARMS_BONE = "arms";
-
-    @Unique
     private static final Vec3f HNS_SHOULDER_PIVOT = new Vec3f(0.0f, 22.0f, 0.0f);
 
     /**
@@ -65,14 +63,18 @@ public abstract class PlayerAnimResourcesMixin {
 
     /**
      * Connects {@code "right_arm"} and {@code "left_arm"} under {@code "arms"} using PAL's built-in pivot
-     * and parent maps, without overwriting explicit definitions if an animation already provides them.
+     * and parent maps for any animation that animates {@code "arms"} or either arm bone, without overwriting
+     * explicit definitions if an animation already provides them.
      */
     @Unique
     private static void hns$attachArmsParent(Animation animation) {
-        if (animation == null || animation.boneAnimations() == null) {
+        if (animation == null || animation.boneAnimations() == null || animation.boneAnimations().isEmpty()) {
             return;
         }
-        if (!animation.boneAnimations().containsKey(HNS_ARMS_BONE)) {
+        boolean hasArms = animation.boneAnimations().containsKey(VerticalAimHelper.HNS_ARMS_BONE);
+        boolean hasRightArm = animation.boneAnimations().containsKey("right_arm");
+        boolean hasLeftArm = animation.boneAnimations().containsKey("left_arm");
+        if (!hasArms && !hasRightArm && !hasLeftArm) {
             return;
         }
         if (!(animation.bones() instanceof HashMap) || !(animation.parents() instanceof HashMap)) {
@@ -80,9 +82,13 @@ public abstract class PlayerAnimResourcesMixin {
         }
 
         // Shoulder-line midpoint matching PAL's arm pivots ([5, 22, 0] and [-5, 22, 0])
-        animation.bones().putIfAbsent(HNS_ARMS_BONE, HNS_SHOULDER_PIVOT);
-        animation.parents().putIfAbsent("right_arm", HNS_ARMS_BONE);
-        animation.parents().putIfAbsent("left_arm", HNS_ARMS_BONE);
+        animation.bones().putIfAbsent(VerticalAimHelper.HNS_ARMS_BONE, HNS_SHOULDER_PIVOT);
+        if (hasArms || hasRightArm) {
+            animation.parents().putIfAbsent("right_arm", VerticalAimHelper.HNS_ARMS_BONE);
+        }
+        if (hasArms || hasLeftArm) {
+            animation.parents().putIfAbsent("left_arm", VerticalAimHelper.HNS_ARMS_BONE);
+        }
     }
 }
 
