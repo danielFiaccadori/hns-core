@@ -64,6 +64,7 @@ import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
@@ -254,6 +255,8 @@ public class ComboManager {
             state.currentMoveId = null;
             state.attackSlowdownTicks = 0;
             state.activeAttackTag = null;
+            state.attackWindowStartTick = -1;
+            state.attackWindowEndTick = -1;
         }
         return false;
     }
@@ -296,7 +299,7 @@ public class ComboManager {
         ItemStack offHandStack = player.getOffhandItem();
         var rawMainOverride = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
         var offOverride = offHandStack.isEmpty() ? null : ItemHelper.resolveScriptStats(offHandStack, player);
-        var mainOverride = FightStyleHelper.resolveEffectiveStats(player, rawMainOverride, offHandStack, offOverride);
+        var mainOverride = FightStyleHelper.resolveEffectiveStats(player, player.getMainHandItem(), rawMainOverride);
 
         boolean isGrappling = state.grappledEntity != null;
         boolean isMounted = PlayerHelper.isMounted(player);
@@ -347,10 +350,20 @@ public class ComboManager {
             comboList = mainSteps;
         }
 
+        ItemStack secondaryWeapon = SynergyHelper.getEffectiveSecondaryWeapon(player);
+        boolean hasSecondary = !secondaryWeapon.isEmpty();
         int comboIndex = PlayerHelper.getComboIndex(player);
-        final int weaponLevel = Math.max(1, BondingManager.getWeaponLevel(offHandOnly ? player.getOffhandItem() : player.getMainHandItem()));
+        final int weaponLevel = Math.max(1, BondingManager.getWeaponLevel(offHandOnly ? secondaryWeapon : player.getMainHandItem()));
 
-        List<WeaponComboStep> validSteps = comboList.stream().filter(s -> weaponLevel >= (s.requiredLevel != null ? s.requiredLevel : 0)).toList();
+        boolean filterUnarmedLeft = !offHandOnly
+                && mainOverride != null
+                && mainOverride.itemCategory == ItemCategory.UNARMED
+                && !player.getOffhandItem().isEmpty();
+
+        List<WeaponComboStep> validSteps = comboList.stream()
+                .filter(s -> weaponLevel >= (s.requiredLevel != null ? s.requiredLevel : 0))
+                .filter(s -> !filterUnarmedLeft || s.usedHand != UsedHand.LEFT)
+                .toList();
         if (validSteps.isEmpty()) return;
 
         WeaponComboStep step = validSteps.get(comboIndex % validSteps.size()).copyShallow();
@@ -366,12 +379,12 @@ public class ComboManager {
 
         if (offHandOnly) {
             useLeft = true;
-            attackItem = player.getOffhandItem();
+            attackItem = secondaryWeapon;
         } else if (step.usedHand != null) {
             switch (step.usedHand) {
                 case LEFT -> {
                     useLeft = true;
-                    attackItem = hasOff ? player.getOffhandItem() : player.getMainHandItem();
+                    attackItem = hasSecondary ? secondaryWeapon : player.getMainHandItem();
                 }
                 case RIGHT -> {
                     useLeft = false;
@@ -380,7 +393,6 @@ public class ComboManager {
                 case BOTH -> {
                     useLeft = false;
                     attackItem = player.getMainHandItem();
-                    // TODO: Retrieve attributes from both hands
                 }
             }
         }
@@ -399,15 +411,15 @@ public class ComboManager {
 
         long now = System.currentTimeMillis();
         long minCooldownMs = (long) (1000.0f / Math.max(1.0f, effectiveSpeed));
+        boolean hasEnded = state.firedInstructions.contains("attack_window_end");
 
-        if (now - state.lastAttackClickMs < minCooldownMs) {
-            return;
-        }
-
-        boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
         if (state.currentMoveId != null && !hasEnded) {
             if (isBasicAttack && effectiveSpeed >= FLURRY_SPEED_THRESHOLD) {
+                if (now - state.lastAttackClickMs < minCooldownMs || now < state.nextAttackAvailableMs) {
+                    return;
+                }
                 state.lastAttackClickMs = now;
+                state.nextAttackAvailableMs = now + minCooldownMs;
                 int ghostIdx = state.flurryClickCount++;
 
                 int nextIndex = (comboIndex + 1) % maxComboLength;
@@ -420,7 +432,7 @@ public class ComboManager {
                     switch (cloneStep.usedHand) {
                         case LEFT -> {
                             cloneUseLeft = true;
-                            cloneAttackItem = hasOff ? player.getOffhandItem() : player.getMainHandItem();
+                            cloneAttackItem = hasSecondary ? secondaryWeapon : player.getMainHandItem();
                         }
                         case RIGHT -> {
                             cloneUseLeft = false;
@@ -428,13 +440,13 @@ public class ComboManager {
                         }
                         case BOTH -> {
                             cloneUseLeft = (ghostIdx % 2 != 0);
-                            cloneAttackItem = cloneUseLeft ? (hasOff ? player.getOffhandItem() : player.getMainHandItem()) : player.getMainHandItem();
+                            cloneAttackItem = cloneUseLeft ? (hasSecondary ? secondaryWeapon : player.getMainHandItem()) : player.getMainHandItem();
                         }
                     }
                 } else if (maxComboLength > 1) {
-                    cloneUseLeft = (ghostIdx % 2 != 0) && hasOff;
+                    cloneUseLeft = (ghostIdx % 2 != 0) && hasSecondary;
                     if (cloneUseLeft) {
-                        cloneAttackItem = player.getOffhandItem();
+                        cloneAttackItem = secondaryWeapon;
                     }
                 }
 
@@ -479,6 +491,13 @@ public class ComboManager {
             }
         }
 
+        if (now - state.lastAttackClickMs < minCooldownMs || now < state.nextAttackAvailableMs) {
+            if (state.currentMoveId != null) {
+                queueAttack(player, false);
+            }
+            return;
+        }
+
         String resolvedMoveId = step.moveId;
 
         MoveDefinition move = MoveDefinitionLoader.getMove(resolvedMoveId);
@@ -489,6 +508,7 @@ public class ComboManager {
         }
 
         state.lastAttackClickMs = now;
+        state.nextAttackAvailableMs = now + minCooldownMs;
         state.flurryClickCount = 0;
 
         HnSWeaponEvent attackEvent = isUltimate
@@ -520,7 +540,9 @@ public class ComboManager {
 
         WeaponTrailOverride trailOverride = step.weaponVfx != null ? step.weaponVfx : (move != null ? move.weaponVfx : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
-        float finalAnimSpeed = calculateClampedSpeed(player, step, move, isBasicAttack);
+        initializeRootMotion(player, state, animToPlay, step, move);
+        AttackTiming attackTiming = resolveAttackTiming(player, step, move, isBasicAttack, state.currentRootMotionAnim);
+        float finalAnimSpeed = attackTiming.animSpeed();
 
         int next = comboIndex + 1;
         if (next >= maxComboLength) {
@@ -542,8 +564,8 @@ public class ComboManager {
             soundsToPlay = step.sounds.get("swing");
         }
 
-        AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
-        initializeRootMotion(player, state, animToPlay, step, move);
+        boolean shouldMirror = Boolean.TRUE.equals(step.mirror);
+        AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, shouldMirror);
 
         state.pendingAttackSounds.clear();
         if (soundsToPlay != null && !soundsToPlay.isEmpty()) {
@@ -555,10 +577,9 @@ public class ComboManager {
         state.currentAttackAnimSpeed = finalAnimSpeed;
         state.currentPowerAttackMultiplier = 0.0f;
         state.currentAttackMovespeedReduction = step.attackMovespeedReduction != null ? step.attackMovespeedReduction : WeaponComboStep.MovespeedReductionData.defaultReduction();
-        
-        state.firedInstructions.clear();
+
         state.powerComboOffset = 0;
-        handleAttackLogic(player, step, move, finalAnimSpeed, state, isBasicAttack);
+        handleAttackLogic(player, step, move, attackTiming, state);
     }
 
     /**
@@ -576,8 +597,9 @@ public class ComboManager {
                 }
             }
             
+            ItemStack currentSecondary = SynergyHelper.getEffectiveSecondaryWeapon(player);
             boolean mainHandSwapped = !ItemStack.isSameItem(player.getMainHandItem(), state.lastMainHandItem);
-            boolean offHandSwapped = !ItemStack.isSameItem(player.getOffhandItem(), state.lastOffHandItem);
+            boolean offHandSwapped = !ItemStack.isSameItem(currentSecondary, state.lastOffHandItem);
 
             if (mainHandSwapped || offHandSwapped) {
                 if (state.currentMoveId != null || state.attackSlowdownTicks > 0 || state.isPowerAttackCharging || state.pressStartTick != -1) {
@@ -589,6 +611,8 @@ public class ComboManager {
                     state.currentMoveId = null;
                     state.attackSlowdownTicks = 0;
                     state.activeAttackTag = null;
+                    state.attackWindowStartTick = -1;
+                    state.attackWindowEndTick = -1;
                     PlayerHelper.setComboIndex(player, 0);
                     state.powerComboOffset = 0;
                     state.resetCharge();
@@ -596,7 +620,7 @@ public class ComboManager {
             }
             
             state.lastMainHandItem = player.getMainHandItem();
-            state.lastOffHandItem = player.getOffhandItem();
+            state.lastOffHandItem = currentSecondary;
 
             state.currentLastAttackComboTicker++;
 
@@ -611,7 +635,8 @@ public class ComboManager {
             if (state.queuedAttackTicks > 0) {
                 state.queuedAttackTicks--;
                 boolean canTriggerFromRoll = state.isRolling && state.rollStartTick != -1 && (player.tickCount - state.rollStartTick >= 7);
-                if (canTriggerFromRoll || (!CombatHelper.isPerformingDodge(player) && (state.currentMoveId == null || CombatHelper.isInAttackRecovery(player)))) {
+                boolean cooldownReady = System.currentTimeMillis() >= state.nextAttackAvailableMs;
+                if (cooldownReady && (canTriggerFromRoll || (!CombatHelper.isPerformingDodge(player) && (state.currentMoveId == null || CombatHelper.isInAttackRecovery(player))))) {
                     executeBufferedAttack(player, state);
                 }
             }
@@ -623,7 +648,7 @@ public class ComboManager {
             }
 
             if (state.currentMoveId != null && !hitStopActive) {
-                boolean wasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+                boolean wasEnded = state.firedInstructions.contains("attack_window_end");
                 float prevTimeSec = state.prevRootMotionTimeSeconds;
                 state.currentAnimationTimeSeconds += (0.05f * state.currentAttackAnimSpeed);
                 float currTimeSec = state.currentAnimationTimeSeconds;
@@ -747,122 +772,9 @@ public class ComboManager {
                 }
                 
                 MoveDefinition move = MoveDefinitionLoader.getMove(state.currentMoveId);
-                if (move != null) {
-                    boolean hasOverride = move.attackWindowStart != null && move.attackWindowEnd != null;
-                    if (hasOverride) {
-                        if (state.currentAnimationTimeSeconds >= move.attackWindowStart && !state.firedInstructions.contains("attack_window_start")) {
-                            state.firedInstructions.add("attack_window_start");
-                            state.attackWindowStartTick = player.tickCount;
-                            onAttackWindowStart(player);
-                        }
-                        if (state.currentAnimationTimeSeconds >= move.attackWindowEnd && !state.firedInstructions.contains("attack_window_end")) {
-                            if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
-                                state.firedInstructions.add("attack_window_end");
-                                onAttackWindowEnd(player);
-                            }
-                        }
-                    } else if (move.animation != null) {
-                        String animId = move.animation.replace("hackersandslashers:", "");
-                        var timeline = AnimationTimelineCache.getTimeline(animId);
-                        var rmTimeline = AnimationTimelineCache.getRootMotionTimeline(animId);
-                        float fallbackStart = !rmTimeline.isEmpty()
-                                ? Math.max(0.05f, RootMotionHelper.getMotionStartTime(rmTimeline))
-                                : 0.05f;
-                        float fallbackEnd = !rmTimeline.isEmpty()
-                                ? Math.max(fallbackStart + 0.1f, RootMotionHelper.getMotionEndTime(rmTimeline, AnimationTimelineCache.getAnimationLength(animId)))
-                                : 0.15f;
-                        
-                        boolean hasStart = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_start"));
-                        if (!hasStart && !state.firedInstructions.contains("attack_window_start") && state.currentAnimationTimeSeconds >= fallbackStart) {
-                            state.firedInstructions.add("attack_window_start");
-                            state.attackWindowStartTick = player.tickCount;
-                            onAttackWindowStart(player);
-                        }
-                        boolean hasEnd = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_end"));
-                        if (!hasEnd && !state.firedInstructions.contains("attack_window_end") && state.currentAnimationTimeSeconds >= fallbackEnd) {
-                            if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
-                                state.firedInstructions.add("attack_window_end");
-                                onAttackWindowEnd(player);
-                            }
-                        }
-                        
-                        if (timeline != null) {
-                            for (var entry : timeline.entrySet()) {
-                                if (state.currentAnimationTimeSeconds >= entry.getKey() && !state.firedInstructions.contains(entry.getValue())) {
-                                    if (entry.getValue().startsWith("attack_window_end")) {
-                                        if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
-                                            state.firedInstructions.add(entry.getValue());
-                                            onAttackWindowEnd(player);
-                                        }
-                                    } else {
-                                        state.firedInstructions.add(entry.getValue());
-                                        if (entry.getValue().startsWith("attack_window_start")) {
-                                            state.attackWindowStartTick = player.tickCount;
-                                            onAttackWindowStart(player);
-                                        } else if (entry.getValue().startsWith("item_dettach")) {
-                                            BladeTracker.isDetached = true;
-                                        } else if (entry.getValue().startsWith("item_attach")) {
-                                            BladeTracker.isDetached = false;
-                                        } else if (entry.getValue().contains(":")) {
-                                            PacketDistributor.sendToServer(new C2S_PacketPlayAnimationSound(entry.getValue()));
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    String animId = state.currentMoveId.replace("hackersandslashers:", "");
-                    var timeline = AnimationTimelineCache.getTimeline(animId);
-                    var rmTimeline = AnimationTimelineCache.getRootMotionTimeline(animId);
-                    float fallbackStart = !rmTimeline.isEmpty()
-                            ? Math.max(0.05f, RootMotionHelper.getMotionStartTime(rmTimeline))
-                            : 0.05f;
-                    float fallbackEnd = !rmTimeline.isEmpty()
-                            ? Math.max(fallbackStart + 0.1f, RootMotionHelper.getMotionEndTime(rmTimeline, AnimationTimelineCache.getAnimationLength(animId)))
-                            : 0.15f;
-                    
-                    boolean hasStart = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_start"));
-                    if (!hasStart && !state.firedInstructions.contains("attack_window_start") && state.currentAnimationTimeSeconds >= fallbackStart) {
-                        state.firedInstructions.add("attack_window_start");
-                        state.attackWindowStartTick = player.tickCount;
-                        onAttackWindowStart(player);
-                    }
-                    boolean hasEnd = timeline != null && timeline.values().stream().anyMatch(s -> s.startsWith("attack_window_end"));
-                    if (!hasEnd && !state.firedInstructions.contains("attack_window_end") && state.currentAnimationTimeSeconds >= fallbackEnd) {
-                        if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
-                            state.firedInstructions.add("attack_window_end");
-                            onAttackWindowEnd(player);
-                        }
-                    }
-                    
-                    if (timeline != null) {
-                        for (var entry : timeline.entrySet()) {
-                            if (state.currentAnimationTimeSeconds >= entry.getKey() && !state.firedInstructions.contains(entry.getValue())) {
-                                if (entry.getValue().startsWith("attack_window_end")) {
-                                    if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
-                                        state.firedInstructions.add(entry.getValue());
-                                        onAttackWindowEnd(player);
-                                    }
-                                } else {
-                                    state.firedInstructions.add(entry.getValue());
-                                    if (entry.getValue().startsWith("attack_window_start")) {
-                                        state.attackWindowStartTick = player.tickCount;
-                                        onAttackWindowStart(player);
-                                    } else if (entry.getValue().startsWith("item_dettach")) {
-                                        BladeTracker.isDetached = true;
-                                    } else if (entry.getValue().startsWith("item_attach")) {
-                                        BladeTracker.isDetached = false;
-                                    } else if (entry.getValue().contains(":")) {
-                                        PacketDistributor.sendToServer(new C2S_PacketPlayAnimationSound(entry.getValue()));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                
-                boolean isEndedNow = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+                processAttackTimeline(player, state, move);
+
+                boolean isEndedNow = state.firedInstructions.contains("attack_window_end");
                 if (!wasEnded && isEndedNow) {
                     TemporaryAttributeManager.consumeAttackCharge(player);
                     PacketDistributor.sendToServer(new C2S_PacketConsumeAttackCharge());
@@ -872,7 +784,7 @@ public class ComboManager {
                         state.clearAttackQueue();
                         state.bufferDebounceTicks = 0;
                         ClientUtils.invokeStartAttack();
-                    } else if (state.queuedAttackTicks > 0) {
+                    } else if (state.queuedAttackTicks > 0 && System.currentTimeMillis() >= state.nextAttackAvailableMs) {
                         executeBufferedAttack(player, state);
                     }
                 }
@@ -890,8 +802,8 @@ public class ComboManager {
             // --- MOVESPEED LERP STUFF ---
             float targetReduction = 0.0f;
             if (state.attackSlowdownTicks > 0 && state.currentAttackMovespeedReduction != null) {
-                boolean hasEnd = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
-                boolean hasStart = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_start"));
+                boolean hasEnd = state.firedInstructions.contains("attack_window_end");
+                boolean hasStart = state.firedInstructions.contains("attack_window_start");
                 if (hasEnd) {
                     targetReduction = state.currentAttackMovespeedReduction.postAttack;
                 } else if (hasStart) {
@@ -932,8 +844,12 @@ public class ComboManager {
 
                     var layer = ClientUtils.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
 
-                    if (layer instanceof HnSPlayerAttackController animCtrl && state.currentRootMotionAnim == null) {
-                        animCtrl.speedModifier.setDynamicSpeed(0.8f);
+                    if (layer instanceof HnSPlayerAttackController animCtrl
+                            && state.currentRootMotionAnim == null
+                            && state.firedInstructions.contains("attack_window_end")) {
+                        float recoverySpeed = Math.min(state.currentAttackAnimSpeed, 0.8f);
+                        animCtrl.speedModifier.setDynamicSpeed(recoverySpeed);
+                        state.currentAttackAnimSpeed = recoverySpeed;
                     }
                 }
             }
@@ -942,22 +858,29 @@ public class ComboManager {
                 boolean isMoving = PlayerHelper.isWalkingOrRunning(player);
 
                 MoveDefinition moveDef = MoveDefinitionLoader.getMove(state.currentMoveId);
-                boolean canCancel = true;
-                if (moveDef != null && moveDef.attackWindowStart != null && moveDef.attackWindowEnd != null) {
-                    canCancel = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
-                }
+                boolean hasAttackWindowEnded = state.firedInstructions.contains("attack_window_end");
+                boolean hasPendingFollowUp = state.queuedAttackTicks > 0 || state.autoAttacksRemaining > 0;
 
                 String baseAnimId = state.currentMoveId.replace("hackersandslashers:", "");
                 if (moveDef != null && moveDef.animation != null) {
                     baseAnimId = moveDef.animation.replace("hackersandslashers:", "");
                 }
                 float animLength = AnimationTimelineCache.getAnimationLength(baseAnimId);
-                boolean isAnimFinished = state.currentAnimationTimeSeconds >= animLength;
+                boolean isAnimFinished = CombatHelper.canFinishAttackByLength(
+                        hasAttackWindowEnded,
+                        state.currentAnimationTimeSeconds,
+                        animLength
+                );
 
-                boolean movementCancel = state.currentRootMotionAnim == null
-                        && (player.isSprinting() || isMoving)
-                        && state.attackSlowdownTicks == 0
-                        && canCancel;
+                boolean movementCancel = CombatHelper.canCancelAttackByMovement(
+                        state.currentRootMotionAnim != null,
+                        player.isSprinting() || isMoving,
+                        state.attackSlowdownTicks,
+                        hasAttackWindowEnded,
+                        state.attackWindowEndTick,
+                        player.tickCount,
+                        hasPendingFollowUp
+                );
 
                 if (movementCancel || isAnimFinished) {
                     if (isAnimFinished && state.currentRootMotionAnim != null && !state.rootMotionMomentumReleased) {
@@ -978,6 +901,8 @@ public class ComboManager {
                     state.currentAnimationTimeSeconds = 0.0f;
                     state.attackSlowdownTicks = 0;
                     state.activeAttackTag = null;
+                    state.attackWindowStartTick = -1;
+                    state.attackWindowEndTick = -1;
 
                     if (isAnimFinished && !isMoving && !player.isSprinting() && player instanceof AbstractClientPlayer clientPlayer) {
                         DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
@@ -1055,36 +980,130 @@ public class ComboManager {
 
         }
     }
-    /**
-     * Calculates the clamped playback speed for an attack animation based on weapon speed, step haste, and root motion constraints.
-     */
-    private static float calculateClampedSpeed(Player player, WeaponComboStep step, MoveDefinition move, boolean isBasicAttack) {
+    private record AttackTiming(float animSpeed, int totalDurationTicks) {}
 
+    /**
+     * Evaluates normalized attack timeline instructions (or move window overrides) and dispatches
+     * attack window lifecycle callbacks, detached blade markers, and timeline sound cues.
+     */
+    private static void processAttackTimeline(Player player, ClientCombatState state, @Nullable MoveDefinition move) {
+        boolean hasOverride = move != null && move.attackWindowStart != null && move.attackWindowEnd != null;
+        if (hasOverride) {
+            if (state.currentAnimationTimeSeconds >= move.attackWindowStart && !state.firedInstructions.contains("attack_window_start")) {
+                state.firedInstructions.add("attack_window_start");
+                state.attackWindowStartTick = player.tickCount;
+                onAttackWindowStart(player);
+            }
+            if (state.currentAnimationTimeSeconds >= move.attackWindowEnd && !state.firedInstructions.contains("attack_window_end")) {
+                if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
+                    state.firedInstructions.add("attack_window_end");
+                    onAttackWindowEnd(player);
+                }
+            }
+            return;
+        }
+
+        String rawAnim = (move != null && move.animation != null) ? move.animation : state.currentMoveId;
+        if (rawAnim == null) {
+            return;
+        }
+        String animId = rawAnim.replace("hackersandslashers:", "");
+        var timeline = AnimationTimelineCache.getTimeline(animId);
+        var rmTimeline = AnimationTimelineCache.getRootMotionTimeline(animId);
+        float fallbackStart = !rmTimeline.isEmpty()
+                ? Math.max(0.05f, RootMotionHelper.getMotionStartTime(rmTimeline))
+                : 0.05f;
+        float fallbackEnd = !rmTimeline.isEmpty()
+                ? Math.max(fallbackStart + 0.1f, RootMotionHelper.getMotionEndTime(rmTimeline, AnimationTimelineCache.getAnimationLength(animId)))
+                : 0.15f;
+
+        boolean hasStart = timeline != null && timeline.values().stream().anyMatch("attack_window_start"::equals);
+        if (!hasStart && !state.firedInstructions.contains("attack_window_start") && state.currentAnimationTimeSeconds >= fallbackStart) {
+            state.firedInstructions.add("attack_window_start");
+            state.attackWindowStartTick = player.tickCount;
+            onAttackWindowStart(player);
+        }
+        boolean hasEnd = timeline != null && timeline.values().stream().anyMatch("attack_window_end"::equals);
+        if (!hasEnd && !state.firedInstructions.contains("attack_window_end") && state.currentAnimationTimeSeconds >= fallbackEnd) {
+            if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
+                state.firedInstructions.add("attack_window_end");
+                onAttackWindowEnd(player);
+            }
+        }
+
+        if (timeline == null) {
+            return;
+        }
+        for (var entry : timeline.entrySet()) {
+            String instruction = entry.getValue();
+            if (state.currentAnimationTimeSeconds < entry.getKey() || state.firedInstructions.contains(instruction)) {
+                continue;
+            }
+            if ("attack_window_end".equals(instruction)) {
+                if (state.attackWindowStartTick != -1 && player.tickCount > state.attackWindowStartTick) {
+                    state.firedInstructions.add(instruction);
+                    onAttackWindowEnd(player);
+                }
+            } else {
+                state.firedInstructions.add(instruction);
+                if ("attack_window_start".equals(instruction)) {
+                    state.attackWindowStartTick = player.tickCount;
+                    onAttackWindowStart(player);
+                } else if ("item_dettach".equals(instruction)) {
+                    BladeTracker.isDetached = true;
+                } else if ("item_attach".equals(instruction)) {
+                    BladeTracker.isDetached = false;
+                } else if (instruction.contains(":")) {
+                    PacketDistributor.sendToServer(new C2S_PacketPlayAnimationSound(instruction));
+                }
+            }
+        }
+    }
+
+    /**
+     * Resolves synchronized animation playback speed and slowdown tick duration so animation
+     * pacing, hitbox window timing, and post-attack cancellation always stay consistent.
+     */
+    private static AttackTiming resolveAttackTiming(
+            Player player,
+            @Nullable WeaponComboStep step,
+            @Nullable MoveDefinition move,
+            boolean isBasicAttack,
+            @Nullable String activeRootMotionAnim
+    ) {
         String resolvedAnimId = (move != null && move.animation != null)
                 ? move.animation
                 : (step != null ? step.moveId : null);
-        if (resolvedAnimId != null && AnimationTimelineCache.hasRootMotion(resolvedAnimId)) {
-            float hasteFactor = (step != null && step.haste != null) ? step.haste : 1.0f;
-            return Mth.clamp(hasteFactor, 0.1f, 10.0f);
+        float hasteFactor = (step != null && step.haste != null) ? step.haste : 1.0f;
+
+        if ((resolvedAnimId != null && AnimationTimelineCache.hasRootMotion(resolvedAnimId)) || activeRootMotionAnim != null) {
+            float animSpeed = Mth.clamp(hasteFactor, 0.1f, 10.0f);
+            String rmId = activeRootMotionAnim != null ? activeRootMotionAnim : resolvedAnimId;
+            float animLength = AnimationTimelineCache.getAnimationLength(rmId.replace("hackersandslashers:", ""));
+            int totalDuration = Math.max(2, Math.round((animLength / Math.max(0.1f, animSpeed)) * 20.0f));
+            return new AttackTiming(animSpeed, totalDuration);
         }
 
         ItemStack weapon = PlayerHelper.getLastAttackItem(player);
         float attackSpeed;
         if (isBasicAttack) {
             attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
-            boolean hasAttackSpeedModifier = weapon.getAttributeModifiers().modifiers().stream()
+            boolean hasVanillaSpeed = weapon.getAttributeModifiers().modifiers().stream()
                     .anyMatch(entry -> entry.attribute() == Attributes.ATTACK_SPEED);
+            CombatItem scriptStats = ItemHelper.resolveScriptStats(weapon);
+            boolean hasScriptSpeed = scriptStats != null && scriptStats.attributes != null
+                    && scriptStats.attributes.stream().anyMatch(config -> config.attribute != null
+                            && ("attack_speed".equals(config.attribute.getPath())
+                                    || "generic.attack_speed".equals(config.attribute.getPath())));
 
-            if (!hasAttackSpeedModifier && player instanceof LocalPlayer localPlayer) {
+            if (!hasVanillaSpeed && !hasScriptSpeed && player instanceof LocalPlayer localPlayer) {
                 float baseAttackSpeed = (float) player.getAttributeValue(Attributes.ATTACK_SPEED);
-                
                 ClientCombatState state = getState(player);
-                int ticksSinceLastAttack = 100;
-                if (state.lastAttackTick > 0) {
-                    ticksSinceLastAttack = localPlayer.tickCount - state.lastAttackTick;
-                }
+                int ticksSinceLastAttack = state.lastAttackTick > 0
+                        ? (localPlayer.tickCount - state.lastAttackTick)
+                        : 100;
                 state.lastAttackTick = localPlayer.tickCount;
-                
+
                 if (ticksSinceLastAttack > 20) {
                     attackSpeed = baseAttackSpeed;
                 } else {
@@ -1095,86 +1114,61 @@ public class ComboManager {
         } else {
             attackSpeed = ItemHelper.getBaseWeaponAttackSpeed(weapon, player);
         }
-        
-        attackSpeed = (float) Math.pow(Math.max(0.1, attackSpeed), 0.75);
 
-        float hasteFactor = (step != null && step.haste != null) ? step.haste : 1.0f;
-        float finalAttackSpeed = attackSpeed * hasteFactor;
-        
-        int totalDurationTicks = Math.max(2, (int) Math.round(20.0f / finalAttackSpeed));
+        float finalAttackSpeed = CombatHelper.computeScaledAttackSpeed(attackSpeed, hasteFactor);
+        int totalDurationTicks = CombatHelper.computeAttackDurationTicks(finalAttackSpeed);
         float targetDurationSeconds = totalDurationTicks / 20.0f;
-        
+
         if ((step != null && step.hitType == HitType.ON_HIT) || (move != null && move.hitType == HitType.ON_HIT)) {
-            return Mth.clamp(finalAttackSpeed, 0.1f, 10.0f);
+            return new AttackTiming(Mth.clamp(finalAttackSpeed, 0.1f, 10.0f), totalDurationTicks);
         }
-        
+
         float syncPoint = -1.0f;
-        
         if (move != null && move.attackWindowEnd != null) {
             syncPoint = move.attackWindowEnd;
         } else if (resolvedAnimId != null) {
             String animId = resolvedAnimId.replace("hackersandslashers:", "");
-            var timeline = AnimationTimelineCache.getTimeline(animId);
-            for (var entry : timeline.entrySet()) {
-                if ("attack_window_end".equals(entry.getValue())) {
-                    syncPoint = entry.getKey();
-                    break;
-                }
+            Float timelineEnd = AnimationTimelineCache.getInstructionTime(animId, "attack_window_end");
+            if (timelineEnd != null) {
+                syncPoint = timelineEnd;
             }
         }
-        
+
         if (syncPoint > 0) {
             float desiredHitTime = targetDurationSeconds * 0.80f;
             float rawAnimSpeed = syncPoint / desiredHitTime;
-            return Mth.clamp(rawAnimSpeed, 0.1f, 10.0f);
-        } else {
-            float animLength = 1.0f;
-            if (resolvedAnimId != null) {
-                String animId = resolvedAnimId.replace("hackersandslashers:", "");
-                animLength = AnimationTimelineCache.getAnimationLength(animId);
-            }
-            float rawAnimSpeed = animLength / targetDurationSeconds;
-            return Mth.clamp(rawAnimSpeed, 0.1f, 10.0f);
+            return new AttackTiming(Mth.clamp(rawAnimSpeed, 0.1f, 10.0f), totalDurationTicks);
         }
+
+        float animLength = resolvedAnimId != null
+                ? AnimationTimelineCache.getAnimationLength(resolvedAnimId.replace("hackersandslashers:", ""))
+                : 1.0f;
+        float rawAnimSpeed = animLength / targetDurationSeconds;
+        return new AttackTiming(Mth.clamp(rawAnimSpeed, 0.1f, 10.0f), totalDurationTicks);
     }
 
     /**
      * Initializes attack slowdown timers, resets animation elapsed time, and prepares hitbox state for an attack.
      */
-    public static void handleAttackLogic(Player player, WeaponComboStep step, MoveDefinition move, float animSpeed, ClientCombatState state, boolean isBasicAttack) {
-        int totalDuration;
-        if (state.currentRootMotionAnim != null) {
-            float animLength = AnimationTimelineCache.getAnimationLength(state.currentRootMotionAnim);
-            totalDuration = Math.max(2, Math.round((animLength / Math.max(0.1f, animSpeed)) * 20.0f));
-        } else {
-            ItemStack weapon = PlayerHelper.getLastAttackItem(player);
-            float attackSpeed;
-            if (isBasicAttack) {
-                attackSpeed = ItemHelper.getAttackSpeed(weapon, player);
-            } else {
-                attackSpeed = ItemHelper.getBaseWeaponAttackSpeed(weapon, player);
-            }
-            attackSpeed = (float) Math.pow(Math.max(0.1, attackSpeed), 0.75);
-
-            float hasteFactor = (step != null && step.haste != null) ? step.haste : 1.0f;
-            float finalAttackSpeed = attackSpeed * hasteFactor;
-            totalDuration = Math.max(2, (int) Math.round(20.0f / finalAttackSpeed));
-        }
+    public static void handleAttackLogic(Player player, WeaponComboStep step, MoveDefinition move, AttackTiming attackTiming, ClientCombatState state) {
+        int totalDuration = attackTiming.totalDurationTicks();
 
         state.attackSlowdownTicks = totalDuration;
         state.maxAttackSlowdownDuration = totalDuration;
         state.activeAttackTag = (step != null && step.tag != null && !step.tag.isBlank())
                 ? step.tag.trim()
                 : null;
-        
+
         if (BladeTracker.isEffectivelyAttacking()) {
             BladeTracker.forceStopAttack();
         }
-        
+
         state.currentAnimationTimeSeconds = 0.0f;
         state.prevRootMotionTimeSeconds = 0.0f;
+        state.attackWindowStartTick = -1;
+        state.attackWindowEndTick = -1;
         state.firedInstructions.clear();
-        
+
         HitType currentHitType = (step != null && step.hitType != null)
                 ? step.hitType
                 : (move != null && move.hitType != null ? move.hitType : HitType.SLASH);
@@ -1295,6 +1289,7 @@ public class ComboManager {
         if (state != null) {
             state.isJumpAttack = false;
             state.attackWindowStartTick = -1;
+            state.attackWindowEndTick = player.tickCount;
         }
         if (player instanceof AbstractClientPlayer clientPlayer) {
             DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
@@ -1363,6 +1358,8 @@ public class ComboManager {
             state.currentMoveId = null;
             state.attackSlowdownTicks = 0;
             state.activeAttackTag = null;
+            state.attackWindowStartTick = -1;
+            state.attackWindowEndTick = -1;
             state.currentLerpedMovespeedReduction = 0.0f;
             state.activeImpulseBrakeOnHit = false;
             state.impulseBrakingTicks = 0;
@@ -1449,7 +1446,9 @@ public class ComboManager {
         } else {
             state.queuedAttack = true;
         }
-        state.queuedAttackTicks = 6;
+        long remainingCooldownMs = Math.max(0L, state.nextAttackAvailableMs - System.currentTimeMillis());
+        int minWaitTicks = (int) Math.ceil(remainingCooldownMs / 50.0);
+        state.queuedAttackTicks = Mth.clamp(Math.max(6, minWaitTicks + 3), 6, 20);
     }
 
     /**
@@ -1549,8 +1548,9 @@ public class ComboManager {
         if (state == null) return false;
 
         boolean useLeft = step.usedHand == UsedHand.LEFT;
-        ItemStack attackItem = useLeft && !player.getOffhandItem().isEmpty()
-                ? player.getOffhandItem()
+        ItemStack secondaryWeapon = SynergyHelper.getEffectiveSecondaryWeapon(player);
+        ItemStack attackItem = useLeft && !secondaryWeapon.isEmpty()
+                ? secondaryWeapon
                 : player.getMainHandItem();
 
         String chosenMoveId = step.moveId != null ? step.moveId : "";
@@ -1567,16 +1567,17 @@ public class ComboManager {
         }
 
         long now = System.currentTimeMillis();
+        long customCooldownMs = 0L;
         if (Boolean.TRUE.equals(step.respectCooldown)) {
-            boolean hasEnded = state.firedInstructions.stream().anyMatch(s -> s.startsWith("attack_window_end"));
+            boolean hasEnded = state.firedInstructions.contains("attack_window_end");
             if (state.currentMoveId != null && !hasEnded) {
                 return false;
             }
             float rawSpeed = ItemHelper.getBaseWeaponAttackSpeed(attackItem, player);
             float hasteFactor = step.haste != null ? step.haste : 1.0f;
             float effectiveSpeed = rawSpeed * hasteFactor;
-            long minCooldownMs = (long) (1000.0f / Math.max(1.0f, effectiveSpeed));
-            if (now - state.lastAttackClickMs < minCooldownMs) {
+            customCooldownMs = (long) (1000.0f / Math.max(1.0f, effectiveSpeed));
+            if (now - state.lastAttackClickMs < customCooldownMs || now < state.nextAttackAvailableMs) {
                 return false;
             }
         }
@@ -1598,6 +1599,7 @@ public class ComboManager {
         }
         if (Boolean.TRUE.equals(step.respectCooldown)) {
             state.lastAttackClickMs = now;
+            state.nextAttackAvailableMs = now + customCooldownMs;
         }
         state.isJumpAttack = "jump_attack".equalsIgnoreCase(step.tag);
         if (state.isJumpAttack) {
@@ -1618,7 +1620,9 @@ public class ComboManager {
         WeaponTrailOverride trailOverride = step.weaponVfx != null ? step.weaponVfx : (move != null ? move.weaponVfx : null);
         BladeTracker.cacheAttackVisuals(step.usedHand != null && step.usedHand.equals(UsedHand.BOTH), trailOverride);
 
-        float finalAnimSpeed = calculateClampedSpeed(player, step, move, false);
+        initializeRootMotion(player, state, animToPlay, step, move);
+        AttackTiming attackTiming = resolveAttackTiming(player, step, move, false, state.currentRootMotionAnim);
+        float finalAnimSpeed = attackTiming.animSpeed();
 
         state.currentLastAttackComboTicker = 0;
         List<SoundLayer> soundsToPlay = null;
@@ -1628,8 +1632,8 @@ public class ComboManager {
             soundsToPlay = step.sounds.get("swing");
         }
 
-        AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, useLeft);
-        initializeRootMotion(player, state, animToPlay, step, move);
+        boolean shouldMirror = Boolean.TRUE.equals(step.mirror);
+        AnimationHelper.playAnimation(player, animToPlay, finalAnimSpeed, shouldMirror);
 
         state.pendingAttackSounds.clear();
         if (soundsToPlay != null && !soundsToPlay.isEmpty()) {
@@ -1643,9 +1647,8 @@ public class ComboManager {
                 : 0.0f;
         state.currentAttackMovespeedReduction = step.attackMovespeedReduction != null ? step.attackMovespeedReduction : WeaponComboStep.MovespeedReductionData.defaultReduction();
 
-        state.firedInstructions.clear();
         state.powerComboOffset = 0;
-        handleAttackLogic(player, step, move, finalAnimSpeed, state, false);
+        handleAttackLogic(player, step, move, attackTiming, state);
         return true;
     }
 

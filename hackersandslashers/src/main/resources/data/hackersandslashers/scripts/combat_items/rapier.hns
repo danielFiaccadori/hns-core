@@ -6,7 +6,7 @@ combat_item {
         applyTo {
             byKeywords = ["rapier"]
         }
-        handedness = "TWO_HANDED"
+        handedness = "ONE_HANDED"
         itemCategory = "WEAPON"
     }
 

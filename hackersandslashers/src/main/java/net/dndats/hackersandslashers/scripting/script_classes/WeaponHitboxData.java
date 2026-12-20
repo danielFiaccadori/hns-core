@@ -88,6 +88,23 @@ public class WeaponHitboxData {
         return visuals.trailThickness;
     }
 
+    public WeaponHitboxData mergeWith(WeaponHitboxData fallback) {
+        if (fallback == null) {
+            return this;
+        }
+        WeaponHitboxData merged = new WeaponHitboxData();
+        merged.hitboxStart = this.hitboxStart != null ? this.hitboxStart : fallback.hitboxStart;
+        merged.hitboxEnd = this.hitboxEnd != null ? this.hitboxEnd : fallback.hitboxEnd;
+        merged.rangeMultiplier = this.rangeMultiplier != null ? this.rangeMultiplier : fallback.rangeMultiplier;
+        merged.hitboxRadius = this.hitboxRadius != null ? this.hitboxRadius : fallback.hitboxRadius;
+        if (this.visuals != null && fallback.visuals != null) {
+            merged.visuals = this.visuals.mergeWith(fallback.visuals);
+        } else {
+            merged.visuals = this.visuals != null ? this.visuals : fallback.visuals;
+        }
+        return merged;
+    }
+
     /**
      * Backward compatibility removed for trailParticle here.
      */
@@ -118,6 +135,18 @@ public class WeaponHitboxData {
         public Vector3f getTrailRotation() {
             if (trailRotation == null || trailRotation.size() < 3) return new Vector3f(0, 0, 0);
             return new Vector3f(trailRotation.get(0), trailRotation.get(1), trailRotation.get(2));
+        }
+
+        public TrailVisualData mergeWith(TrailVisualData fallback) {
+            if (fallback == null) {
+                return this;
+            }
+            TrailVisualData merged = new TrailVisualData();
+            merged.trailStart = this.trailStart != null ? this.trailStart : fallback.trailStart;
+            merged.trailEnd = this.trailEnd != null ? this.trailEnd : fallback.trailEnd;
+            merged.trailRotation = this.trailRotation != null ? this.trailRotation : fallback.trailRotation;
+            merged.trailThickness = this.trailThickness != null ? this.trailThickness : fallback.trailThickness;
+            return merged;
         }
     }
 }

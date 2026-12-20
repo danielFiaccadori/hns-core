@@ -9,10 +9,10 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.scripting.script_classes.FightStyleOverrideData;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.MovesetData;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
+import net.dndats.hackersandslashers.scripting.script_classes.SynergyData;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailLayer;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
@@ -82,6 +82,43 @@ public class DatapackValidatorHelper {
 
             validateAttachedAbilities("PRESET", presetId, preset);
             validateMovesetActions("PRESET", presetId, preset.moveset, trailRegistry);
+            validateSynergies(presetId, preset);
+        }
+    }
+
+    private static void validateSynergies(ResourceLocation presetId, CombatItem preset) {
+        if (preset.synergies == null || preset.synergies.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, SynergyData> entry : preset.synergies.entrySet()) {
+            String rawPartner = entry.getKey();
+            SynergyData synergy = entry.getValue();
+            ResourceLocation partnerId = SynergyHelper.resolveSynergyPartnerId(presetId, rawPartner);
+            if (partnerId == null || !CombatItemLoader.INSTANCE.hasItem(partnerId)) {
+                FancyLogger.recordDatapackError("SYNERGY", presetId.toString(),
+                        "Synergy references missing combat_item: " + rawPartner,
+                        "Ensure combat_item definition exists in data/<namespace>/scripts/combat_items/.");
+            }
+            if (synergy == null) {
+                continue;
+            }
+            if (synergy.fightstyle != null && !synergy.fightstyle.isBlank()) {
+                ResourceLocation styleId = ScriptIdHelper.resolveScriptId(synergy.fightstyle);
+                if (styleId == null || FightStyleLoader.INSTANCE.getStyle(styleId) == null) {
+                    FancyLogger.recordDatapackError("SYNERGY", presetId + " -> " + rawPartner,
+                            "Synergy references missing fightstyle: " + synergy.fightstyle,
+                            "Ensure fightstyle definition exists in data/<namespace>/scripts/fightstyles/.");
+                }
+            }
+            if (synergy.abilities != null) {
+                for (AbilitiesComponent.AbilityEntry abilityEntry : synergy.abilities.getEntries()) {
+                    if (abilityEntry.resolveActiveAbility() == null) {
+                        FancyLogger.recordDatapackError("SYNERGY", presetId + " -> " + rawPartner,
+                                "Synergy references missing ability: " + abilityEntry.formatCandidateIds(),
+                                "Ensure ability definition exists in data/<namespace>/abilities/ or ultimates/.");
+                    }
+                }
+            }
         }
     }
 
@@ -102,13 +139,6 @@ public class DatapackValidatorHelper {
 
             validateAttachedAbilities("FIGHT_STYLE", styleId, style);
             validateMovesetActions("FIGHT_STYLE", styleId, style.moveset, trailRegistry);
-            if (style.withOffhand != null) {
-                for (Map.Entry<String, FightStyleOverrideData> pairEntry : style.withOffhand.entrySet()) {
-                    if (pairEntry.getValue() != null && pairEntry.getValue().moveset != null) {
-                        validateMovesetActions("FIGHT_STYLE", styleId, pairEntry.getValue().moveset, trailRegistry);
-                    }
-                }
-            }
         }
     }
 

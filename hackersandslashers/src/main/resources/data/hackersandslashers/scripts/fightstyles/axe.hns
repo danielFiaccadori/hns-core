@@ -1,4 +1,4 @@
-﻿fightstyle {
+fightstyle {
     setup {
         stances {
                 onIdle {
@@ -61,59 +61,6 @@
                         }
                     }
             ]
-        }
-
-        withOffhand {
-            axe {
-                moveset {
-                    onBasicAttack = [
-                            {
-                                attack = "hackersandslashers:hnsattack_axe_hit"
-                                hitType = "SLAM"
-                                usedHand = "RIGHT"
-                                damageMultiplier = "1"
-                                haste = "1"
-                                weaponVfx = trail_slash
-                                events {
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, -0.65, 0.05]
-                                        }
-                                    }
-                                }
-                                weaponSounds {
-                                    swing = [
-                                        "hackersandslashers:base_whoosh",
-                                        "hackersandslashers:metal_heavy_swing"
-                                    ]
-                                    impact = ["hackersandslashers:impact"]
-                                }
-                            }
-                            {
-                                attack = "hackersandslashers:hnsattack_axe_hit"
-                                hitType = "SLASH"
-                                damageMultiplier = "1"
-                                usedHand = "LEFT"
-                                haste = "1"
-                                weaponVfx = trail_slash
-                                events {
-                                    onAttackHit {
-                                        knockback {
-                                            strength = [0.0, 0.02, 0.1]
-                                        }
-                                    }
-                                }
-                                weaponSounds {
-                                    swing = [
-                                        "hackersandslashers:base_whoosh",
-                                        "hackersandslashers:metal_heavy_swing"
-                                    ]
-                                    impact = ["hackersandslashers:impact"]
-                                }
-                            }
-                    ]
-                }
-            }
         }
     }
 }

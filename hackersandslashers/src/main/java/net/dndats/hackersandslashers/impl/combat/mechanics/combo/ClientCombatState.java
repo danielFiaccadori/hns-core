@@ -86,6 +86,7 @@ public class ClientCombatState {
 
     public float currentAnimationTimeSeconds = 0.0f;
     public int attackWindowStartTick = -1;
+    public int attackWindowEndTick = -1;
     public Set<String> firedInstructions = new HashSet<>();
     public boolean isJumpAttack = false;
 
@@ -127,6 +128,7 @@ public class ClientCombatState {
     public HitResult pendingTarget = null;
     public int lastAttackTick = -1;
     public long lastAttackClickMs = 0L;
+    public long nextAttackAvailableMs = 0L;
     public int flurryClickCount = 0;
 
     /**

@@ -29,6 +29,7 @@ import net.dndats.hackersandslashers.utils.helper.DamageModificationHelper;
 import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -301,7 +302,16 @@ public class DamageManager {
                     }
                     // Finish calculation of combo multipliers
 
-                    float mainScaledDamage = AttackContext.isIsPowerAttack() ? (event.getAmount()) * AttackContext.getPowerMultiplier() : event.getAmount() * comboMultiplier;
+                    float rawHitDamage = event.getAmount();
+                    if (AttackContext.isOffhand() && !AttackContext.isDualHit() && !ItemHelper.isShield(weapon)
+                            && SynergyHelper.hasPairedWeapon(player.getMainHandItem())) {
+                        float mainBase = ItemHelper.getBaseAttackDamage(player.getMainHandItem(), player);
+                        float leftBase = ItemHelper.getBaseAttackDamage(weapon, player);
+                        if (mainBase > 0.0f && leftBase > 0.0f) {
+                            rawHitDamage = Math.max(1.0f, rawHitDamage + (leftBase - mainBase));
+                        }
+                    }
+                    float mainScaledDamage = AttackContext.isIsPowerAttack() ? rawHitDamage * AttackContext.getPowerMultiplier() : rawHitDamage * comboMultiplier;
                     float desiredFinalDamage = mainScaledDamage;
 
                     if (AttackContext.isDualHit()) {
@@ -386,7 +396,7 @@ public class DamageManager {
             LivingIncomingDamageEvent event,
             float comboMultiplier
     ) {
-        ItemStack offhandItem = player.getOffhandItem();
+        ItemStack offhandItem = SynergyHelper.getEffectiveSecondaryWeapon(player);
         if (offhandItem.isEmpty()) {
             return 0.0f;
         }
@@ -413,7 +423,11 @@ public class DamageManager {
 
         if (player.level() instanceof ServerLevel serverLevel) {
             EnchantmentHelper.doPostAttackEffectsWithItemSource(serverLevel, target, event.getSource(), offhandItem);
-            offhandItem.hurtAndBreak(1, serverLevel, player instanceof ServerPlayer sp ? sp : null, stack -> {});
+            if (SynergyHelper.hasPairedWeapon(player.getMainHandItem())) {
+                SynergyManager.damageSecondaryWeapon(serverLevel, player, player.getMainHandItem(), 1);
+            } else {
+                offhandItem.hurtAndBreak(1, serverLevel, player instanceof ServerPlayer sp ? sp : null, stack -> {});
+            }
         }
 
         return offhandScaledDamage;
@@ -425,7 +439,11 @@ public class DamageManager {
             float lethality = (float) player.getAttributeValue(ModAttributes.LETHALITY);
 
             if (AttackContext.isDualHit()) {
-                PiercingStats offStats = calculatePiercingStats(player.getOffhandItem(), player);
+                PiercingStats offStats = calculatePiercingStats(SynergyHelper.getEffectiveSecondaryWeapon(player), player);
+                armorPen = Math.max(armorPen, offStats.armorPenetration);
+                lethality = Math.max(lethality, offStats.lethality);
+            } else if (AttackContext.isOffhand() && SynergyHelper.hasPairedWeapon(player.getMainHandItem())) {
+                PiercingStats offStats = calculatePiercingStats(SynergyHelper.peekSecondaryWeapon(player.getMainHandItem()), player);
                 armorPen = Math.max(armorPen, offStats.armorPenetration);
                 lethality = Math.max(lethality, offStats.lethality);
             }
@@ -543,7 +561,7 @@ public class DamageManager {
     ) {
         if (AttackContext.isDualHit()) {
             CombatEventDispatcher.dispatch(player, targetEntity, player.getMainHandItem(), step, CombatEventRegistry.ATTACK, phase, attackParams);
-            CombatEventDispatcher.dispatch(player, targetEntity, player.getOffhandItem(), step, CombatEventRegistry.ATTACK, phase, attackParams);
+            CombatEventDispatcher.dispatch(player, targetEntity, SynergyHelper.getEffectiveSecondaryWeapon(player), step, CombatEventRegistry.ATTACK, phase, attackParams);
         } else {
             CombatEventDispatcher.dispatch(player, targetEntity, weapon, step, CombatEventRegistry.ATTACK, phase, attackParams);
         }
@@ -588,7 +606,7 @@ public class DamageManager {
             dispatchSingleHandEntityImpact(player, targetEntity, player.getMainHandItem(), step,
                     player.getMainArm() == HumanoidArm.LEFT, hitPos, tipPos, basePos, moveDir, hitNormal,
                     hitType, isJumpAttack, attackTag);
-            dispatchSingleHandEntityImpact(player, targetEntity, player.getOffhandItem(), step,
+            dispatchSingleHandEntityImpact(player, targetEntity, SynergyHelper.getEffectiveSecondaryWeapon(player), step,
                     player.getMainArm() != HumanoidArm.LEFT, hitPos, tipPos, basePos, moveDir, hitNormal,
                     hitType, isJumpAttack, attackTag);
         } else {

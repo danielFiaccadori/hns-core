@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponHitboxData;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,7 +25,7 @@ public class WeaponRenderTransformHelper {
     public static void applyTransforms(LivingEntity entity, ItemStack stack, boolean isLeftHand, PoseStack poseStack, boolean isFirstPerson) {
         if (stack.isEmpty()) return;
 
-        CombatItem override = ItemHelper.resolveScriptStats(stack);
+        CombatItem override = SynergyHelper.resolveEffectivePairedStats(stack, ItemHelper.resolveScriptStats(stack));
         if (override == null) return;
 
         // 1. Positional Offsets

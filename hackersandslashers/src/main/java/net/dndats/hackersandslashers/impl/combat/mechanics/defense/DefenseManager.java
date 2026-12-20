@@ -46,6 +46,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 /**
  * Central manager responsible for core base defense mechanics: continuous directional blocking,
@@ -54,6 +55,15 @@ import java.util.Map;
 public class DefenseManager {
 
     private static final int DEFAULT_COOLDOWN_TICKS = 20;
+    private static BooleanSupplier dedicatedDefenseKeyCheck = () -> false;
+
+    public static void registerDedicatedDefenseKeyCheck(BooleanSupplier check) {
+        dedicatedDefenseKeyCheck = check != null ? check : () -> false;
+    }
+
+    public static boolean hasDedicatedDefenseKeybind() {
+        return dedicatedDefenseKeyCheck.getAsBoolean();
+    }
 
     public static int getCooldown(Player player, ItemStack item) {
         return DEFAULT_COOLDOWN_TICKS;
@@ -513,7 +523,7 @@ public class DefenseManager {
         return (int) Math.max(20.0f, (20.0f + mitigatedDamage) - PlayerHelper.getAttributeValue(player, ModAttributes.POSTURE));
     }
 
-    private static boolean canDefendWithOffhandItem(Player player) {
+    public static boolean canDefendWithOffhandItem(Player player) {
         ItemStack offhand = player.getOffhandItem();
 
         if (offhand.isEmpty()) {
@@ -521,6 +531,9 @@ public class DefenseManager {
         }
         if (offhand.getItem() instanceof ShieldItem || ItemHelper.isShield(offhand)) {
             return false;
+        }
+        if (hasDedicatedDefenseKeybind()) {
+            return true;
         }
         if (offhand.getItem() instanceof BlockItem) {
             HitResult hit = player.pick(5.0d, 0.0f, false);

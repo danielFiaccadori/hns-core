@@ -25,6 +25,7 @@ ability {
         param var releaseEnvelopmentDuration = 7
         param var usedHand = "RIGHT"
         param var dualUsedHand = ""
+        param var mirror = false
         param var energy_cost = 2.0
         param var damageMultiplier = 2.0
         param var dualDamageMultiplier = 0.0
@@ -131,6 +132,7 @@ ability {
                     attack = resolvedAttack
                     hitType = resolvedHitType
                     usedHand = resolvedUsedHand
+                    mirror = mirror
                     cost {
                         energy = energy_cost
                     }

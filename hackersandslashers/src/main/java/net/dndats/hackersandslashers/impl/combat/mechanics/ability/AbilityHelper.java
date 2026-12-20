@@ -20,7 +20,9 @@ import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -126,12 +128,12 @@ public final class AbilityHelper {
         int nextAutoSlotIdx = 0;
 
         ItemStack mainHand = player.getMainHandItem();
-        CombatItem combatItem = ItemHelper.resolveScriptStats(mainHand, player);
+        CombatItem combatItem = FightStyleHelper.resolveEffectiveMainStats(player);
         if (combatItem != null) {
             nextAutoSlotIdx = collectFromOwnerWithStyle(player, combatItem, seenIds, resolved, nextAutoSlotIdx, includeHudPassives, includeAllPassives);
         }
 
-        if (includeMultiHandedOffhand) {
+        if (includeMultiHandedOffhand && !SynergyHelper.hasPairedWeapon(mainHand)) {
             ItemStack offHand = player.getOffhandItem();
             if (!offHand.isEmpty()) {
                 CombatItem offItem = ItemHelper.resolveScriptStats(offHand, player);

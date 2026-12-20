@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -95,7 +96,7 @@ public class EnvelopmentManager {
     }
 
     private static void applyEnvelopmentToHand(Player player, JsonObject params, String envelopmentId, boolean isLeftHand) {
-        ItemStack weapon = isLeftHand ? player.getOffhandItem() : player.getMainHandItem();
+        ItemStack weapon = SynergyHelper.getWeaponForHand(player, isLeftHand);
         if (weapon.isEmpty() || ItemHelper.resolveScriptStats(weapon, player) == null) {
             return;
         }

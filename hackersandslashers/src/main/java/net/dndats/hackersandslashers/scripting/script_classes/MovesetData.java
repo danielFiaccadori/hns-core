@@ -32,25 +32,12 @@ public class MovesetData {
         }
         MovesetData merged = new MovesetData();
         merged.onBasicAttack = !isNullOrEmpty(this.onBasicAttack)
-                ? copyStepList(this.onBasicAttack, false)
-                : copyStepList(fallback.onBasicAttack, false);
+                ? copyStepList(this.onBasicAttack)
+                : copyStepList(fallback.onBasicAttack);
         merged.onMountedAttack = !isNullOrEmpty(this.onMountedAttack)
-                ? copyStepList(this.onMountedAttack, false)
-                : copyStepList(fallback.onMountedAttack, false);
+                ? copyStepList(this.onMountedAttack)
+                : copyStepList(fallback.onMountedAttack);
         return merged;
-    }
-
-    /**
-     * Creates a copy of this moveset with {@code RIGHT} and {@code LEFT} handedness swapped on every step,
-     * used when applying a bidirectional {@code withOffhand} override in reverse hand order.
-     *
-     * @return new {@link MovesetData} with mirrored {@code usedHand} values
-     */
-    public MovesetData copyWithSwappedHands() {
-        MovesetData swapped = new MovesetData();
-        swapped.onBasicAttack = copyStepList(this.onBasicAttack, true);
-        swapped.onMountedAttack = copyStepList(this.onMountedAttack, true);
-        return swapped;
     }
 
     /**
@@ -80,7 +67,7 @@ public class MovesetData {
         return list == null || list.isEmpty();
     }
 
-    private static List<WeaponComboStep> copyStepList(List<WeaponComboStep> source, boolean swapHands) {
+    private static List<WeaponComboStep> copyStepList(List<WeaponComboStep> source) {
         List<WeaponComboStep> copy = new ArrayList<>();
         if (source == null) {
             return copy;
@@ -89,7 +76,7 @@ public class MovesetData {
             if (step == null) {
                 continue;
             }
-            copy.add(swapHands ? step.copyWithSwappedHand() : step.copyShallow());
+            copy.add(step.copyShallow());
         }
         return copy;
     }

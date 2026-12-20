@@ -5,7 +5,9 @@ import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import net.dndats.hackersandslashers.utils.helper.AnimationMathHelper;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
@@ -49,9 +51,12 @@ public class WeaponInertiaModifier extends AbstractModifier {
 
         if (!isRightArm && !isLeftArm) return bone;
 
-        boolean isTwoHanded = ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
+        CombatItem effectiveStats = FightStyleHelper.resolveEffectiveMainStats(player);
+        boolean isTwoHanded = effectiveStats != null && effectiveStats.handedness != null
+                ? effectiveStats.handedness == WeaponHandedness.TWO_HANDED
+                : ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
         boolean hasMainHandMelee = ItemHelper.isMeleeWeapon(player.getMainHandItem());
-        boolean hasOffHandMelee = ItemHelper.isMeleeWeapon(player.getOffhandItem());
+        boolean hasOffHandMelee = ItemHelper.isMeleeWeapon(SynergyHelper.getEffectiveSecondaryWeapon(player));
 
         boolean shouldAffectRight = (hasMainHandMelee && !isTwoHanded) || isTwoHanded;
         boolean shouldAffectLeft = hasOffHandMelee || isTwoHanded;
@@ -64,7 +69,7 @@ public class WeaponInertiaModifier extends AbstractModifier {
             this.lastTargetPitch = this.targetPitch;
             this.lastTargetRoll = this.targetRoll;
 
-            CombatItem combatItem = ItemHelper.resolveScriptStats(player.getMainHandItem(), player);
+            CombatItem combatItem = effectiveStats;
             float weight = (combatItem != null && combatItem.handling != null && combatItem.handling.weight > 0.0f)
                     ? combatItem.handling.weight
                     : 1.0f;

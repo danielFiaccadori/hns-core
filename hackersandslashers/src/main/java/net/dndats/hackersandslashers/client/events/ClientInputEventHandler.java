@@ -2,9 +2,12 @@ package net.dndats.hackersandslashers.client.events;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketButterfingers;
+import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSwapPairedWeapons;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.neoforged.api.distmarker.Dist;
@@ -40,6 +43,13 @@ public class ClientInputEventHandler {
                 if (BladeTracker.isHitboxActive || isTwoHanded) {
                     while (mc.options.keySwapOffhand.consumeClick()) {}
                     if (BladeTracker.isHitboxActive) playWeaponLockSound();
+                    return;
+                }
+                if (SynergyHelper.hasPairedWeapon(mc.player.getMainHandItem())) {
+                    while (mc.options.keySwapOffhand.consumeClick()) {}
+                    if (!PlayerHelper.isGuarding(mc.player)) {
+                        PacketDistributor.sendToServer(new C2S_PacketSwapPairedWeapons());
+                    }
                     return;
                 }
             }

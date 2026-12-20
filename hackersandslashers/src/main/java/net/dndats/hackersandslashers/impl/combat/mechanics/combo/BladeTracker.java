@@ -18,6 +18,7 @@ import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -211,7 +212,7 @@ public class BladeTracker {
             Player player = ClientUtils.getClientPlayer();
             if (player != null) {
                 float capsuleRadius = 0.3f;
-                ItemStack weapon = isLeftHand ? player.getOffhandItem() : player.getMainHandItem();
+                ItemStack weapon = SynergyHelper.getWeaponForHand(player, isLeftHand);
                 var override = ItemHelper.resolveScriptStats(weapon);
                 if (override != null && override.hitboxData != null && override.hitboxData.hitboxRadius != null) {
                     capsuleRadius = override.hitboxData.hitboxRadius;
@@ -405,7 +406,7 @@ public class BladeTracker {
         checkBlockCollisions(player, isLeftHand, attackBox, currentShape, lastBase, lastTip, currentBase, currentTip);
 
         float capsuleRadius = 0.3f;
-        var override = ItemHelper.resolveScriptStats(isLeftHand ? player.getOffhandItem() : player.getMainHandItem());
+        var override = ItemHelper.resolveScriptStats(SynergyHelper.getWeaponForHand(player, isLeftHand));
         if (override != null && override.hitboxData != null && override.hitboxData.hitboxRadius != null) {
             capsuleRadius = override.hitboxData.hitboxRadius;
         }
@@ -957,7 +958,7 @@ public class BladeTracker {
         double normalY = hitFace != null ? hitFace.getStepY() : 1.0;
         double normalZ = hitFace != null ? hitFace.getStepZ() : 0.0;
 
-        ItemStack weapon = isLeftHand ? player.getOffhandItem() : player.getMainHandItem();
+        ItemStack weapon = SynergyHelper.getWeaponForHand(player, isLeftHand);
         float capsuleRadius = resolveCapsuleRadius(weapon);
 
         WeaponTrailOverride trailOverride = TrailRenderingHelper.getActiveTrailOverride(player);

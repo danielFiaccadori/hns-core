@@ -17,6 +17,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
@@ -150,7 +151,7 @@ public class DynamicAnimationHandler {
         );
         
         ItemStack mainHand = player.getMainHandItem();
-        ItemStack offHand = player.getOffhandItem();
+        ItemStack offHand = SynergyHelper.getEffectiveSecondaryWeapon(player);
         boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && mainHand.isEmpty();
         boolean isUsingItem = player.isUsingItem();
         boolean isUsingOffhandItem = isUsingItem && player.getUsedItemHand() == InteractionHand.OFF_HAND;

@@ -90,6 +90,7 @@ public class NetworkHandler {
         addPayload(C2S_PacketEquipPlayerAugment.TYPE, C2S_PacketEquipPlayerAugment.STREAM_CODEC, C2S_PacketEquipPlayerAugment::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketUnequipPlayerAugment.TYPE, C2S_PacketUnequipPlayerAugment.STREAM_CODEC, C2S_PacketUnequipPlayerAugment::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketTriggerAbility.TYPE, C2S_PacketTriggerAbility.STREAM_CODEC, C2S_PacketTriggerAbility::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketSwapPairedWeapons.TYPE, C2S_PacketSwapPairedWeapons.STREAM_CODEC, C2S_PacketSwapPairedWeapons::handleData, NetworkDirection.TO_SERVER);
 
         // Register BIDIRECTIONAL packets
         addPayload(C2S_PacketSetPlayerParry.TYPE, C2S_PacketSetPlayerParry.STREAM_CODEC, C2S_PacketSetPlayerParry::handleData, NetworkDirection.BIDIRECTIONAL);

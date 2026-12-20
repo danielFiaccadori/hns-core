@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.common.data.WeaponStatsData;
 import net.dndats.hackersandslashers.common.setup.ModAttributes;
 import net.dndats.hackersandslashers.common.setup.ModDataComponents;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
+import net.dndats.hackersandslashers.impl.manager.SynergyManager;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponWeight;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
@@ -57,6 +58,14 @@ public class ItemHelper {
     public static void damageBlockWeapon(LivingEntity livingEntity, int amount) {
         if (livingEntity == null) return;
         ItemStack mainHand = livingEntity.getMainHandItem();
+        if (SynergyHelper.hasPairedWeapon(mainHand)) {
+            if (livingEntity.level() instanceof ServerLevel serverLevel) {
+                int half = Math.max(1, amount / 2);
+                mainHand.hurtAndBreak(half, serverLevel, livingEntity, s -> {});
+                SynergyManager.damageSecondaryWeapon(serverLevel, livingEntity, mainHand, half);
+            }
+            return;
+        }
         ItemStack offHand = livingEntity.getOffhandItem();
         if (mainHand.getItem() instanceof SwordItem && offHand.getItem() instanceof SwordItem) {
             damageAndDistribute(livingEntity.level(), mainHand, offHand, amount);
@@ -91,6 +100,10 @@ public class ItemHelper {
 
     public static boolean isHoldingDefenseItem(Player player) {
         if (player == null) return false;
+        CombatItem effective = FightStyleHelper.resolveEffectiveMainStats(player);
+        if (effective != null && effective.stances != null && effective.stances.onDefense != null) {
+            return true;
+        }
         return isDefenseItem(player.getMainHandItem());
     }
 
@@ -103,7 +116,7 @@ public class ItemHelper {
         if (player == null) return false;
         if (isDefenseItem(player.getMainHandItem())) return true;
 
-        CombatItem mainOverride = resolveScriptStats(player.getMainHandItem());
+        CombatItem mainOverride = FightStyleHelper.resolveEffectiveMainStats(player);
         if (hasCombatScripts(mainOverride)) return true;
 
         CombatItem offOverride = player.getOffhandItem().isEmpty() ? null : resolveScriptStats(player.getOffhandItem());
@@ -116,7 +129,7 @@ public class ItemHelper {
     private static boolean hasCombatScripts(CombatItem item) {
         if (item == null) return false;
         if (item.moveset != null && !item.moveset.isEmpty()) return true;
-        if (item.withOffhand != null && !item.withOffhand.isEmpty()) return true;
+        if (item.synergies != null && !item.synergies.isEmpty()) return true;
         return !AbilitiesComponent.getAttachedEntries(item).isEmpty();
     }
 
@@ -126,6 +139,7 @@ public class ItemHelper {
 
     public static void clearScriptCache() {
         RESOLVED_SCRIPTS_CACHE.clear();
+        SynergyHelper.clearCache();
     }
 
     public static CombatItem resolveScriptStats(ItemStack stack) {
@@ -232,10 +246,6 @@ public class ItemHelper {
         } else if (fightStyle.moveset != null) {
             target.moveset = target.moveset.mergeWith(fightStyle.moveset);
         }
-
-        if (fightStyle.withOffhand != null && !fightStyle.withOffhand.isEmpty()) {
-            target.withOffhand.putAll(fightStyle.withOffhand);
-        }
     }
 
     private static CombatItem applyRedirectedStyleIfPresent(CombatItem base, Player player) {
@@ -253,9 +263,6 @@ public class ItemHelper {
                 if (redirectedStyle.stances != null) {
                     redirectedItem.stances = redirectedStyle.stances;
                 }
-                redirectedItem.withOffhand = redirectedStyle.withOffhand != null
-                        ? new LinkedHashMap<>(redirectedStyle.withOffhand)
-                        : new LinkedHashMap<>();
                 if (!redirectedStyle.getEvents().isEmpty()) {
                     redirectedItem.getEvents().putAll(redirectedStyle.getEvents());
                 }

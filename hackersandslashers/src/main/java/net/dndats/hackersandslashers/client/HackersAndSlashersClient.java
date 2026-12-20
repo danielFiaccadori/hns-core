@@ -9,6 +9,8 @@ import net.dndats.hackersandslashers.client.scripting.ClientScriptActionBridgeIm
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
+import net.dndats.hackersandslashers.common.setup.ModKeybinds;
+import net.dndats.hackersandslashers.impl.combat.mechanics.defense.DefenseManager;
 import net.dndats.hnscript.network.S2C_PacketSyncAssets;
 import net.dndats.hnscript.network.S2C_PacketSyncHnsScripts;
 import net.minecraft.client.Minecraft;
@@ -71,6 +73,11 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         ClientScriptActionBridge.Holder.register(new ClientScriptActionBridgeImpl());
+        DefenseManager.registerDedicatedDefenseKeyCheck(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            return !ModKeybinds.DEFENSE.isUnbound()
+                    && !ModKeybinds.DEFENSE.getKey().equals(mc.options.keyUse.getKey());
+        });
         InspectionManager.register(new AugmentInspectionSection());
         NeoForge.EVENT_BUS.post(new RegisterInspectionSectionsEvent());
         S2C_PacketSyncAssets.registerClientPostSyncHook(() -> {

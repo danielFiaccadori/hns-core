@@ -69,42 +69,5 @@ fightstyle {
                     }
             ]
         }
-
-        withOffhand {
-            dagger {
-                moveset {
-                    onBasicAttack = [
-                            {
-                                attack = "hackersandslashers:hnsattack_dagger_basic_rightswing"
-                                hitType = "SLASH"
-                                usedHand = "RIGHT"
-                                damageMultiplier = "0.75"
-                                weaponVfx = trail_slash
-                                weaponSounds {
-                                    swing = [
-                                        "hackersandslashers:base_whoosh",
-                                        "hackersandslashers:metal_light_swing"
-                                    ]
-                                    impact = ["hackersandslashers:impact"]
-                                }
-                            }
-                            {
-                                attack = "hackersandslashers:hnsattack_dagger_basic_leftswing"
-                                hitType = "SLASH"
-                                usedHand = "LEFT"
-                                damageMultiplier = "2"
-                                weaponVfx = trail_slash
-                                weaponSounds {
-                                    swing = [
-                                        "hackersandslashers:base_whoosh",
-                                        "hackersandslashers:metal_light_swing"
-                                    ]
-                                    impact = ["hackersandslashers:impact"]
-                                }
-                            }
-                    ]
-                }
-            }
-        }
     }
 }

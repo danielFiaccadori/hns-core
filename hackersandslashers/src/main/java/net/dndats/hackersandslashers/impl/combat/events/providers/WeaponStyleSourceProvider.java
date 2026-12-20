@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -41,7 +42,8 @@ public final class WeaponStyleSourceProvider implements CombatEventSourceProvide
         if (player == null || weapon == null || weapon.isEmpty()) {
             return;
         }
-        CombatItem weaponItem = ItemHelper.resolveScriptStats(weapon, player);
+        CombatItem rawWeaponItem = ItemHelper.resolveScriptStats(weapon, player);
+        CombatItem weaponItem = SynergyHelper.resolveEffectivePairedStats(weapon, rawWeaponItem);
         if (weaponItem == null) {
             return;
         }

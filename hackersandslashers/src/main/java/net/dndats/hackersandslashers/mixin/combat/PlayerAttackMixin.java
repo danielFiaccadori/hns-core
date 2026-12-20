@@ -4,10 +4,14 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 import net.dndats.hackersandslashers.impl.combat.mechanics.mobs.ServerMobCombatManager;
+import net.dndats.hackersandslashers.impl.manager.SynergyManager;
 import net.dndats.hackersandslashers.mixin.accessor.AttackStrengthAccessor;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -73,7 +77,8 @@ public class PlayerAttackMixin {
 
             ItemStack mainHand = player.getInventory().getSelected();
 
-            if (ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)) {
+            if (ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
+                    || SynergyHelper.hasPairedWeapon(mainHand)) {
                 cir.setReturnValue(ItemStack.EMPTY);
             }
         }
@@ -131,11 +136,13 @@ public class PlayerAttackMixin {
 
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void hns$chooseAttackHand(Entity target, CallbackInfo ci) {
-        Player player = (Player)(Object)this;
+        Player player = (Player) (Object) this;
 
         boolean useOffhand = AttackContext.isHitboxAttack() ? AttackContext.isOffhand() : PlayerHelper.wasLastAttackLeftHanded(player);
-
-        ItemStack usedItem = useOffhand ? player.getOffhandItem() : player.getMainHandItem();
+        boolean isPairedSecondary = useOffhand && SynergyHelper.hasPairedWeapon(player.getMainHandItem());
+        ItemStack usedItem = isPairedSecondary
+                ? SynergyHelper.getSecondaryWeaponCopy(player.getMainHandItem())
+                : SynergyHelper.getWeaponForHand(player, useOffhand);
 
         boolean isHnSWeapon = ItemHelper.resolveScriptStats(usedItem) != null;
 
@@ -147,16 +154,38 @@ public class PlayerAttackMixin {
         }
 
         PlayerHelper.setLastAttackItem(player, usedItem);
+        AttackContext.setPairedSecondaryAttack(isPairedSecondary);
+        AttackContext.setOverride(usedItem);
+    }
 
-        if (useOffhand) {
-            AttackContext.setOverride(player.getOffhandItem());
-        } else {
-            AttackContext.setOverride(player.getMainHandItem());
+    @Redirect(
+            method = "attack(Lnet/minecraft/world/entity/Entity;)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/entity/player/Player;setItemInHand(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;)V"
+            )
+    )
+    private void hns$guardPairedSecondaryBreak(Player instance, InteractionHand hand, ItemStack stack) {
+        if (AttackContext.isPairedSecondaryAttack() && hand == InteractionHand.OFF_HAND) {
+            return;
         }
+        instance.setItemInHand(hand, stack);
     }
 
     @Inject(method = "attack", at = @At("TAIL"))
     private void hns$clearAttackContext(Entity target, CallbackInfo ci) {
+        if (AttackContext.isPairedSecondaryAttack()) {
+            Player player = (Player) (Object) this;
+            ItemStack updatedSecondary = AttackContext.getOverride();
+            ItemStack mainHand = player.getMainHandItem();
+            if (!player.level().isClientSide() && SynergyHelper.hasPairedWeapon(mainHand)) {
+                SynergyManager.updateSecondaryWeapon(mainHand, prev -> updatedSecondary);
+                if (updatedSecondary == null || updatedSecondary.isEmpty()) {
+                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.ITEM_BREAK, player.getSoundSource(), 0.8F, 0.8F + player.level().random.nextFloat() * 0.4F);
+                }
+            }
+        }
         AttackContext.clear();
     }
 

@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.utils.helper.HnsParserHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -201,7 +202,7 @@ public record C2S_PacketTriggerTrailImpact(
             }
 
             boolean isMainHand = (player.getMainArm() == HumanoidArm.LEFT) == message.isLeftHand();
-            ItemStack weapon = isMainHand ? player.getMainHandItem() : player.getOffhandItem();
+            ItemStack weapon = SynergyHelper.getWeaponForHand(player, !isMainHand);
             WeaponComboStep step = PlayerHelper.lastComboStep(player);
             String attackTag = step != null && step.tag != null ? step.tag : "";
 

@@ -387,7 +387,10 @@ public class CombatHudManager {
         if (!ItemHelper.getEquippedShieldStack(player).isEmpty()) {
             return true;
         }
-        return ServerConfig.ENABLE_PARRY_SYSTEM.get() && ItemHelper.isHoldingDefenseItem(player);
+        if (!ServerConfig.ENABLE_PARRY_SYSTEM.get() || !ItemHelper.isHoldingDefenseItem(player)) {
+            return false;
+        }
+        return DefenseManager.canDefendWithOffhandItem(player);
     }
 
     /**

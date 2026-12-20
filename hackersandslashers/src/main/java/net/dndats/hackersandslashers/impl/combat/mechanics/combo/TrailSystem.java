@@ -23,6 +23,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameter
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -1134,7 +1135,7 @@ public class TrailSystem {
             ItemStack resolvedItem = attackItem;
             if (resolvedItem == null && living != null) {
                 boolean isMainHand = (living.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
-                resolvedItem = isMainHand ? living.getMainHandItem() : living.getOffhandItem();
+                resolvedItem = SynergyHelper.getWeaponForHand(living, !isMainHand);
             }
 
             TrailLayer layer = baseLayer.resolveVariant(living, resolvedItem, isLocalFp);

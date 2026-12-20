@@ -93,18 +93,5 @@ fightstyle {
                     }
             ]
         }
-
-        withOffhand {
-            katana {
-                stances {
-
-                        onIdle {
-                            thirdPerson = "hackersandslashers:hns_dual_handed_katana_idle"
-                            firstPerson = "hackersandslashers:hns_dual_handed_katana_idle_fp"
-                        }
-                        onWalk = "hackersandslashers:hns_dual_handed_katana_walk"
-                }
-            }
-        }
     }
 }

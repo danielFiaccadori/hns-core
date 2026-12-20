@@ -32,6 +32,12 @@ import java.util.List;
 public class CombatHelper {
 
     /**
+     * Number of post-window recovery ticks during which walking/sprinting will not cancel
+     * the attack animation, allowing combo chains to blend smoothly while moving.
+     */
+    public static final int POST_WINDOW_MOVEMENT_CANCEL_GRACE_TICKS = 4;
+
+    /**
      * Checks if the player is currently executing an active combat attack move on the client.
      *
      * @param player The target player.
@@ -213,6 +219,71 @@ public class CombatHelper {
         ClientCombatState state = ComboManager.getState(player);
         if (state == null || state.currentMoveId == null) return true;
         return state.firedInstructions.contains("attack_window_start");
+    }
+
+    /**
+     * Computes scaled effective attack speed using the {@code attackSpeed^0.75 * haste} curve.
+     */
+    public static float computeScaledAttackSpeed(float rawAttackSpeed, float hasteFactor) {
+        float scaledBase = (float) Math.pow(Math.max(0.1, rawAttackSpeed), 0.75);
+        return scaledBase * Math.max(0.1f, hasteFactor);
+    }
+
+    /**
+     * Computes attack slowdown/window duration in ticks from the scaled attack speed.
+     */
+    public static int computeAttackDurationTicks(float scaledAttackSpeed) {
+        return Math.max(2, Math.round(20.0f / Math.max(0.1f, scaledAttackSpeed)));
+    }
+
+    /**
+     * Determines whether player movement should cancel the remaining follow-through of an attack.
+     * Always waits until {@code attack_window_end} has fired, slowdown has finished, no queued
+     * follow-up attack is pending, and the post-window grace period has elapsed.
+     */
+    public static boolean canCancelAttackByMovement(
+            boolean hasRootMotion,
+            boolean isMovingOrSprinting,
+            int attackSlowdownTicks,
+            boolean hasAttackWindowEnded,
+            int attackWindowEndTick,
+            int currentTickCount,
+            boolean hasPendingFollowUp
+    ) {
+        if (hasRootMotion || !isMovingOrSprinting || attackSlowdownTicks > 0 || !hasAttackWindowEnded || hasPendingFollowUp) {
+            return false;
+        }
+        return attackWindowEndTick != -1
+                && (currentTickCount - attackWindowEndTick) >= POST_WINDOW_MOVEMENT_CANCEL_GRACE_TICKS;
+    }
+
+    /**
+     * Determines whether an attack animation has reached its end safely without truncating an
+     * attack window before {@code attack_window_end} has fired.
+     */
+    public static boolean canFinishAttackByLength(
+            boolean hasAttackWindowEnded,
+            float currentAnimTimeSec,
+            float animLengthSec
+    ) {
+        if (hasAttackWindowEnded && currentAnimTimeSec >= animLengthSec) {
+            return true;
+        }
+        return currentAnimTimeSec >= (animLengthSec + 0.5f);
+    }
+
+    /**
+     * Computes attack fade-in duration in ticks inversely scaled by playback speed so fast
+     * strikes reach their active swing pose promptly without hiding trail motion behind slow blends.
+     */
+    public static int resolveAttackFadeInTicks(float animSpeed) {
+        if (animSpeed >= 2.5f) {
+            return 1;
+        }
+        if (animSpeed >= 1.5f) {
+            return 2;
+        }
+        return 3;
     }
 
     /**

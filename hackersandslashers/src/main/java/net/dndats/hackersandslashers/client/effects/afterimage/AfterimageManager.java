@@ -41,6 +41,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponHitboxData;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponTrailOverride;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ElytraModel;
@@ -445,7 +446,7 @@ public class AfterimageManager {
         long durationMs = 130L;
 
         ItemStack attackWeapon = (weapon != null && !weapon.isEmpty()) ? weapon.copy()
-                : (isLeftHand ? player.getOffhandItem().copy() : player.getMainHandItem().copy());
+                : SynergyHelper.getWeaponForHand(player, isLeftHand).copy();
         var analysis = WeaponAnalyzerCache.getAnalysis(attackWeapon);
         float weaponLength = analysis.modelLength * analysis.modelScale;
         if (weaponLength <= 0.2f)
@@ -531,7 +532,7 @@ public class AfterimageManager {
                 clientPlayer.getSkin().texture(),
                 isSlim,
                 player.getMainHandItem().copy(),
-                player.getOffhandItem().copy(),
+                SynergyHelper.getEffectiveSecondaryWeapon(player).copy(),
                 player.getItemBySlot(EquipmentSlot.HEAD).copy(),
                 player.getItemBySlot(EquipmentSlot.CHEST).copy(),
                 player.getItemBySlot(EquipmentSlot.LEGS).copy(),
@@ -651,7 +652,7 @@ public class AfterimageManager {
         long durationMs = 130L;
 
         boolean isLeftHand = PlayerHelper.wasLastAttackLeftHanded(player);
-        ItemStack weapon = isLeftHand ? player.getOffhandItem().copy() : player.getMainHandItem().copy();
+        ItemStack weapon = SynergyHelper.getWeaponForHand(player, isLeftHand).copy();
         var analysis = WeaponAnalyzerCache.getAnalysis(weapon);
         float weaponLength = analysis.modelLength * analysis.modelScale;
         if (weaponLength <= 0.2f)
@@ -754,7 +755,7 @@ public class AfterimageManager {
                 player.getSkin().texture(),
                 isSlim,
                 player.getMainHandItem().copy(),
-                player.getOffhandItem().copy(),
+                SynergyHelper.getEffectiveSecondaryWeapon(player).copy(),
                 player.getItemBySlot(EquipmentSlot.HEAD).copy(),
                 player.getItemBySlot(EquipmentSlot.CHEST).copy(),
                 player.getItemBySlot(EquipmentSlot.LEGS).copy(),
@@ -879,7 +880,7 @@ public class AfterimageManager {
                     player.getItemBySlot(EquipmentSlot.LEGS).copy(),
                     player.getItemBySlot(EquipmentSlot.FEET).copy(),
                     player.getMainHandItem().copy(),
-                    player.getOffhandItem().copy(),
+                    SynergyHelper.getEffectiveSecondaryWeapon(player).copy(),
                     player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA),
                     player.isModelPartShown(PlayerModelPart.CAPE) && player.getSkin().capeTexture() != null,
                     player.getSkin().capeTexture(),

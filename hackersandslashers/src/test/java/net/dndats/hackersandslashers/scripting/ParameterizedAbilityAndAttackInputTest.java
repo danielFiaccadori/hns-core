@@ -358,14 +358,14 @@ public class ParameterizedAbilityAndAttackInputTest {
     }
 
     @Test
-    @DisplayName("All 23 fightstyles have no onPowerAttack/grapple/jump/ultimate and weapon combat_items attach parry, jump_attack, and power_attack")
+    @DisplayName("All 24 fightstyles have no onPowerAttack/grapple/jump/ultimate and weapon combat_items attach parry, jump_attack, and power_attack")
     public void testMigratedFightStylesCleanAndValid() throws Exception {
         Path fightstylesDir = Paths.get("src/main/resources/data/hackersandslashers/scripts/fightstyles");
         List<Path> styleFiles;
         try (Stream<Path> stream = Files.list(fightstylesDir)) {
             styleFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
-        Assertions.assertEquals(23, styleFiles.size());
+        Assertions.assertEquals(24, styleFiles.size());
 
         ResourceLocation jumpAttackId = ResourceLocation.parse("hackersandslashers:jump_attack");
         ResourceLocation parryId = ResourceLocation.parse("hackersandslashers:parry");

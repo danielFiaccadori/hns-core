@@ -15,8 +15,10 @@ import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.dndats.hackersandslashers.utils.helper.WeaponMotionMathHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,6 +35,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.resources.ResourceLocation;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
@@ -46,6 +49,31 @@ import net.minecraft.world.entity.Mob;
 
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
+
+    @Redirect(
+            method = "tick()V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/player/LocalPlayer;getOffhandItem()Lnet/minecraft/world/item/ItemStack;"
+            )
+    )
+    private ItemStack hns$resolvePairedFirstPersonOffhandTick(LocalPlayer player) {
+        return SynergyHelper.getEffectiveSecondaryWeapon(player);
+    }
+
+    @Redirect(
+            method = {
+                    "evaluateWhichHandsToRender(Lnet/minecraft/client/player/LocalPlayer;)Lnet/minecraft/client/renderer/ItemInHandRenderer$HandRenderSelection;",
+                    "selectionUsingItemWhileHoldingBowLike(Lnet/minecraft/client/player/LocalPlayer;)Lnet/minecraft/client/renderer/ItemInHandRenderer$HandRenderSelection;"
+            },
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/player/LocalPlayer;getOffhandItem()Lnet/minecraft/world/item/ItemStack;"
+            )
+    )
+    private static ItemStack hns$resolvePairedFirstPersonOffhandStatic(LocalPlayer player) {
+        return SynergyHelper.getEffectiveSecondaryWeapon(player);
+    }
 
     @ModifyVariable(method = "renderItem", at = @At("HEAD"), argsOnly = true)
     private MultiBufferSource HnS$wrapEnvelopmentBuffer(MultiBufferSource buffer, LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, boolean isLeftHand) {
@@ -72,12 +100,10 @@ public class ItemInHandRendererMixin {
 
             if (stack.isEmpty()) return;
 
-            boolean isRenderMainHand = (stack == entity.getMainHandItem());
-            boolean isRenderOffHand = (stack == entity.getOffhandItem());
+            boolean isRenderMainHand = SynergyHelper.isActiveHandStack(entity, stack, false);
+            boolean isRenderOffHand = SynergyHelper.isActiveHandStack(entity, stack, true);
 
-            // Check if this render call corresponds to the currently rendering hand context
             if (!isRenderMainHand && !isRenderOffHand) return;
-            // Also ensure we are tracking the correct hand for the boolean parameter
             if ((isLeftHand && !isRenderOffHand) || (!isLeftHand && !isRenderMainHand)) return;
 
             try {
@@ -111,11 +137,11 @@ public class ItemInHandRendererMixin {
                     return; // Ignore GUI rendering
                 }
 
-                if (isRenderMainHand) {
+                if (!isLeftHand) {
                     BladeTracker.currentMainHandWeaponTipPosition.set(worldCenter);
                     BladeTracker.currentMainHandWeaponBasePosition.set(worldBase);
                     BladeTracker.currentMainHandWeaponActualTipPosition.set(worldTip);
-                } else if (isRenderOffHand) {
+                } else {
                     BladeTracker.currentOffhandWeaponTipPosition.set(worldCenter);
                     BladeTracker.currentOffhandWeaponBasePosition.set(worldBase);
                     BladeTracker.currentOffhandWeaponActualTipPosition.set(worldTip);

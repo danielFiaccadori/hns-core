@@ -19,6 +19,7 @@ import net.dndats.hackersandslashers.scripting.components.MobCombatComponent;
 import net.dndats.hackersandslashers.scripting.components.MobPerceptionComponent;
 import net.dndats.hackersandslashers.scripting.components.MobStancesComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
+import net.dndats.hackersandslashers.scripting.components.SynergiesComponent;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
@@ -117,6 +118,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("knockbackMultiplier", "number", null, null),
                 new ActionParamSpec("haste", "number", null, null),
                 new ActionParamSpec("usedHand", "string", null, null),
+                new ActionParamSpec("mirror", "boolean", null, null),
                 new ActionParamSpec("attackRange", "number", null, null),
                 new ActionParamSpec("cost", "object", null, null),
                 new ActionParamSpec("tag", "string", null, null),
@@ -145,6 +147,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("knockbackMultiplier", "number", "1.0", null),
                 new ActionParamSpec("haste", "number", "1.0", null),
                 new ActionParamSpec("usedHand", "string", "RIGHT", null),
+                new ActionParamSpec("mirror", "boolean", "false", null),
                 new ActionParamSpec("cost", "object", null, null),
                 new ActionParamSpec("weaponVfx", "object", null, null),
                 new ActionParamSpec("weaponSounds", "object", null, null),
@@ -335,6 +338,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 WeaponHandlingComponent.class,
                 HitboxComponent.class,
                 ProgressionScalingComponent.class,
+                SynergiesComponent.class,
                 VisualTransformComponent.class,
                 AugmentVisualsComponent.class,
                 AbilityActivationComponent.class,

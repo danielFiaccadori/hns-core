@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.ScriptAttributeModifier;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -40,7 +41,7 @@ public class WeaponAttributeManager {
                 return;
             }
 
-            CombatItem override = ItemHelper.resolveScriptStats(stack);
+            CombatItem override = SynergyHelper.resolveEffectivePairedStats(stack, ItemHelper.resolveScriptStats(stack));
             if (override == null || override.attributes == null || override.attributes.isEmpty()) {
                 return;
             }

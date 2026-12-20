@@ -9,6 +9,7 @@ import net.dndats.hackersandslashers.client.rendering.WeaponRenderTransformHelpe
 import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.dndats.hackersandslashers.client.utils.ShaderHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.dndats.hackersandslashers.utils.helper.WeaponMotionMathHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -23,10 +24,22 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandLayer.class)
 public class ItemInHandLayerMixin {
+
+    @Redirect(
+            method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/entity/LivingEntity;getOffhandItem()Lnet/minecraft/world/item/ItemStack;"
+            )
+    )
+    private ItemStack hns$resolvePairedThirdPersonOffhand(LivingEntity entity) {
+        return SynergyHelper.getEffectiveSecondaryWeapon(entity);
+    }
 
     @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true)
     private MultiBufferSource HnS$wrapArmBuffer(MultiBufferSource buffer, LivingEntity entity, ItemStack stack, ItemDisplayContext displayContext, HumanoidArm arm) {

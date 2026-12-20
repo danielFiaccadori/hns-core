@@ -39,6 +39,7 @@ public class AttackContext {
 
     private static boolean isDualHit = false;
     private static boolean isOffhand = false;
+    private static final ThreadLocal<Boolean> PAIRED_SECONDARY_ATTACK = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<Boolean> IS_CRITICAL = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<Integer> HIT_STOP_TICKS = ThreadLocal.withInitial(() -> 0);
 
@@ -60,6 +61,7 @@ public class AttackContext {
 
     public static void clear() {
         OVERRIDE_ITEM.remove();
+        PAIRED_SECONDARY_ATTACK.remove();
         IS_CRITICAL.set(false);
         HIT_STOP_TICKS.set(0);
         isSweepAttack = false;
@@ -169,4 +171,7 @@ public class AttackContext {
 
     public static boolean isOffhand() { return isOffhand; }
     public static void setIsOffhand(boolean value) { isOffhand = value; }
+
+    public static boolean isPairedSecondaryAttack() { return PAIRED_SECONDARY_ATTACK.get(); }
+    public static void setPairedSecondaryAttack(boolean value) { PAIRED_SECONDARY_ATTACK.set(value); }
 }

@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.impl.manager.BondingManager;
+import net.dndats.hackersandslashers.impl.manager.SynergyManager;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 
 
 public record C2S_PacketPerformAttack(
@@ -207,11 +209,26 @@ public record C2S_PacketPerformAttack(
                 player.attack(target);
                 StyleResourceHelper.addStylePoints(player, (byte) 5);
 
+                boolean hasPaired = SynergyHelper.hasPairedWeapon(player.getMainHandItem());
                 if (message.isDualHit()) {
                     BondingManager.addWeaponExp(player, player.getMainHandItem(), 1);
-                    BondingManager.addWeaponExp(player, player.getOffhandItem(), 1);
+                    if (hasPaired) {
+                        SynergyManager.updateSecondaryWeapon(player.getMainHandItem(), sec -> {
+                            BondingManager.addWeaponExp(player, sec, 1);
+                            return sec;
+                        });
+                    } else {
+                        BondingManager.addWeaponExp(player, player.getOffhandItem(), 1);
+                    }
                 } else if (message.isOffhand()) {
-                    BondingManager.addWeaponExp(player, player.getOffhandItem(), 1);
+                    if (hasPaired) {
+                        SynergyManager.updateSecondaryWeapon(player.getMainHandItem(), sec -> {
+                            BondingManager.addWeaponExp(player, sec, 1);
+                            return sec;
+                        });
+                    } else {
+                        BondingManager.addWeaponExp(player, player.getOffhandItem(), 1);
+                    }
                 } else {
                     BondingManager.addWeaponExp(player, player.getMainHandItem(), 1);
                 }

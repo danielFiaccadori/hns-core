@@ -1,12 +1,13 @@
 package net.dndats.hackersandslashers.scripting;
 
+import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
-import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
-import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
+import net.dndats.hackersandslashers.scripting.script_classes.SynergyData;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.dndats.hnscript.api.HnsBootstrapManager;
 import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
 import net.dndats.hnscript.scripting.parser.ParsedHnsScript;
@@ -20,10 +21,6 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Tests for the clean {@code MovesetData}, {@code canOffhandAttack}, and bidirectional {@code withOffhand}
- * pair resolution architecture.
- */
 public class FightStylePairResolutionTest {
 
     @BeforeAll
@@ -32,173 +29,157 @@ public class FightStylePairResolutionTest {
     }
 
     @Test
-    @DisplayName("WeaponHandedness exposes only ONE_HANDED and TWO_HANDED, and canOffhandAttack parses cleanly")
+    @DisplayName("WeaponHandedness and canOffhandAttack parse cleanly for shield and punches")
     public void testHandednessAndCanOffhandAttack() throws Exception {
         Assertions.assertEquals(2, WeaponHandedness.values().length);
 
-        String shieldSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/combat_items/shield.hns"));
-        ParsedHnsScript parsedShield = HnsExtensionInterpreter.interpretScript(shieldSource, "combat_items/shield.hns");
-        CombatItem shield = HnsObjectSchema.of(CombatItem.class).fromParsedScript(
-                parsedShield, ResourceLocation.parse("hackersandslashers:shield"));
+        CombatItem shield = parseCombatItemFromPath(
+                "src/main/resources/data/hackersandslashers/scripts/combat_items/shield.hns",
+                "combat_items/shield.hns",
+                "hackersandslashers:shield"
+        );
         Assertions.assertEquals(WeaponHandedness.ONE_HANDED, shield.handedness);
         Assertions.assertTrue(shield.canOffhandAttack);
 
-        String punchesSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/combat_items/punches.hns"));
-        ParsedHnsScript parsedPunches = HnsExtensionInterpreter.interpretScript(punchesSource, "combat_items/punches.hns");
-        CombatItem punches = HnsObjectSchema.of(CombatItem.class).fromParsedScript(
-                parsedPunches, ResourceLocation.parse("hackersandslashers:punches"));
+        CombatItem punches = parseCombatItemFromPath(
+                "src/main/resources/data/hackersandslashers/scripts/combat_items/punches.hns",
+                "combat_items/punches.hns",
+                "hackersandslashers:punches"
+        );
         Assertions.assertEquals(WeaponHandedness.ONE_HANDED, punches.handedness);
         Assertions.assertTrue(punches.canOffhandAttack);
     }
 
     @Test
-    @DisplayName("withOffhand resolves weaponStyle, empty, and namespaced fightstyle IDs bidirectionally with RIGHT/LEFT mirror")
-    public void testBidirectionalWithOffhandResolution() {
-        String swordStyleHns = """
+    @DisplayName("Synergy resolution prioritizes right hand and falls back reciprocally to left hand")
+    public void testSynergyPriorityAndBidirectionalFallback() {
+        FightStyle dualStyle = parseStyle("""
                 fightstyle {
                     setup {
                         stances {
-                            onIdle = "hackersandslashers:hns_sword_idle"
-                            onDefense = "hackersandslashers:hns_sword_parry"
+                            onIdle = "hackersandslashers:dual_idle"
                         }
                         moveset {
                             onBasicAttack = [
-                                {
-                                    attack = "hackersandslashers:sword_slash"
-                                    usedHand = "RIGHT"
-                                }
-                            ]
-                            onMountedAttack = [
-                                {
-                                    attack = "hackersandslashers:mounted_slash"
-                                    usedHand = "RIGHT"
-                                }
+                                { attack = "hackersandslashers:slash_r", usedHand = "RIGHT" },
+                                { attack = "hackersandslashers:slash_l", usedHand = "LEFT" }
                             ]
                         }
                     }
                 }
-                """;
-        String pistolStyleHns = """
+                """, "hackersandslashers:dual_style");
+        FightStyle altDualStyle = parseStyle("""
                 fightstyle {
                     setup {
                         stances {
-                            onIdle = "modx:pistol_idle"
+                            onIdle = "hackersandslashers:alt_dual_idle"
                         }
                         moveset {
                             onBasicAttack = [
-                                {
-                                    attack = "modx:pistol_shot"
-                                    usedHand = "RIGHT"
-                                }
+                                { attack = "hackersandslashers:alt_r", usedHand = "RIGHT" }
                             ]
                         }
-                        withOffhand {
-                            sword {
-                                stances {
-                                    onIdle = "modx:pistol_and_sword_idle"
-                                }
-                                moveset {
-                                    onBasicAttack = [
-                                        {
-                                            attack = "modx:pistol_shot"
-                                            usedHand = "RIGHT"
-                                        },
-                                        {
-                                            attack = "hackersandslashers:sword_slash"
-                                            usedHand = "LEFT"
-                                        }
-                                    ]
-                                }
-                            }
-                            "hackersandslashers:sword" {
-                                moveset {
-                                    onBasicAttack = [
-                                        {
-                                            attack = "modx:namespaced_pistol_shot"
-                                            usedHand = "RIGHT"
-                                        }
-                                    ]
-                                }
+                    }
+                }
+                """, "hackersandslashers:alt_dual_style");
+        FightStyleLoader.INSTANCE.fightStyles.put(ResourceLocation.parse("hackersandslashers:dual_style"), dualStyle);
+        FightStyleLoader.INSTANCE.fightStyles.put(ResourceLocation.parse("hackersandslashers:alt_dual_style"), altDualStyle);
+
+        CombatItem rapier = parseCombatItem("""
+                combat_item {
+                    setup {
+                        fightstyle = dagger
+                        weaponCategory = "MELEE"
+                        weaponStyle = "RAPIER"
+                        applyTo { byKeywords = ["rapier"] }
+                        handedness = "ONE_HANDED"
+                        itemCategory = "WEAPON"
+                    }
+                    synergies {
+                        dagger {
+                            fightstyle = dual_style
+                            attributes {
+                                "hackersandslashers:armor_penetration" = 3.0
                             }
                         }
                     }
                 }
-                """;
+                """, "hackersandslashers:rapier");
 
-        FightStyle swordStyle = parseStyle(swordStyleHns, "hackersandslashers:sword");
-        FightStyle pistolStyle = parseStyle(pistolStyleHns, "modx:pistol");
+        CombatItem daggerNoSynergy = parseCombatItem("""
+                combat_item {
+                    setup {
+                        fightstyle = dagger
+                        weaponCategory = "MELEE"
+                        weaponStyle = "DAGGER"
+                        applyTo { byKeywords = ["dagger"] }
+                        handedness = "ONE_HANDED"
+                        itemCategory = "WEAPON"
+                    }
+                }
+                """, "hackersandslashers:dagger");
 
-        CombatItem sword = buildItem("hackersandslashers:sword", "hackersandslashers:sword", "SWORD", swordStyle);
-        CombatItem pistol = buildItem("modx:pistol", "modx:pistol", "PISTOL", pistolStyle);
-        // Direct match (pistol main + sword off): namespaced "hackersandslashers:sword" takes priority over weaponStyle "sword"
-        FightStyleHelper.ResolvedPair directNamespaced = FightStyleHelper.findOffhandPair(null, pistol, false, sword);
-        Assertions.assertNotNull(directNamespaced);
-        Assertions.assertFalse(directNamespaced.swappedHands());
-        Assertions.assertEquals("modx:namespaced_pistol_shot",
-                directNamespaced.override().moveset.onBasicAttack.get(0).moveId);
+        // Direct match on right hand (rapier)
+        SynergyData direct = SynergyHelper.resolveEffectiveSynergy(rapier, daggerNoSynergy);
+        Assertions.assertNotNull(direct);
+        Assertions.assertEquals("hackersandslashers:dual_style", direct.fightstyle);
 
-        // Reciprocal match (sword main + pistol off): sword has no withOffhand, so pistol.withOffhand resolves reciprocally with swappedHands = true
-        FightStyleHelper.ResolvedPair reciprocalPair = FightStyleHelper.findOffhandPair(null, sword, false, pistol);
-        Assertions.assertNotNull(reciprocalPair);
-        Assertions.assertTrue(reciprocalPair.swappedHands());
+        // Reciprocal fallback when swapped (dagger on right has no entry, inherits rapier's synergy)
+        SynergyData reciprocal = SynergyHelper.resolveEffectiveSynergy(daggerNoSynergy, rapier);
+        Assertions.assertNotNull(reciprocal);
+        Assertions.assertEquals("hackersandslashers:dual_style", reciprocal.fightstyle);
 
-        // "empty" offhand match on punches (bare hands)
-        CombatItem punches = buildItem("hackersandslashers:punches", "hackersandslashers:punches", "PUNCHES",
-                parseStyle("""
-                        fightstyle {
-                            setup {
-                                stances { onRoll = "roll_front" }
-                                moveset {
-                                    onBasicAttack = [{ attack = "hackersandslashers:single_punch", usedHand = "RIGHT" }]
-                                }
-                                withOffhand {
-                                    empty {
-                                        moveset {
-                                            onBasicAttack = [
-                                                { attack = "hackersandslashers:dual_punch_r", usedHand = "RIGHT" },
-                                                { attack = "hackersandslashers:dual_punch_l", usedHand = "LEFT" }
-                                            ]
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        """, "hackersandslashers:punches"));
+        // When left hand (dagger) also defines its own synergy for rapier, right hand always takes priority
+        SynergyData daggerOverride = new SynergyData();
+        daggerOverride.fightstyle = "hackersandslashers:alt_dual_style";
+        daggerNoSynergy.synergies.put("rapier", daggerOverride);
 
-        CombatItem effectiveBareHands = FightStyleHelper.resolveEffectiveStats(null, punches, true, null);
-        Assertions.assertNotNull(effectiveBareHands);
-        Assertions.assertEquals(2, effectiveBareHands.moveset.onBasicAttack.size());
-        Assertions.assertEquals("hackersandslashers:dual_punch_l", effectiveBareHands.moveset.onBasicAttack.get(1).moveId);
+        CombatItem mergedWhenDaggerRight = SynergyHelper.resolveEffectiveSynergy(daggerNoSynergy, rapier).applyTo(daggerNoSynergy);
+        Assertions.assertEquals("hackersandslashers:alt_dual_idle", mergedWhenDaggerRight.stances.onIdle.thirdPerson);
 
-        // Reciprocal applyPairOverride test: pistol.withOffhand applied onto sword with swappedHands = true
-        FightStyleHelper.ResolvedPair reversed = new FightStyleHelper.ResolvedPair(pistol.withOffhand.get("sword"), true);
-        CombatItem reversedEffective = FightStyleHelper.applyPairOverride(sword, reversed);
-        Assertions.assertNotNull(reversedEffective);
-        Assertions.assertEquals("modx:pistol_and_sword_idle", reversedEffective.stances.onIdle.thirdPerson);
-        Assertions.assertEquals("hackersandslashers:hns_sword_parry", reversedEffective.stances.onDefense.thirdPerson);
-        Assertions.assertEquals(1, reversedEffective.moveset.onMountedAttack.size(), "Mounted attack should inherit fallback");
-        WeaponComboStep step0 = reversedEffective.moveset.onBasicAttack.get(0);
-        WeaponComboStep step1 = reversedEffective.moveset.onBasicAttack.get(1);
-        Assertions.assertEquals(UsedHand.LEFT, step0.usedHand, "Pistol RIGHT becomes LEFT on reciprocal match");
-        Assertions.assertEquals(UsedHand.RIGHT, step1.usedHand, "Sword LEFT becomes RIGHT on reciprocal match");
-
-        // Verify original cached pistol style steps were NOT mutated by reciprocal mirroring
-        Assertions.assertEquals(UsedHand.RIGHT, pistol.withOffhand.get("sword").moveset.onBasicAttack.get(0).usedHand);
+        CombatItem mergedWhenRapierRight = SynergyHelper.resolveEffectiveSynergy(rapier, daggerNoSynergy).applyTo(rapier);
+        Assertions.assertEquals("hackersandslashers:dual_idle", mergedWhenRapierRight.stances.onIdle.thirdPerson);
+        Assertions.assertEquals(3.0, mergedWhenRapierRight.getAttributeAmount(ResourceLocation.parse("hackersandslashers:armor_penetration")));
     }
 
     @Test
-    @DisplayName("Real katana.hns dual stances and knife.hns dagger pairing deserialize into withOffhand cleanly")
-    public void testRealMigratedFightStyles() throws Exception {
-        String katanaSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/fightstyles/katana.hns"));
-        FightStyle katanaStyle = parseStyle(katanaSource, "hackersandslashers:katana");
-        Assertions.assertTrue(katanaStyle.withOffhand.containsKey("katana"));
-        Assertions.assertEquals("hackersandslashers:hns_dual_handed_katana_idle",
-                katanaStyle.withOffhand.get("katana").stances.onIdle.thirdPerson);
+    @DisplayName("Real dagger.hns, dual_daggers.hns, and punches.hns parse cleanly without withOffhand")
+    public void testRealDaggerSynergyAndPunches() throws Exception {
+        CombatItem dagger = parseCombatItemFromPath(
+                "src/main/resources/data/hackersandslashers/scripts/combat_items/dagger.hns",
+                "combat_items/dagger.hns",
+                "hackersandslashers:dagger"
+        );
+        Assertions.assertTrue(dagger.synergies.containsKey("dagger"));
+        SynergyData daggerSynergy = dagger.synergies.get("dagger");
+        Assertions.assertNotNull(daggerSynergy);
+        Assertions.assertEquals("hackersandslashers:dual_daggers", daggerSynergy.fightstyle);
+        Assertions.assertNotNull(daggerSynergy.abilities);
+        Assertions.assertTrue(daggerSynergy.abilities.getAbilityIds().contains(ResourceLocation.parse("hackersandslashers:power_attack")));
 
-        String knifeSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/fightstyles/knife.hns"));
-        FightStyle knifeStyle = parseStyle(knifeSource, "hackersandslashers:knife");
-        Assertions.assertTrue(knifeStyle.withOffhand.containsKey("dagger"));
-        Assertions.assertFalse(knifeStyle.withOffhand.get("dagger").moveset.onBasicAttack.isEmpty());
+        FightStyle dualDaggers = parseStyle(
+                Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/fightstyles/dual_daggers.hns")),
+                "hackersandslashers:dual_daggers"
+        );
+        Assertions.assertEquals(2, dualDaggers.moveset.onBasicAttack.size());
+        Assertions.assertEquals(UsedHand.RIGHT, dualDaggers.moveset.onBasicAttack.get(0).usedHand);
+        Assertions.assertEquals(UsedHand.LEFT, dualDaggers.moveset.onBasicAttack.get(1).usedHand);
+        Assertions.assertNotEquals(Boolean.TRUE, dualDaggers.moveset.onBasicAttack.get(1).mirror);
+
+        FightStyle punches = parseStyle(
+                Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/fightstyles/punches.hns")),
+                "hackersandslashers:punches"
+        );
+        Assertions.assertEquals(2, punches.moveset.onBasicAttack.size());
+        Assertions.assertEquals(UsedHand.LEFT, punches.moveset.onBasicAttack.get(1).usedHand);
+        Assertions.assertEquals(Boolean.TRUE, punches.moveset.onBasicAttack.get(1).mirror);
+
+        CombatItem appliedDagger = daggerSynergy.applyTo(dagger);
+        AbilitiesComponent mergedAbilities = appliedDagger.getComponent(AbilitiesComponent.class);
+        Assertions.assertNotNull(mergedAbilities);
+        Assertions.assertTrue(mergedAbilities.getAbilityIds().contains(ResourceLocation.parse("hackersandslashers:backstab")));
+        Assertions.assertTrue(mergedAbilities.getAbilityIds().contains(ResourceLocation.parse("hackersandslashers:parry")));
+        Assertions.assertTrue(mergedAbilities.getAbilityIds().contains(ResourceLocation.parse("hackersandslashers:power_attack")));
     }
 
     private static FightStyle parseStyle(String source, String id) {
@@ -208,15 +189,13 @@ public class FightStylePairResolutionTest {
         return style;
     }
 
-    private static CombatItem buildItem(String id, String fightstyleId, String weaponStyle, FightStyle style) {
-        CombatItem item = new CombatItem(ResourceLocation.parse(id));
-        item.fightstyle = fightstyleId;
-        item.weaponStyle = weaponStyle;
-        item.weaponCategory = WeaponCategory.MELEE;
-        item.handedness = WeaponHandedness.ONE_HANDED;
-        item.stances = style.stances;
-        item.moveset = style.moveset;
-        item.withOffhand.putAll(style.withOffhand);
-        return item;
+    private static CombatItem parseCombatItem(String source, String id) {
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(source, id + ".hns");
+        return HnsObjectSchema.of(CombatItem.class).fromParsedScript(parsed, ResourceLocation.parse(id));
+    }
+
+    private static CombatItem parseCombatItemFromPath(String path, String sourceName, String id) throws Exception {
+        String source = Files.readString(Path.of(path));
+        return parseCombatItem(source, id);
     }
 }

@@ -7,6 +7,7 @@ import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.TrailDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -83,7 +84,7 @@ public final class ImpactEventDispatcher {
     ) {
         Map<String, Object> merged = new LinkedHashMap<>();
         if (weapon != null && !weapon.isEmpty()) {
-            CombatItem weaponItem = ItemHelper.resolveScriptStats(weapon, player);
+            CombatItem weaponItem = SynergyHelper.resolveEffectivePairedStats(weapon, ItemHelper.resolveScriptStats(weapon, player));
             if (weaponItem != null
                     && weaponItem.handling != null
                     && weaponItem.handling.weaponVfx != null
@@ -115,7 +116,7 @@ public final class ImpactEventDispatcher {
             return step.weaponVfx.base_vfx;
         }
         if (weapon != null && !weapon.isEmpty()) {
-            CombatItem weaponItem = ItemHelper.resolveScriptStats(weapon, player);
+            CombatItem weaponItem = SynergyHelper.resolveEffectivePairedStats(weapon, ItemHelper.resolveScriptStats(weapon, player));
             if (weaponItem != null
                     && weaponItem.handling != null
                     && weaponItem.handling.weaponVfx != null

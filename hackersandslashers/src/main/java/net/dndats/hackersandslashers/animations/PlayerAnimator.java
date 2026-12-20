@@ -21,6 +21,7 @@ import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
@@ -29,6 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -319,10 +321,11 @@ public class PlayerAnimator {
 
         stripVisualRootMotion(PlayerAnimResources.getAnimation(animLoc));
 
+        ItemStack secondary = SynergyHelper.getEffectiveSecondaryWeapon(player);
         boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && player.getMainHandItem().isEmpty();
         boolean isWeaponLeftArm = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
-                || ItemHelper.canOffhandAttack(player.getOffhandItem())
-                || ItemHelper.isMeleeWeapon(player.getOffhandItem());
+                || ItemHelper.canOffhandAttack(secondary)
+                || ItemHelper.isMeleeWeapon(secondary);
 
         boolean showRight = !player.getMainHandItem().isEmpty();
         boolean showLeft = isWeaponLeftArm;
@@ -335,12 +338,20 @@ public class PlayerAnimator {
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
                 .setShowArmor(false).setShowRightArm(showRight).setShowLeftArm(showLeft));
 
-        int fadeLen = animationId.contains("sheathe") ? 5 : 3;
-        AbstractFadeModifier fade = ShortestPathFadeModifier.fadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
+        AbstractFadeModifier fade = createTransitionFade(animationId, isAttackAnim, speed);
         FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge") || routeFirstPersonThroughPoseLayer, isDodge);
 
         controller.setFirstPersonMode(firstPersonMode);
         controller.replaceAnimationWithFade(fade, animLoc);
+    }
+
+    private static AbstractFadeModifier createTransitionFade(String animationId, boolean isAttackAnim, float speed) {
+        if (isAttackAnim) {
+            float effectiveSpeed = speed > 0.05f ? speed : 1.0f;
+            return ShortestPathFadeModifier.fadeIn(CombatHelper.resolveAttackFadeInTicks(effectiveSpeed), EasingType.EASE_OUT_QUAD);
+        }
+        int fadeLen = animationId.contains("sheathe") ? 5 : 3;
+        return ShortestPathFadeModifier.fadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
     }
 
     private static void clearScriptedFirstPersonOverrideIfOwnedBy(Player player, @Nullable ResourceLocation layerId) {

@@ -19,6 +19,7 @@ ability {
         param var knockbackMultiplier = 2.0
         param var haste = 1.0
         param var usedHand = "AUTO"
+        param var mirror = false
         param var energy_cost = 2.0
         param var cooldownTicks = 20
         param var attackMovespeedReduction = 0.8
@@ -54,12 +55,15 @@ ability {
                         }
                     }
 
+                    local var resolvedMirror = mirror || (resolvedHand == "LEFT")
+
                     last_bash_tick = time.gameTime()
 
                     performAttack {
                         attack = attack
                         hitType = hitType
                         usedHand = resolvedHand
+                        mirror = resolvedMirror
                         damageMultiplier = damageMultiplier
                         knockbackMultiplier = knockbackMultiplier
                         haste = haste

@@ -6,6 +6,7 @@ import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
+import net.dndats.hackersandslashers.scripting.components.SynergiesComponent;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.VisualTransformComponent;
 import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponent;
@@ -21,10 +22,12 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @HnsObject(value = "combat_item", syncOrder = 30)
 public class CombatItem extends ItemScriptableObject {
@@ -113,10 +116,7 @@ public class CombatItem extends ItemScriptableObject {
      */
     public StancesData stances = null;
 
-    /**
-     * Bidirectional offhand pair overrides resolved from the referenced {@link FightStyle}.
-     */
-    public Map<String, FightStyleOverrideData> withOffhand = new LinkedHashMap<>();
+    public Map<String, SynergyData> synergies = new LinkedHashMap<>();
 
     public CombatItem() {
         super();
@@ -166,11 +166,11 @@ public class CombatItem extends ItemScriptableObject {
             merged.stances = fallback.stances;
         }
 
-        if (fallback.withOffhand != null && !fallback.withOffhand.isEmpty()) {
-            merged.withOffhand.putAll(fallback.withOffhand);
+        if (fallback.synergies != null && !fallback.synergies.isEmpty()) {
+            merged.synergies.putAll(fallback.synergies);
         }
-        if (this.withOffhand != null && !this.withOffhand.isEmpty()) {
-            merged.withOffhand.putAll(this.withOffhand);
+        if (this.synergies != null && !this.synergies.isEmpty()) {
+            merged.synergies.putAll(this.synergies);
         }
 
         merged.hitboxData = this.hitboxData != null ? this.hitboxData : fallback.hitboxData;
@@ -268,6 +268,9 @@ public class CombatItem extends ItemScriptableObject {
         if (this.scale != null || this.offset != null) {
             addComponent(new VisualTransformComponent(this.scale, this.offset));
         }
+        if (this.synergies != null && !this.synergies.isEmpty()) {
+            addComponent(new SynergiesComponent(this.synergies));
+        }
     }
 
     /**
@@ -295,6 +298,8 @@ public class CombatItem extends ItemScriptableObject {
         @HnsProperty("weaponVfx")
         public WeaponTrailOverride weaponVfx = null;
 
+        public transient Set<String> definedFields = new HashSet<>();
+
         public WeaponHandlingData mergeWith(WeaponHandlingData fallback) {
             if (fallback == null) return this;
             WeaponHandlingData merged = new WeaponHandlingData();
@@ -310,33 +315,45 @@ public class CombatItem extends ItemScriptableObject {
             return merged;
         }
 
+        public WeaponHandlingData mergePresentWith(WeaponHandlingData fallback) {
+            if (fallback == null || this.definedFields.isEmpty()) {
+                return mergeWith(fallback);
+            }
+            WeaponHandlingData merged = new WeaponHandlingData();
+            merged.weight = this.definedFields.contains("weight") ? this.weight : fallback.weight;
+            merged.inertia_tilt = this.definedFields.contains("inertiaTilt") ? this.inertia_tilt : fallback.inertia_tilt;
+            boolean hasInertia = this.definedFields.contains("inertiaTilt");
+            merged.weapon_inertia_tilt = (this.definedFields.contains("weaponInertiaTilt") || hasInertia)
+                    ? this.weapon_inertia_tilt : fallback.weapon_inertia_tilt;
+            merged.hand_inertia_tilt = (this.definedFields.contains("handInertiaTilt") || hasInertia)
+                    ? this.hand_inertia_tilt : fallback.hand_inertia_tilt;
+            merged.momentum_speed = this.definedFields.contains("momentumSpeed") ? this.momentum_speed : fallback.momentum_speed;
+            merged.sway_amplitude = this.definedFields.contains("swayAmplitude") ? this.sway_amplitude : fallback.sway_amplitude;
+            merged.sway_speed = this.definedFields.contains("swaySpeed") ? this.sway_speed : fallback.sway_speed;
+            merged.crouch_drop = this.definedFields.contains("crouchDrop") ? this.crouch_drop : fallback.crouch_drop;
+            merged.weaponVfx = this.weaponVfx != null ? this.weaponVfx : fallback.weaponVfx;
+            return merged;
+        }
+
         @HnsPostLoad
         private void applyInertiaTiltDefaults(JsonObject json) {
-            if (json != null && json.has("inertiaTilt")) {
-                if (!json.has("weaponInertiaTilt")) {
-                    this.weapon_inertia_tilt = this.inertia_tilt;
-                }
-                if (!json.has("handInertiaTilt")) {
-                    this.hand_inertia_tilt = this.inertia_tilt;
+            if (json != null) {
+                this.definedFields.addAll(json.keySet());
+                if (json.has("inertiaTilt")) {
+                    if (!json.has("weaponInertiaTilt")) {
+                        this.weapon_inertia_tilt = this.inertia_tilt;
+                    }
+                    if (!json.has("handInertiaTilt")) {
+                        this.hand_inertia_tilt = this.inertia_tilt;
+                    }
                 }
             }
         }
     }
 
-    /**
-     * Returns true if this combat item defines level progression or level-locked moves.
-     */
     public boolean hasProgressionRequirements() {
         if (this.progressionScaling != null) return true;
-        if (hasMovesetProgressionRequirements(this.moveset)) return true;
-        if (this.withOffhand != null) {
-            for (FightStyleOverrideData override : this.withOffhand.values()) {
-                if (override != null && hasMovesetProgressionRequirements(override.moveset)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return hasMovesetProgressionRequirements(this.moveset);
     }
 
     private static boolean hasMovesetProgressionRequirements(MovesetData moveset) {

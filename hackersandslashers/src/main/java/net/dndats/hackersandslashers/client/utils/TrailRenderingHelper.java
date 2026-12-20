@@ -10,6 +10,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailPoint;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache;
 import net.dndats.hackersandslashers.utils.helper.CollisionCapsuleMathHelper;
+import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -196,7 +197,7 @@ public class TrailRenderingHelper {
         }
 
         boolean isMainHand = (player.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
-        ItemStack attackItem = isMainHand ? player.getMainHandItem() : player.getOffhandItem();
+        ItemStack attackItem = SynergyHelper.getWeaponForHand(player, !isMainHand);
 
         TrailSystem.TrailInstance activeTrail = TrailSystem.cloneLastTrail(player.getId(), isLeftHand);
         WeaponTrailOverride trailOverride;
@@ -341,7 +342,7 @@ public class TrailRenderingHelper {
 
         float sliceThickness = 0.3f;
         boolean isMainHand = (player.getMainArm() == HumanoidArm.LEFT) == isLeftHand;
-        ItemStack attackItem = isMainHand ? player.getMainHandItem() : player.getOffhandItem();
+        ItemStack attackItem = SynergyHelper.getWeaponForHand(player, !isMainHand);
         TrailSystem.appendSurfaceTrailSegments(player, attackItem, segments, sliceThickness, trailOverride);
     }
 

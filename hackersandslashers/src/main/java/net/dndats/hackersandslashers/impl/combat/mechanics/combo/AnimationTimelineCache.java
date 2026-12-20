@@ -13,6 +13,7 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforgespi.language.IModFileInfo;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -98,6 +99,20 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
             loadAnimationData(cleanId);
         }
         return TIMELINE_CACHE.getOrDefault(cleanId, new TreeMap<>());
+    }
+
+    /**
+     * Normalizes a Bedrock timeline instruction string by trimming whitespace and stripping trailing semicolons.
+     */
+    public static String normalizeInstruction(@Nullable String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String normalized = raw.trim();
+        while (normalized.endsWith(";")) {
+            normalized = normalized.substring(0, normalized.length() - 1).trim();
+        }
+        return normalized;
     }
 
     /**
@@ -553,8 +568,17 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
                     for (String key : timelineObj.keySet()) {
                         try {
                             float time = Float.parseFloat(key);
-                            String instruction = timelineObj.get(key).getAsString();
-                            timeline.put(time, instruction);
+                            JsonElement rawEl = timelineObj.get(key);
+                            String rawStr = null;
+                            if (rawEl.isJsonPrimitive()) {
+                                rawStr = rawEl.getAsString();
+                            } else if (rawEl.isJsonArray() && !rawEl.getAsJsonArray().isEmpty()) {
+                                rawStr = rawEl.getAsJsonArray().get(0).getAsString();
+                            }
+                            String instruction = normalizeInstruction(rawStr);
+                            if (!instruction.isEmpty()) {
+                                timeline.put(time, instruction);
+                            }
                         } catch (NumberFormatException ignored) {}
                     }
                 }

@@ -7,17 +7,11 @@ import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
 import net.dndats.hackersandslashers.scripting.enums.UsedHand;
 import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
+import net.dndats.hackersandslashers.utils.helper.ScriptNestedEventHelper;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
-import net.dndats.hnscript.exception.HnsParseException;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
-import net.dndats.hnscript.scripting.events.CombatEventTrigger;
-import net.dndats.hnscript.scripting.events.ScriptEventCapability;
-import net.dndats.hnscript.scripting.parser.HnsExtensionParser;
-import net.dndats.hnscript.scripting.parser.ScriptStatementParser;
-import net.dndats.hnscript.scripting.parser.ScriptSymbolTable;
-import net.dndats.hnscript.utils.helper.CombatEventParser;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -74,6 +68,9 @@ public class WeaponComboStep {
 
     @HnsProperty("usedHand")
     public UsedHand usedHand;
+
+    @HnsProperty("mirror")
+    public Boolean mirror = null;
 
     @HnsProperty("weaponVfx")
     public WeaponTrailOverride weaponVfx;
@@ -179,6 +176,7 @@ public class WeaponComboStep {
         resolved.knockbackMultiplier = this.knockbackMultiplier;
         resolved.haste = this.haste;
         resolved.usedHand = this.usedHand;
+        resolved.mirror = this.mirror;
         resolved.weaponVfx = this.weaponVfx != null ? this.weaponVfx : move.weaponVfx;
         resolved.mobAttackRange = this.mobAttackRange;
         resolved.attackMovespeedReduction = this.attackMovespeedReduction;
@@ -220,6 +218,7 @@ public class WeaponComboStep {
         copy.knockbackMultiplier = this.knockbackMultiplier;
         copy.haste = this.haste;
         copy.usedHand = this.usedHand;
+        copy.mirror = this.mirror;
         copy.weaponVfx = this.weaponVfx;
         copy.mobAttackRange = this.mobAttackRange;
         copy.attackMovespeedReduction = this.attackMovespeedReduction;
@@ -236,27 +235,6 @@ public class WeaponComboStep {
             this.sounds.forEach((k, v) -> copy.sounds.put(k, v != null ? new ArrayList<>(v) : new ArrayList<>()));
         }
         return copy;
-    }
-
-    /**
-     * Creates a shallow copy of this step with {@code RIGHT} and {@code LEFT} handedness swapped.
-     *
-     * @return a new {@link WeaponComboStep} with mirrored {@code usedHand}
-     */
-    public WeaponComboStep copyWithSwappedHand() {
-        WeaponComboStep copy = copyShallow();
-        copy.usedHand = flipHand(copy.usedHand);
-        return copy;
-    }
-
-    private static UsedHand flipHand(UsedHand hand) {
-        if (hand == UsedHand.RIGHT) {
-            return UsedHand.LEFT;
-        }
-        if (hand == UsedHand.LEFT) {
-            return UsedHand.RIGHT;
-        }
-        return hand;
     }
 
     /**
@@ -295,9 +273,14 @@ public class WeaponComboStep {
                 this.haste = (float) hasteVal;
             }
         }
-        String rawHand = params.getString("usedHand", null);
-        if (rawHand != null && !rawHand.isBlank()) {
-            this.usedHand = UsedHand.valueOf(rawHand.trim().toUpperCase(Locale.ROOT));
+        if (params.has("usedHand")) {
+            String rawHand = params.getString("usedHand", null);
+            if (rawHand != null && !rawHand.isBlank()) {
+                this.usedHand = UsedHand.valueOf(rawHand.trim().toUpperCase(Locale.ROOT));
+            }
+        }
+        if (params.has("mirror")) {
+            this.mirror = params.getBoolean("mirror", false);
         }
         if (params.has("attackRange")) {
             double range = params.getDouble("attackRange", Double.NaN);
@@ -337,57 +320,11 @@ public class WeaponComboStep {
         }
 
         if (this.rawEventsJson != null) {
-            parseStepEvents(this.rawEventsJson);
+            ScriptNestedEventHelper.parseNestedEvents(this.rawEventsJson, this.events, getEventBlocks());
         }
 
         if (this.hitType == null && this.moveId != null) {
             this.hitType = HitType.inferFromMoveId(this.moveId);
-        }
-    }
-
-    private void parseStepEvents(JsonObject eventsObj) {
-        for (String eventName : eventsObj.keySet()) {
-            if (!eventsObj.get(eventName).isJsonObject()) {
-                continue;
-            }
-            JsonObject eventActionsObj = eventsObj.getAsJsonObject(eventName);
-            Map<String, JsonObject> actions = new HashMap<>();
-            String hnsSource = null;
-            int hnsLine = 1;
-            int hnsCol = 1;
-            Map<String, String> serializedSymbols = new HashMap<>();
-            for (String actionName : eventActionsObj.keySet()) {
-                JsonElement actionElem = eventActionsObj.get(actionName);
-                if (HnsExtensionParser.HNS_EVENT_SOURCE_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
-                    hnsSource = actionElem.getAsString();
-                } else if (HnsExtensionParser.HNS_EVENT_LINE_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
-                    hnsLine = actionElem.getAsInt();
-                } else if (HnsExtensionParser.HNS_EVENT_COL_KEY.equals(actionName) && actionElem.isJsonPrimitive()) {
-                    hnsCol = actionElem.getAsInt();
-                } else if (HnsExtensionParser.HNS_EVENT_SYMBOLS_KEY.equals(actionName) && actionElem.isJsonObject()) {
-                    JsonObject symObj = actionElem.getAsJsonObject();
-                    for (String varName : symObj.keySet()) {
-                        JsonElement kindElem = symObj.get(varName);
-                        if (kindElem != null && kindElem.isJsonPrimitive()) {
-                            serializedSymbols.put(varName, kindElem.getAsString());
-                        }
-                    }
-                } else if (actionElem != null && actionElem.isJsonObject()) {
-                    actions.put(actionName, actionElem.getAsJsonObject());
-                }
-            }
-            this.events.put(eventName, actions);
-            if (hnsSource != null) {
-                try {
-                    CombatEventTrigger trigger = CombatEventParser.parse(eventName);
-                    ScriptSymbolTable symbolTable = ScriptSymbolTable.fromSerializedKinds(serializedSymbols);
-                    ScriptEventBlock compiled = ScriptStatementParser.parseEventBlock(
-                            hnsSource, hnsLine, hnsCol, trigger, ScriptEventCapability.BIDIRECTIONAL, symbolTable);
-                    getEventBlocks().put(eventName, compiled);
-                } catch (HnsParseException e) {
-                    HackersAndSlashers.LOGGER.error("Failed to compile step event '{}': {}", eventName, e.getMessage());
-                }
-            }
         }
     }
 }
