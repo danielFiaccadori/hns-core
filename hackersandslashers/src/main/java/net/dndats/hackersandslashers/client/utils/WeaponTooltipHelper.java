@@ -22,10 +22,13 @@ import net.dndats.hackersandslashers.impl.tooltips.TooltipElement;
 import net.dndats.hackersandslashers.impl.tooltips.WeaponHeaderTooltipComponent;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.ArtifactDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.ScriptAttributeModifier;
+import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject.TooltipData;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
+import net.dndats.hackersandslashers.utils.helper.ArtifactHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.StealthHelper;
 import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
@@ -151,6 +154,8 @@ public final class WeaponTooltipHelper {
             applyWeaponOrArmorTooltip(event, stack, player);
         } else if (stack.getItem() instanceof RuneItem) {
             applyRuneTooltip(event, stack);
+        } else if (ArtifactHelper.isArtifactItem(stack)) {
+            applyArtifactTooltip(event, stack);
         }
     }
 
@@ -377,19 +382,52 @@ public final class WeaponTooltipHelper {
         return buildStatText(valueStr, name + suffix, false);
     }
 
+    private static void applyArtifactTooltip(RenderTooltipEvent.GatherComponents event, ItemStack stack) {
+        ArtifactDefinition artifact = ArtifactHelper.resolveArtifact(stack);
+        if (artifact == null) {
+            return;
+        }
+        var tooltipElements = event.getTooltipElements();
+        if (!tooltipElements.isEmpty()) {
+            tooltipElements.remove(0);
+        }
+
+        String category = (artifact.tooltipData != null && artifact.tooltipData.tooltipItemCategory != null && !artifact.tooltipData.tooltipItemCategory.isBlank())
+                ? artifact.tooltipData.tooltipItemCategory
+                : "Artifact";
+        tooltipElements.add(0, Either.right(new WeaponHeaderTooltipComponent(stack, stack.getHoverName(), category)));
+
+        int desiredIndex = ModList.get().isLoaded(LEGENDARY_TOOLTIPS_MODID) ? 3 : 1;
+        int insertionIndex = Math.min(desiredIndex, tooltipElements.size());
+        List<TooltipEntry> resolvedAbilities = AbilityHelper.resolveArtifactTooltipAbilities(artifact);
+        appendTooltipBody(tooltipElements, insertionIndex, artifact.tooltipData, resolvedAbilities);
+    }
+
     private static void appendItemDescriptionAndAbilities(
             List<Either<FormattedText, TooltipComponent>> elements,
             int insertionIndex,
             @Nullable CombatItem override
     ) {
+        if (override == null) {
+            return;
+        }
         List<TooltipEntry> resolvedTooltipAbilities = AbilityHelper.resolveItemTooltipAbilities(override);
-        if (override == null || (override.tooltipData == null && resolvedTooltipAbilities.isEmpty())) {
+        appendTooltipBody(elements, insertionIndex, override.tooltipData, resolvedTooltipAbilities);
+    }
+
+    private static void appendTooltipBody(
+            List<Either<FormattedText, TooltipComponent>> elements,
+            int insertionIndex,
+            @Nullable TooltipData tooltipData,
+            List<TooltipEntry> resolvedTooltipAbilities
+    ) {
+        if (tooltipData == null && resolvedTooltipAbilities.isEmpty()) {
             return;
         }
 
-        if (override.tooltipData != null && override.tooltipData.tooltipItemDescription != null) {
+        if (tooltipData != null && tooltipData.tooltipItemDescription != null) {
             elements.add(insertionIndex++, Either.right(new CustomTextTooltipComponent(Component.empty())));
-            for (String line : override.tooltipData.tooltipItemDescription.split("\n")) {
+            for (String line : tooltipData.tooltipItemDescription.split("\n")) {
                 elements.add(insertionIndex++, Either.right(new CustomTextTooltipComponent(
                         Component.literal(line.replace('&', '§'))
                                 .withStyle(style -> style.withFont(ClientStatTooltipComponent.PIXELOID_NORMAL_FONT))
@@ -427,9 +465,9 @@ public final class WeaponTooltipHelper {
             }
         }
 
-        if (override.tooltipData != null && override.tooltipData.tooltipItemLore != null) {
+        if (tooltipData != null && tooltipData.tooltipItemLore != null) {
             elements.add(insertionIndex++, Either.right(new CustomTextTooltipComponent(Component.empty())));
-            for (String line : override.tooltipData.tooltipItemLore.split("\n")) {
+            for (String line : tooltipData.tooltipItemLore.split("\n")) {
                 Component loreComponent = Component.literal(line.replace('&', '§'))
                         .withStyle(style -> style.withColor(ChatFormatting.DARK_PURPLE)
                                 .withItalic(true)

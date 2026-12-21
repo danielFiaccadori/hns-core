@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting.components;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
@@ -205,22 +206,60 @@ public class AbilitiesComponent implements ScriptComponent {
      *
      * @return JSON array containing string IDs or configured parameter objects.
      */
+    public static JsonElement entryToJsonElement(AbilityEntry entry) {
+        String serializedId = entry.formatCandidateIds();
+        if (entry.parameters().isEmpty()) {
+            return new JsonPrimitive(serializedId);
+        }
+        JsonObject obj = new JsonObject();
+        obj.addProperty("id", serializedId);
+        for (Map.Entry<String, Object> param : entry.parameters().entrySet()) {
+            obj.add(param.getKey(), HnsParserHelper.javaObjectToJsonElement(param.getValue()));
+        }
+        return obj;
+    }
+
     public JsonArray toJsonArray() {
         JsonArray array = new JsonArray();
         for (AbilityEntry entry : this.entries) {
-            String serializedId = entry.formatCandidateIds();
-            if (entry.parameters().isEmpty()) {
-                array.add(serializedId);
-            } else {
-                JsonObject obj = new JsonObject();
-                obj.addProperty("id", serializedId);
-                for (Map.Entry<String, Object> param : entry.parameters().entrySet()) {
-                    obj.add(param.getKey(), HnsParserHelper.javaObjectToJsonElement(param.getValue()));
-                }
-                array.add(obj);
-            }
+            array.add(entryToJsonElement(entry));
         }
         return array;
+    }
+
+    @Nullable
+    public static AbilityEntry parseSingleEntry(@Nullable JsonElement item) {
+        if (item == null || item.isJsonNull()) {
+            return null;
+        }
+        if (item.isJsonPrimitive()) {
+            List<ResourceLocation> candidates = parseCandidateIds(item.getAsString());
+            if (!candidates.isEmpty()) {
+                return new AbilityEntry(candidates.get(0), candidates, Collections.emptyMap());
+            }
+            return null;
+        }
+        if (item.isJsonObject()) {
+            JsonObject obj = item.getAsJsonObject();
+            if (!obj.has("id") || !obj.get("id").isJsonPrimitive()) {
+                return null;
+            }
+            List<ResourceLocation> candidates = parseCandidateIds(obj.get("id").getAsString());
+            if (candidates.isEmpty()) {
+                return null;
+            }
+            Map<String, Object> params = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                if ("id".equals(entry.getKey())) {
+                    continue;
+                }
+                Object val = HnsParserHelper.jsonElementToJavaObject(entry.getValue());
+                val = CombatSoundHelper.resolveCombatSoundParameterValue(entry.getKey(), val);
+                params.put(entry.getKey(), val);
+            }
+            return new AbilityEntry(candidates.get(0), candidates, params);
+        }
+        return null;
     }
 
     /**
@@ -251,35 +290,9 @@ public class AbilitiesComponent implements ScriptComponent {
     }
 
     private static void addIfValidEntry(JsonElement item, List<AbilityEntry> accumulator) {
-        if (item == null || item.isJsonNull()) {
-            return;
-        }
-        if (item.isJsonPrimitive()) {
-            List<ResourceLocation> candidates = parseCandidateIds(item.getAsString());
-            if (!candidates.isEmpty()) {
-                accumulator.add(new AbilityEntry(candidates.get(0), candidates, Collections.emptyMap()));
-            }
-            return;
-        }
-        if (item.isJsonObject()) {
-            JsonObject obj = item.getAsJsonObject();
-            if (!obj.has("id") || !obj.get("id").isJsonPrimitive()) {
-                return;
-            }
-            List<ResourceLocation> candidates = parseCandidateIds(obj.get("id").getAsString());
-            if (candidates.isEmpty()) {
-                return;
-            }
-            Map<String, Object> params = new LinkedHashMap<>();
-            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
-                if ("id".equals(entry.getKey())) {
-                    continue;
-                }
-                Object val = HnsParserHelper.jsonElementToJavaObject(entry.getValue());
-                val = CombatSoundHelper.resolveCombatSoundParameterValue(entry.getKey(), val);
-                params.put(entry.getKey(), val);
-            }
-            accumulator.add(new AbilityEntry(candidates.get(0), candidates, params));
+        AbilityEntry parsed = parseSingleEntry(item);
+        if (parsed != null) {
+            accumulator.add(parsed);
         }
     }
 

@@ -1,11 +1,10 @@
 package net.dndats.hackersandslashers.scripting.components;
 
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.script_classes.ArtifactDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.ItemScriptableObject;
-import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
-import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
@@ -13,20 +12,19 @@ import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.List;
 
-/**
- * Component encapsulating custom tooltip metadata, lore, category, and ability entries.
- * Supports {@code tooltip { category, description, lore, abilities }} blocks.
- */
 @HnsComponent(
         value = "tooltip",
-        targets = {ItemScriptableObject.class},
+        targets = {ItemScriptableObject.class, ArtifactDefinition.class},
         rootLevel = true,
         scope = PropertyScope.ROOT_ONLY,
         presenceKeys = { "tooltip" }
 )
 public class TooltipComponent implements ScriptComponent {
+
+    public interface TooltipTarget {
+        void setTooltipData(ItemScriptableObject.TooltipData tooltipData);
+    }
 
     private ItemScriptableObject.TooltipData tooltipData;
 
@@ -84,8 +82,8 @@ public class TooltipComponent implements ScriptComponent {
 
     @Override
     public void applyTo(ScriptableObject owner) {
-        if (owner instanceof ItemScriptableObject itemObj) {
-            itemObj.tooltipData = this.tooltipData;
+        if (owner instanceof TooltipTarget target) {
+            target.setTooltipData(this.tooltipData);
         }
     }
 }

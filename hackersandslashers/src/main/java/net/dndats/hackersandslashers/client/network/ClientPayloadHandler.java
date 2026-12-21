@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client.network;
 
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.common.data.CustomResourcesData;
+import net.dndats.hackersandslashers.common.data.PlayerArtifactData;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
@@ -394,7 +395,15 @@ public class ClientPayloadHandler {
                 runeData.setRune(i, message.runes().get(i));
             }
             RuneManager.refreshPlayerRuneAttributes(player);
-            if (true) {
+        }
+    }
+
+    public static void handle(S2C_PacketSyncPlayerArtifacts message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && message.artifacts() != null) {
+            PlayerArtifactData artifactData = player.getData(ModDataAttachments.PLAYER_ARTIFACT_DATA);
+            for (int i = 0; i < message.artifacts().size(); i++) {
+                artifactData.setArtifact(i, message.artifacts().get(i));
             }
         }
     }

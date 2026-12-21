@@ -56,6 +56,7 @@ public class NetworkHandler {
         addPayload(S2C_PacketDamageVignette.TYPE, S2C_PacketDamageVignette.STREAM_CODEC, S2C_PacketDamageVignette::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncCollisionModifier.TYPE, S2C_PacketSyncCollisionModifier.STREAM_CODEC, S2C_PacketSyncCollisionModifier::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketSyncPlayerRunes.TYPE, S2C_PacketSyncPlayerRunes.STREAM_CODEC, S2C_PacketSyncPlayerRunes::handleData, NetworkDirection.TO_CLIENT);
+        addPayload(S2C_PacketSyncPlayerArtifacts.TYPE, S2C_PacketSyncPlayerArtifacts.STREAM_CODEC, S2C_PacketSyncPlayerArtifacts::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketTriggerAutoAttack.TYPE, S2C_PacketTriggerAutoAttack.STREAM_CODEC, S2C_PacketTriggerAutoAttack::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketApplyAttributeModifier.TYPE, S2C_PacketApplyAttributeModifier.STREAM_CODEC, S2C_PacketApplyAttributeModifier::handleData, NetworkDirection.TO_CLIENT);
         addPayload(S2C_PacketTriggerClientScriptAction.TYPE, S2C_PacketTriggerClientScriptAction.STREAM_CODEC, S2C_PacketTriggerClientScriptAction::handleData, NetworkDirection.TO_CLIENT);
@@ -89,6 +90,8 @@ public class NetworkHandler {
         addPayload(C2S_PacketCutCobweb.TYPE, C2S_PacketCutCobweb.STREAM_CODEC, C2S_PacketCutCobweb::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketEquipPlayerAugment.TYPE, C2S_PacketEquipPlayerAugment.STREAM_CODEC, C2S_PacketEquipPlayerAugment::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketUnequipPlayerAugment.TYPE, C2S_PacketUnequipPlayerAugment.STREAM_CODEC, C2S_PacketUnequipPlayerAugment::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketEquipPlayerArtifact.TYPE, C2S_PacketEquipPlayerArtifact.STREAM_CODEC, C2S_PacketEquipPlayerArtifact::handleData, NetworkDirection.TO_SERVER);
+        addPayload(C2S_PacketUnequipPlayerArtifact.TYPE, C2S_PacketUnequipPlayerArtifact.STREAM_CODEC, C2S_PacketUnequipPlayerArtifact::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketTriggerAbility.TYPE, C2S_PacketTriggerAbility.STREAM_CODEC, C2S_PacketTriggerAbility::handleData, NetworkDirection.TO_SERVER);
         addPayload(C2S_PacketSwapPairedWeapons.TYPE, C2S_PacketSwapPairedWeapons.STREAM_CODEC, C2S_PacketSwapPairedWeapons::handleData, NetworkDirection.TO_SERVER);
 

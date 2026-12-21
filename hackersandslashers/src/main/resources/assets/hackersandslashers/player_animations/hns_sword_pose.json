@@ -701,7 +701,7 @@
 		},
 		"hnsattack_sword_rightswing": {
 			"loop": "hold_on_last_frame",
-			"animation_length": 1.9,
+			"animation_length": 1.6,
 			"bones": {
 				"torso": {
 					"rotation": {
@@ -730,7 +730,7 @@
 							"vector": [-6.5555, 1.4034, 88.2612],
 							"easing": "easeOutQuart"
 						},
-						"1.9": {
+						"1.5": {
 							"vector": [-6.6819, 0.5378, 80.8102],
 							"easing": "easeOutBack"
 						}
@@ -747,7 +747,7 @@
 							"vector": [0, -1, 1],
 							"easing": "easeOutBack"
 						},
-						"1.9": {
+						"1.5": {
 							"vector": [0, -1, 1]
 						}
 					}
@@ -765,7 +765,7 @@
 							"vector": [27.4285, -14.9999, -24.6589],
 							"easing": "easeOutBack"
 						},
-						"1.9": {
+						"1.5": {
 							"vector": [25.4142, -18.3415, -17.6483],
 							"easing": "easeOutBack"
 						}
@@ -836,7 +836,11 @@
 						"0.5": {
 							"vector": [0, 47.5, 0]
 						},
-						"1.3": {
+						"0.9": {
+							"vector": [0, -30, 0],
+							"easing": "easeOutBack"
+						},
+						"1.6": {
 							"vector": [0, -30, 0],
 							"easing": "easeOutBack"
 						}
@@ -853,6 +857,10 @@
 						"0.9": {
 							"vector": [77.5, 0, 0],
 							"easing": "easeOutBack"
+						},
+						"1.6": {
+							"vector": [77.5, 0, 0],
+							"easing": "easeOutBack"
 						}
 					},
 					"position": {
@@ -860,6 +868,10 @@
 							"vector": [0, 0, 0]
 						},
 						"0.9": {
+							"vector": [0, -1, 3],
+							"easing": "easeOutBack"
+						},
+						"1.6": {
 							"vector": [0, -1, 3],
 							"easing": "easeOutBack"
 						}
@@ -877,6 +889,10 @@
 						"0.9": {
 							"vector": [0, 25, 0],
 							"easing": "easeOutExpo"
+						},
+						"1.6": {
+							"vector": [0, 25, 0],
+							"easing": "easeOutExpo"
 						}
 					}
 				}
@@ -888,7 +904,7 @@
 		},
 		"hnsattack_sword_leftswing": {
 			"loop": "hold_on_last_frame",
-			"animation_length": 1.9,
+			"animation_length": 1.6,
 			"bones": {
 				"torso": {
 					"rotation": {
@@ -943,7 +959,7 @@
 							"vector": [27.4285, -14.9999, -24.6589],
 							"easing": "easeOutBack"
 						},
-						"1.9": {
+						"1.6": {
 							"vector": [25.4142, -18.3415, -17.6483],
 							"easing": "easeOutBack"
 						}

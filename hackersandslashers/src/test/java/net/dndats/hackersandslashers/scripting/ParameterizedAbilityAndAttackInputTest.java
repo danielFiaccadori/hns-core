@@ -395,7 +395,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         try (Stream<Path> stream = Files.list(combatItemsDir)) {
             itemFiles = stream.filter(p -> p.toString().endsWith(".hns")).toList();
         }
-        Assertions.assertEquals(23, itemFiles.size());
+        Assertions.assertEquals(22, itemFiles.size());
 
         Set<String> expectedJumpAttackItems = Set.of(
                 "axe.hns", "battleaxe.hns", "chakram.hns", "glaive.hns",
@@ -406,7 +406,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         Set<String> expectedPowerAttackItems = Set.of(
                 "battleaxe.hns", "chakram.hns", "dagger.hns", "glaive.hns",
                 "greatsword.hns", "hammer.hns", "katana.hns", "knife.hns",
-                "mace.hns", "punches.hns", "rapier.hns", "scythe.hns", "spear.hns",
+                "mace.hns", "rapier.hns", "scythe.hns", "spear.hns",
                 "staff.hns", "sword.hns", "trident.hns"
         );
 
@@ -418,13 +418,8 @@ public class ParameterizedAbilityAndAttackInputTest {
             CombatItem item = HnsObjectSchema.of(CombatItem.class).fromJson(parsed.rootObject());
             item.populateFromParsedScript(parsed);
 
-            if ("punches.hns".equals(fileName)) {
-                Assertions.assertFalse(item.getAttachedAbilityIds().contains(parryId),
-                        "punches.hns should NOT attach hackersandslashers:parry");
-            } else {
-                Assertions.assertTrue(item.getAttachedAbilityIds().contains(parryId),
-                        fileName + " should attach hackersandslashers:parry");
-            }
+            Assertions.assertTrue(item.getAttachedAbilityIds().contains(parryId),
+                    fileName + " should attach hackersandslashers:parry");
             if (expectedJumpAttackItems.contains(fileName)) {
                 Assertions.assertTrue(item.getAttachedAbilityIds().contains(jumpAttackId),
                         fileName + " should attach hackersandslashers:jump_attack");

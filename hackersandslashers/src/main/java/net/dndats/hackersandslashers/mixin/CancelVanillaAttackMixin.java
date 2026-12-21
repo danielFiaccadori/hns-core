@@ -5,6 +5,7 @@ import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.unarmed.UnarmedCombatManager;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
@@ -39,7 +40,8 @@ public abstract class CancelVanillaAttackMixin {
             return;
         }
 
-        if (!ItemHelper.isHoldingCombatItem(player)) {
+        if (!ItemHelper.canComboSystemHandleAttack(player)) {
+            UnarmedCombatManager.handleClientStartAttack(player, mc.hitResult);
             return;
         }
 

@@ -302,6 +302,24 @@ public class RuneDefinition extends ItemScriptableObject {
         if (this.name == null || this.name.isBlank()) {
             throw new IllegalArgumentException("Missing required non-blank property 'name' in augment.");
         }
+        if (!this.augmentType.allowsAttributes()
+                && ((this.attributes != null && !this.attributes.isEmpty()) || json.has("attributes"))) {
+            throw new IllegalArgumentException(
+                    "Augment of type '" + this.augmentType + "' cannot declare 'attributes'; use a FRAGMENT/SHARD augment instead."
+            );
+        }
+        if (!this.augmentType.allowsAbilities()
+                && (json.has("abilities") || !AbilitiesComponent.getAttachedEntries(this).isEmpty())) {
+            throw new IllegalArgumentException(
+                    "Augment of type '" + this.augmentType + "' cannot declare 'abilities'; only RUNE augments hold passive abilities."
+            );
+        }
+        if (!this.augmentType.allowsEvents()
+                && (json.has("events") || !this.events.isEmpty() || !getEventBlocks().isEmpty())) {
+            throw new IllegalArgumentException(
+                    "Augment of type '" + this.augmentType + "' cannot declare combat 'events'; SHARD/FRAGMENT augments only hold attribute modifiers."
+            );
+        }
     }
 
     /**

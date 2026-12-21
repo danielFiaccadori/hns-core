@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.mixin.combat;
 
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
+import net.dndats.hackersandslashers.impl.combat.mechanics.unarmed.UnarmedCombatManager;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -23,10 +24,12 @@ public class VanillaEntitySwingMixin {
         }
 
         if (player == Minecraft.getInstance().player) {
-            if (PlayerHelper.lastComboStep(player) != null) {
-                if (BladeTracker.isEffectivelyAttacking()) {
-                    ci.cancel();
-                }
+            if (UnarmedCombatManager.consumeVanillaSwingSuppression(player)) {
+                ci.cancel();
+                return;
+            }
+            if (PlayerHelper.lastComboStep(player) != null && BladeTracker.isEffectivelyAttacking()) {
+                ci.cancel();
             }
         }
     }

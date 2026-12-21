@@ -18,7 +18,6 @@ import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
-import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -31,7 +30,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -47,7 +45,6 @@ import net.neoforged.fml.loading.FMLEnvironment;
 
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -107,11 +104,6 @@ public class ItemHelper {
         return isDefenseItem(player.getMainHandItem());
     }
 
-    /**
-     * Returns true if the player is holding any item that can participate in the combo system.
-     * This includes defensive combat items in the main hand, or any item with {@code canOffhandAttack = true}
-     * and combat scripts in the offhand.
-     */
     public static boolean isHoldingCombatItem(Player player) {
         if (player == null) return false;
         if (isDefenseItem(player.getMainHandItem())) return true;
@@ -124,6 +116,20 @@ public class ItemHelper {
                 && hasCombatScripts(offOverride)) return true;
 
         return false;
+    }
+
+    public static boolean usesScriptedAttackCooldown(Player player) {
+        if (player == null) {
+            return false;
+        }
+        return resolveScriptStats(player.getMainHandItem(), player) != null || hasBasicAttackMoveset(player);
+    }
+
+    public static boolean canComboSystemHandleAttack(Player player) {
+        if (player == null || !isHoldingCombatItem(player)) {
+            return false;
+        }
+        return PlayerHelper.isGuarding(player) || usesScriptedAttackCooldown(player);
     }
 
     private static boolean hasCombatScripts(CombatItem item) {
@@ -139,6 +145,7 @@ public class ItemHelper {
 
     public static void clearScriptCache() {
         RESOLVED_SCRIPTS_CACHE.clear();
+        ArtifactHelper.clearCache();
         SynergyHelper.clearCache();
     }
 
@@ -147,9 +154,8 @@ public class ItemHelper {
     }
 
     public static CombatItem resolveScriptStats(ItemStack stack, Player player) {
-        if (stack.isEmpty()) {
-            CombatItem base = getFightStyleOverride(player);
-            return applyRedirectedStyleIfPresent(base, player);
+        if (stack == null || stack.isEmpty()) {
+            return null;
         }
 
         Item item = stack.getItem();
@@ -158,58 +164,11 @@ public class ItemHelper {
             return applyRedirectedStyleIfPresent(cached, player);
         }
 
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-        CombatItem specific = CombatItemLoader.INSTANCE.getOverride(id);
-
-        if (specific == null) {
-            for (CombatItem override : CombatItemLoader.INSTANCE.overrides.values()) {
-                List<String> identifiers = override.byIdentifier;
-                if (identifiers != null && identifiers.contains(id.toString())) {
-                    specific = override;
-                    break;
-                }
-            }
-        }
-
-        if (specific == null) {
-            for (CombatItem override : CombatItemLoader.INSTANCE.overrides.values()) {
-                List<String> identifiers = override.byIdentifier;
-                if (identifiers != null) {
-                    for (String t : identifiers) {
-                        if (t.startsWith("#")) {
-                            TagKey<Item> tagKey = TagKey.create(Registries.ITEM, ResourceLocation.parse(t.substring(1)));
-                            if (stack.is(tagKey)) {
-                                specific = override;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (specific != null) break;
-            }
-        }
-
-        if (specific == null) {
-            String regPath = id.getPath().toLowerCase(Locale.ROOT);
-            String[] words = regPath.split("[^a-z0-9]+");
-            CombatItem bestKeywordMatch = null;
-            int longestMatch = 0;
-
-            for (CombatItem override : CombatItemLoader.INSTANCE.overrides.values()) {
-                if (override.byKeywords != null) {
-                    for (String kw : override.byKeywords) {
-                        if (matchesKeyword(regPath, words, kw) && kw.length() > longestMatch) {
-                            bestKeywordMatch = override;
-                            longestMatch = kw.length();
-                        }
-                    }
-                }
-            }
-
-            if (bestKeywordMatch != null) {
-                specific = bestKeywordMatch;
-            }
-        }
+        CombatItem specific = ItemTargetHelper.findMatch(
+                stack,
+                CombatItemLoader.INSTANCE.overrides,
+                CombatItemLoader.INSTANCE.overrides.values()
+        );
 
         if (specific == null) {
             return null;
@@ -272,23 +231,6 @@ public class ItemHelper {
         return base;
     }
 
-    private static CombatItem getFightStyleOverride(Player player) {
-        ResourceLocation defaultId = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "punches");
-        CombatItem punchesItem = CombatItemLoader.INSTANCE.getItem(defaultId);
-        if (punchesItem == null) {
-            return null;
-        }
-        CombatItem resolved = punchesItem.mergeWith(punchesItem);
-        if (resolved.fightstyle != null && !resolved.fightstyle.isBlank()) {
-            ResourceLocation styleId = ScriptIdHelper.resolveScriptId(resolved.fightstyle);
-            FightStyle punchesStyle = styleId != null ? FightStyleLoader.INSTANCE.getStyle(styleId) : null;
-            if (punchesStyle != null) {
-                attachFightStyle(resolved, punchesStyle);
-            }
-        }
-        return resolved;
-    }
-
     /**
      * Resolves the weapon style of an item stack by checking its resolved combat script configuration.
      *
@@ -334,26 +276,6 @@ public class ItemHelper {
             return WeaponWeight.HEAVY;
         }
         return WeaponWeight.MEDIUM;
-    }
-
-    private static boolean matchesKeyword(String regPath, String[] words, String keyword) {
-        String cleanKw = keyword.toLowerCase(Locale.ROOT).trim();
-        if (cleanKw.isEmpty()) return false;
-        if (cleanKw.contains("_") || cleanKw.contains("-")) {
-            return regPath.equals(cleanKw)
-                    || regPath.startsWith(cleanKw + "_")
-                    || regPath.endsWith("_" + cleanKw)
-                    || regPath.contains("_" + cleanKw + "_")
-                    || regPath.startsWith(cleanKw + "-")
-                    || regPath.endsWith("-" + cleanKw)
-                    || regPath.contains("-" + cleanKw + "-");
-        }
-        for (String word : words) {
-            if (word.equals(cleanKw)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public static boolean isRangedWeapon(ItemStack item) {

@@ -152,20 +152,18 @@ public class DynamicAnimationHandler {
         
         ItemStack mainHand = player.getMainHandItem();
         ItemStack offHand = SynergyHelper.getEffectiveSecondaryWeapon(player);
-        boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && mainHand.isEmpty();
         boolean isUsingItem = player.isUsingItem();
         boolean isUsingOffhandItem = isUsingItem && player.getUsedItemHand() == InteractionHand.OFF_HAND;
         boolean isUsingMainhandItem = isUsingItem && player.getUsedItemHand() == InteractionHand.MAIN_HAND;
         boolean shouldAttackDisplayLeftArm = ItemHelper.getHandedness(mainHand).equals(WeaponHandedness.TWO_HANDED)
                 || ItemHelper.canOffhandAttack(offHand)
                 || ItemHelper.isMeleeWeapon(offHand)
-                || isUsingOffhandItem
-                || isUnarmedCombat;
+                || isUsingOffhandItem;
 
         fpPoseLayer.setFirstPersonConfiguration(
                 new FirstPersonConfiguration()
                         .setShowArmor(false)
-                        .setShowRightArm(!mainHand.isEmpty() || isUnarmedCombat || isUsingMainhandItem)
+                        .setShowRightArm(!mainHand.isEmpty() || isUsingMainhandItem)
                         .setShowLeftArm(shouldAttackDisplayLeftArm)
         );
 

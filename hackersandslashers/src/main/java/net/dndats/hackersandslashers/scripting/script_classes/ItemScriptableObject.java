@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
@@ -17,7 +18,7 @@ import java.util.List;
  * Abstract base class for scriptable objects that represent or augment items.
  * Centralizes item attributes, category classification, and tooltip metadata.
  */
-public abstract class ItemScriptableObject extends CombatScriptableObject {
+public abstract class ItemScriptableObject extends CombatScriptableObject implements TooltipComponent.TooltipTarget {
 
     /**
      * Represents an attribute modifier entry defined in item scripts or augments.
@@ -190,6 +191,11 @@ public abstract class ItemScriptableObject extends CombatScriptableObject {
      */
     public List<TooltipEntry> tooltipAbilities() {
         return this.tooltipData != null ? this.tooltipData.tooltipItemAbilities : Collections.emptyList();
+    }
+
+    @Override
+    public void setTooltipData(TooltipData tooltipData) {
+        this.tooltipData = tooltipData;
     }
 }
 

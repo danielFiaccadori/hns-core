@@ -2,11 +2,13 @@ package net.dndats.hackersandslashers.utils.helper;
 
 import net.dndats.hackersandslashers.common.setup.ModDataPackRegistries;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.loaders.ArtifactLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
+import net.dndats.hackersandslashers.scripting.script_classes.ArtifactDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -31,10 +33,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Utility helper responsible for validating the semantic integrity and cross-references
- * of loaded datapacks (weapon presets, fight styles, abilities, augments, emitters, movesets, and trails).
- */
 public class DatapackValidatorHelper {
 
     /**
@@ -49,6 +47,7 @@ public class DatapackValidatorHelper {
         validateWeaponPresets(server);
         validateFightStyles(server);
         validateAugments();
+        validateArtifacts();
         validateEventEmitters();
         validateMoves(server);
         validateTrails(server);
@@ -81,6 +80,7 @@ public class DatapackValidatorHelper {
             }
 
             validateAttachedAbilities("PRESET", presetId, preset);
+            ObjectConventionValidator.validateCombatItem(presetId, preset, FancyLogger::recordDatapackError);
             validateMovesetActions("PRESET", presetId, preset.moveset, trailRegistry);
             validateSynergies(presetId, preset);
         }
@@ -154,6 +154,19 @@ public class DatapackValidatorHelper {
                 continue;
             }
             validateAttachedAbilities("AUGMENT", runeId, rune);
+            ObjectConventionValidator.validateAugment(runeId, rune, FancyLogger::recordDatapackError);
+        }
+    }
+
+    private static void validateArtifacts() {
+        for (Map.Entry<ResourceLocation, ArtifactDefinition> entry : ArtifactLoader.INSTANCE.artifacts.entrySet()) {
+            ResourceLocation artifactId = entry.getKey();
+            ArtifactDefinition artifact = entry.getValue();
+            if (artifact == null) {
+                FancyLogger.recordDatapackError("ARTIFACT", artifactId.toString(), "Artifact definition is null.", "Verify file contents.");
+                continue;
+            }
+            ObjectConventionValidator.validateArtifact(artifactId, artifact, FancyLogger::recordDatapackError);
         }
     }
 

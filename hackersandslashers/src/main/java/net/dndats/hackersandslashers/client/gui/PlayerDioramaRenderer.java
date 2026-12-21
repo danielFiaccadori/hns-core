@@ -51,9 +51,13 @@ public class PlayerDioramaRenderer {
     }
 
     public static void render(GuiGraphics guiGraphics, int sideX, int sideY, int sideWidth, int sideHeight, Player player) {
+        render(guiGraphics, sideX, sideY, sideWidth, sideHeight, player, 0.0f);
+    }
+
+    public static void render(GuiGraphics guiGraphics, int sideX, int sideY, int sideWidth, int sideHeight, Player player, float centerYOffset) {
         Minecraft mc = Minecraft.getInstance();
         float centerX = sideX + sideWidth / 2.0f;
-        float centerY = sideY + sideHeight / 2.0f + 2.0f;
+        float centerY = sideY + sideHeight / 2.0f + 2.0f + centerYOffset;
 
         float playerScale = player.getScale();
         float effectiveScale = BASE_SCALE / playerScale;

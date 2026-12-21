@@ -1,25 +1,30 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.ability;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.common.data.PlayerArtifactData;
 import net.dndats.hackersandslashers.common.data.PlayerRuneData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
 import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProviders;
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
+import net.dndats.hackersandslashers.impl.manager.ArtifactManager;
 import net.dndats.hackersandslashers.impl.manager.FightStyleManager;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AbilityHudComponent;
 import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
+import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
+import net.dndats.hackersandslashers.scripting.script_classes.ArtifactDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
+import net.dndats.hackersandslashers.utils.helper.ArtifactHelper;
 import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.ItemHelper;
 import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
@@ -36,10 +41,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Stateless helper resolving active/ultimate abilities equipped on weapons, fight styles, and socketed runes,
- * and handling polymorphic resource validation and deduction for ability activations.
- */
 public final class AbilityHelper {
 
     private static final List<String> AUTO_SLOT_KEYBINDS = List.of("ability_1", "ability_2", "ability_3", "ability_4");
@@ -143,6 +144,37 @@ public final class AbilityHelper {
             }
         }
 
+        PlayerArtifactData artifactData = player.getData(ModDataAttachments.PLAYER_ARTIFACT_DATA);
+        if (artifactData != null) {
+            for (int slotIndex = 0; slotIndex < PlayerArtifactData.SLOT_COUNT; slotIndex++) {
+                ItemStack artifactStack = artifactData.getArtifact(slotIndex);
+                if (artifactStack.isEmpty()) {
+                    continue;
+                }
+                ArtifactDefinition artifact = ArtifactHelper.resolveArtifact(artifactStack);
+                if (artifact == null) {
+                    continue;
+                }
+                AbilitiesComponent.AbilityEntry entry = artifact.getAbilityEntry();
+                if (entry == null) {
+                    continue;
+                }
+                Ability ability = entry.resolveActiveAbility();
+                if (ability == null || ability.getType() != AbilityType.ACTIVE) {
+                    continue;
+                }
+                if (!isEligibleForCollection(ability, includeHudPassives, includeAllPassives)) {
+                    continue;
+                }
+                ResourceLocation id = ability.getId() != null ? ability.getId() : entry.abilityId();
+                if (id == null || !seenIds.add(id)) {
+                    continue;
+                }
+                String slotKeybind = ArtifactManager.resolveKeybindForSlot(slotIndex);
+                resolved.add(new ResolvedAbility(ability, entry.parameters(), false, slotKeybind));
+            }
+        }
+
         PlayerRuneData runeData = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
         if (runeData != null) {
             for (ItemStack runeStack : runeData.getAllRunes()) {
@@ -150,7 +182,7 @@ public final class AbilityHelper {
                     continue;
                 }
                 RuneDefinition rune = RuneManager.getRuneDefinition(runeStack);
-                if (rune != null) {
+                if (rune != null && (rune.augmentType() == null || rune.augmentType().allowsAbilities())) {
                     nextAutoSlotIdx = collectFromOwner(rune, false, seenIds, resolved, nextAutoSlotIdx, includeHudPassives, includeAllPassives);
                 }
             }
@@ -380,6 +412,34 @@ public final class AbilityHelper {
         return result;
     }
 
+    public static List<TooltipEntry> resolveArtifactTooltipAbilities(@Nullable ArtifactDefinition artifact) {
+        if (artifact == null) {
+            return List.of();
+        }
+        List<TooltipEntry> result = new ArrayList<>();
+        Set<String> manualTitles = new HashSet<>();
+        if (artifact.tooltipData != null && artifact.tooltipData.tooltipItemAbilities != null) {
+            for (TooltipEntry manual : artifact.tooltipData.tooltipItemAbilities) {
+                if (manual == null) {
+                    continue;
+                }
+                result.add(manual);
+                if (manual.title != null && !manual.title.isBlank()) {
+                    manualTitles.add(manual.title.trim());
+                }
+            }
+        }
+        AbilitiesComponent.AbilityEntry entry = artifact.getAbilityEntry();
+        if (entry != null) {
+            Ability ability = entry.resolveActiveAbility();
+            if (ability != null) {
+                Map<String, Object> mergedParams = mergeAbilityParameters(ability, entry.parameters());
+                appendAbilityTooltipIfVisible(ability, mergedParams, manualTitles, result);
+            }
+        }
+        return result;
+    }
+
     private static void collectTooltipAbilitiesFromOwner(
             ScriptableObject owner,
             Set<ResourceLocation> seenAbilityIds,
@@ -432,6 +492,9 @@ public final class AbilityHelper {
         for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
             Ability ability = entry.resolveActiveAbility();
             if (ability == null || !isEligibleForCollection(ability, includeHudPassives, includeAllPassives)) {
+                continue;
+            }
+            if (owner instanceof RuneDefinition rune && rune.augmentType() != null && !rune.augmentType().allowsAbilityType(ability.getType())) {
                 continue;
             }
             ResourceLocation id = ability.getId() != null ? ability.getId() : entry.abilityId();

@@ -322,7 +322,7 @@ public class PlayerAnimator {
         stripVisualRootMotion(PlayerAnimResources.getAnimation(animLoc));
 
         ItemStack secondary = SynergyHelper.getEffectiveSecondaryWeapon(player);
-        boolean isUnarmedCombat = ItemHelper.isHoldingCombatItem(player) && player.getMainHandItem().isEmpty();
+        boolean isBareHandedPunch = isAttackAnim && player.getMainHandItem().isEmpty() && secondary.isEmpty();
         boolean isWeaponLeftArm = ItemHelper.getHandedness(player.getMainHandItem()).equals(WeaponHandedness.TWO_HANDED)
                 || ItemHelper.canOffhandAttack(secondary)
                 || ItemHelper.isMeleeWeapon(secondary);
@@ -330,9 +330,11 @@ public class PlayerAnimator {
         boolean showRight = !player.getMainHandItem().isEmpty();
         boolean showLeft = isWeaponLeftArm;
 
-        if (isUnarmedCombat) {
+        if (isBareHandedPunch) {
             showRight = shouldMirror;
             showLeft = !shouldMirror;
+        } else if (isAttackAnim && player.getMainHandItem().isEmpty()) {
+            showRight = true;
         }
 
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()

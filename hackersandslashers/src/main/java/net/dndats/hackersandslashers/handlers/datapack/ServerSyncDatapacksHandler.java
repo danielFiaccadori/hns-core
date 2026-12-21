@@ -34,11 +34,13 @@ public class ServerSyncDatapacksHandler {
         if (event.getPlayer() != null) {
             ServerPlayer player = (ServerPlayer) event.getPlayer();
             player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
+            player.getData(ModDataAttachments.PLAYER_ARTIFACT_DATA).syncToClient(player);
             CombatResourceHelper.syncCustomResourcesToClient(player, player.getData(ModDataAttachments.CUSTOM_RESOURCES));
             RuneManager.refreshPlayerRuneAttributes(player);
         } else if (event.getPlayerList() != null) {
             for (ServerPlayer player : event.getPlayerList().getPlayers()) {
                 player.getData(ModDataAttachments.PLAYER_RUNE_DATA).syncToClient(player);
+                player.getData(ModDataAttachments.PLAYER_ARTIFACT_DATA).syncToClient(player);
                 CombatResourceHelper.syncCustomResourcesToClient(player, player.getData(ModDataAttachments.CUSTOM_RESOURCES));
                 RuneManager.refreshPlayerRuneAttributes(player);
             }

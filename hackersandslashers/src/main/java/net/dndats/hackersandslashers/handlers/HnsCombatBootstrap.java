@@ -12,6 +12,7 @@ import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistr
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.components.AbilityActivationComponent;
 import net.dndats.hackersandslashers.scripting.components.AbilityHudComponent;
+import net.dndats.hackersandslashers.scripting.components.ApplyToConfig;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.AugmentVisualsComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
@@ -19,6 +20,7 @@ import net.dndats.hackersandslashers.scripting.components.MobCombatComponent;
 import net.dndats.hackersandslashers.scripting.components.MobPerceptionComponent;
 import net.dndats.hackersandslashers.scripting.components.MobStancesComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
+import net.dndats.hackersandslashers.scripting.components.SingleAbilityComponent;
 import net.dndats.hackersandslashers.scripting.components.SynergiesComponent;
 import net.dndats.hackersandslashers.scripting.components.TooltipComponent;
 import net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent;
@@ -27,6 +29,7 @@ import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponen
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
+import net.dndats.hackersandslashers.scripting.loaders.ArtifactLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
@@ -38,6 +41,7 @@ import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
+import net.dndats.hackersandslashers.scripting.script_classes.ArtifactDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
@@ -252,7 +256,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
     private static void registerParserHints() {
         CombatSoundHelper.registerSoundParameterKeys();
         ResourceHelper.registerDatapackScanDirs(
-                "ultimates", "abilities", "augments",
+                "ultimates", "abilities", "augments", "artifacts",
                 "combat_items", "fightstyles", "moves",
                 "weapon_vfx", "mob_modifiers"
         );
@@ -332,8 +336,10 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
 
     private static void registerComponentExtractors() {
         HnsAnnotationManager.registerAnnotatedClass(
+                ApplyToConfig.class,
                 AttributesComponent.class,
                 AbilitiesComponent.class,
+                SingleAbilityComponent.class,
                 TooltipComponent.class,
                 WeaponHandlingComponent.class,
                 HitboxComponent.class,
@@ -372,6 +378,8 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 () -> WorldVfxLoader.INSTANCE, HnsCombatDomainSync::applyWorldVfx);
         registerDomain(RuneDefinition.class, HnsCombatDomainSync.CATEGORY_RUNES,
                 () -> RuneDefinitionLoader.INSTANCE, HnsCombatDomainSync::applyRunes);
+        registerDomain(ArtifactDefinition.class, HnsCombatDomainSync.CATEGORY_ARTIFACTS,
+                () -> ArtifactLoader.INSTANCE, HnsCombatDomainSync::applyArtifacts);
         registerDomain(Ability.class, HnsCombatDomainSync.CATEGORY_ABILITIES,
                 () -> AbilityLoader.INSTANCE, HnsCombatDomainSync::applyAbilities);
     }

@@ -92,13 +92,15 @@ public class PlayerAttackMixin {
             )
     )
     private float alwaysFullAttackStrength(Player instance, float partialTicks) {
-        return 1.0F;
+        return ItemHelper.usesScriptedAttackCooldown(instance)
+                ? 1.0F
+                : instance.getAttackStrengthScale(partialTicks);
     }
 
     @Inject(method = "resetAttackStrengthTicker", at = @At("HEAD"), cancellable = true)
     private void hns$preventResetForCombatItem(CallbackInfo ci) {
         Player player = (Player) (Object) this;
-        if (ItemHelper.isHoldingCombatItem(player)) {
+        if (ItemHelper.usesScriptedAttackCooldown(player)) {
             AttackStrengthAccessor accessor = (AttackStrengthAccessor) player;
             accessor.setAttackStrengthTicker((int) Math.ceil(player.getCurrentItemAttackStrengthDelay()));
             ci.cancel();
@@ -108,7 +110,7 @@ public class PlayerAttackMixin {
     @Inject(method = "getAttackStrengthScale", at = @At("HEAD"), cancellable = true)
     private void hns$forceFullAttackStrengthScale(float adjustTicks, CallbackInfoReturnable<Float> cir) {
         Player player = (Player) (Object) this;
-        if (ItemHelper.isHoldingCombatItem(player)) {
+        if (ItemHelper.usesScriptedAttackCooldown(player)) {
             cir.setReturnValue(1.0F);
         }
     }
@@ -138,7 +140,11 @@ public class PlayerAttackMixin {
     private void hns$chooseAttackHand(Entity target, CallbackInfo ci) {
         Player player = (Player) (Object) this;
 
-        boolean useOffhand = AttackContext.isHitboxAttack() ? AttackContext.isOffhand() : PlayerHelper.wasLastAttackLeftHanded(player);
+        boolean allowOffhandSwap = AttackContext.isHitboxAttack()
+                || (PlayerHelper.wasLastAttackLeftHanded(player) && ItemHelper.usesScriptedAttackCooldown(player));
+        boolean useOffhand = AttackContext.isHitboxAttack()
+                ? AttackContext.isOffhand()
+                : allowOffhandSwap;
         boolean isPairedSecondary = useOffhand && SynergyHelper.hasPairedWeapon(player.getMainHandItem());
         ItemStack usedItem = isPairedSecondary
                 ? SynergyHelper.getSecondaryWeaponCopy(player.getMainHandItem())

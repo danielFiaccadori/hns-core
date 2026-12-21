@@ -44,6 +44,7 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.dndats.hackersandslashers.client.gui.HnSConfigScreen;
+import net.dndats.hackersandslashers.client.gui.inspection.ArtifactInspectionSection;
 import net.dndats.hackersandslashers.client.gui.inspection.AugmentInspectionSection;
 import net.dndats.hackersandslashers.client.gui.inspection.InspectionManager;
 import net.dndats.hackersandslashers.client.gui.inspection.RegisterInspectionSectionsEvent;
@@ -79,6 +80,7 @@ public class HackersAndSlashersClient {
                     && !ModKeybinds.DEFENSE.getKey().equals(mc.options.keyUse.getKey());
         });
         InspectionManager.register(new AugmentInspectionSection());
+        InspectionManager.register(new ArtifactInspectionSection());
         NeoForge.EVENT_BUS.post(new RegisterInspectionSectionsEvent());
         S2C_PacketSyncAssets.registerClientPostSyncHook(() -> {
             CombatHudHelper.clearCache();

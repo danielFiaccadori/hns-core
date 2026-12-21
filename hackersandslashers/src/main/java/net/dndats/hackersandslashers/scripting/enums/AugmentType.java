@@ -1,27 +1,65 @@
 package net.dndats.hackersandslashers.scripting.enums;
 
-/**
- * Defines the socket category of an augment definition.
- * RUNE fits in the primary top slot (index 0); FRAGMENT fits in the three secondary lower slots (indices 1-3).
- */
 public enum AugmentType {
-    RUNE,
-    FRAGMENT;
+    RUNE {
+        @Override
+        public boolean allowsAbilities() {
+            return true;
+        }
 
-    /**
-     * Parses a string into an AugmentType, defaulting to RUNE if null or unrecognized.
-     *
-     * @param raw The raw string representation.
-     * @return Resolved AugmentType.
-     */
+        @Override
+        public boolean allowsAttributes() {
+            return false;
+        }
+
+        @Override
+        public boolean allowsEvents() {
+            return true;
+        }
+
+        @Override
+        public boolean allowsAbilityType(AbilityType type) {
+            return type == AbilityType.PASSIVE;
+        }
+    },
+    FRAGMENT {
+        @Override
+        public boolean allowsAbilities() {
+            return false;
+        }
+
+        @Override
+        public boolean allowsAttributes() {
+            return true;
+        }
+
+        @Override
+        public boolean allowsEvents() {
+            return false;
+        }
+
+        @Override
+        public boolean allowsAbilityType(AbilityType type) {
+            return false;
+        }
+    };
+
+    public abstract boolean allowsAbilities();
+
+    public abstract boolean allowsAttributes();
+
+    public abstract boolean allowsEvents();
+
+    public abstract boolean allowsAbilityType(AbilityType type);
+
     public static AugmentType fromString(String raw) {
         if (raw == null || raw.isBlank()) {
             return RUNE;
         }
-        if ("FRAGMENT".equalsIgnoreCase(raw.trim()) || "SHARD".equalsIgnoreCase(raw.trim())) {
+        String normalized = raw.trim();
+        if ("FRAGMENT".equalsIgnoreCase(normalized) || "SHARD".equalsIgnoreCase(normalized)) {
             return FRAGMENT;
         }
         return RUNE;
     }
 }
-

@@ -4,9 +4,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.gui.PlayerInspectScreen;
 import net.dndats.hackersandslashers.common.setup.ModItems;
 import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -45,23 +43,6 @@ public final class AugmentInspectionSection implements InspectionSection {
 
     @Override
     public void open(@Nullable Screen sourceScreen) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
-            return;
-        }
-        if (sourceScreen instanceof AbstractContainerScreen<?> containerScreen
-                && containerScreen.getMenu() != mc.player.inventoryMenu) {
-            ItemStack carried = containerScreen.getMenu().getCarried();
-            if (!carried.isEmpty()) {
-                containerScreen.getMenu().setCarried(ItemStack.EMPTY);
-                mc.player.inventoryMenu.setCarried(carried);
-            }
-        }
-        mc.setScreen(new PlayerInspectScreen(
-                mc.player.inventoryMenu,
-                mc.player.getInventory(),
-                Component.translatable("gui.hackersandslashers.player_inspect"),
-                sourceScreen
-        ));
+        PlayerInspectScreen.openFrom(sourceScreen);
     }
 }

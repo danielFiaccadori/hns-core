@@ -29,7 +29,7 @@ public class FightStylePairResolutionTest {
     }
 
     @Test
-    @DisplayName("WeaponHandedness and canOffhandAttack parse cleanly for shield and punches")
+    @DisplayName("WeaponHandedness and canOffhandAttack parse cleanly for shield")
     public void testHandednessAndCanOffhandAttack() throws Exception {
         Assertions.assertEquals(2, WeaponHandedness.values().length);
 
@@ -40,14 +40,6 @@ public class FightStylePairResolutionTest {
         );
         Assertions.assertEquals(WeaponHandedness.ONE_HANDED, shield.handedness);
         Assertions.assertTrue(shield.canOffhandAttack);
-
-        CombatItem punches = parseCombatItemFromPath(
-                "src/main/resources/data/hackersandslashers/scripts/combat_items/punches.hns",
-                "combat_items/punches.hns",
-                "hackersandslashers:punches"
-        );
-        Assertions.assertEquals(WeaponHandedness.ONE_HANDED, punches.handedness);
-        Assertions.assertTrue(punches.canOffhandAttack);
     }
 
     @Test
@@ -143,8 +135,8 @@ public class FightStylePairResolutionTest {
     }
 
     @Test
-    @DisplayName("Real dagger.hns, dual_daggers.hns, and punches.hns parse cleanly without withOffhand")
-    public void testRealDaggerSynergyAndPunches() throws Exception {
+    @DisplayName("Real dagger.hns and dual_daggers.hns parse cleanly without withOffhand")
+    public void testRealDaggerSynergy() throws Exception {
         CombatItem dagger = parseCombatItemFromPath(
                 "src/main/resources/data/hackersandslashers/scripts/combat_items/dagger.hns",
                 "combat_items/dagger.hns",
@@ -165,14 +157,6 @@ public class FightStylePairResolutionTest {
         Assertions.assertEquals(UsedHand.RIGHT, dualDaggers.moveset.onBasicAttack.get(0).usedHand);
         Assertions.assertEquals(UsedHand.LEFT, dualDaggers.moveset.onBasicAttack.get(1).usedHand);
         Assertions.assertNotEquals(Boolean.TRUE, dualDaggers.moveset.onBasicAttack.get(1).mirror);
-
-        FightStyle punches = parseStyle(
-                Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/fightstyles/punches.hns")),
-                "hackersandslashers:punches"
-        );
-        Assertions.assertEquals(2, punches.moveset.onBasicAttack.size());
-        Assertions.assertEquals(UsedHand.LEFT, punches.moveset.onBasicAttack.get(1).usedHand);
-        Assertions.assertEquals(Boolean.TRUE, punches.moveset.onBasicAttack.get(1).mirror);
 
         CombatItem appliedDagger = daggerSynergy.applyTo(dagger);
         AbilitiesComponent mergedAbilities = appliedDagger.getComponent(AbilitiesComponent.class);

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting.sync;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
+import net.dndats.hackersandslashers.scripting.loaders.ArtifactLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
@@ -13,6 +14,7 @@ import net.dndats.hackersandslashers.scripting.loaders.RuneDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.TrailDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
+import net.dndats.hackersandslashers.scripting.script_classes.ArtifactDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
@@ -34,10 +36,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Hackers 'n Slashers domain-specific sync handlers and category keys plugged into
- * HnScript's {@link ScriptSyncHelper} during engine bootstrap.
- */
 public final class HnsCombatDomainSync {
 
     public static final String CATEGORY_RESOURCES = "resources";
@@ -45,6 +43,7 @@ public final class HnsCombatDomainSync {
     public static final String CATEGORY_FIGHT_STYLES = "fightstyles";
     public static final String CATEGORY_ABILITIES = "abilities";
     public static final String CATEGORY_RUNES = "runes";
+    public static final String CATEGORY_ARTIFACTS = "artifacts";
     public static final String CATEGORY_VFX_CHANNELS = "vfx_channels";
     public static final String CATEGORY_WEAPON_VFX = "weapon_vfx";
     public static final String CATEGORY_PLAYER_VFX = "player_vfx";
@@ -104,6 +103,10 @@ public final class HnsCombatDomainSync {
             );
         });
         RuneDefinitionLoader.INSTANCE.runes.keySet().retainAll(syncedIds);
+    }
+
+    public static void applyArtifacts(CategorySyncData data) {
+        applySchemaMap(ArtifactDefinition.class, data, ArtifactLoader.INSTANCE.artifacts, true);
     }
 
     public static void applyWeaponVfx(CategorySyncData data) {

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.events.providers;
 import net.dndats.hackersandslashers.impl.combat.events.CombatEventSourceProvider;
 import net.dndats.hackersandslashers.impl.combat.events.ResolvedEventSource;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
+import net.dndats.hackersandslashers.scripting.script_classes.RuneDefinition;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +30,9 @@ public final class AugmentSourceProvider implements CombatEventSourceProvider {
         for (Map.Entry<Integer, ScriptableObject> entry : RuneManager.getEquippedAugmentSlots(player).entrySet()) {
             ScriptableObject augment = entry.getValue();
             if (augment == null) {
+                continue;
+            }
+            if (augment instanceof RuneDefinition runeDef && runeDef.augmentType() != null && !runeDef.augmentType().allowsEvents()) {
                 continue;
             }
             String augmentId = augment.getId() != null ? augment.getId().toString() : "unknown";

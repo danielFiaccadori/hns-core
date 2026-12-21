@@ -189,7 +189,8 @@ public class RuneManager {
                 continue;
             }
             RuneDefinition def = getRuneDefinition(stack);
-            if (def == null || def.attributes() == null || def.attributes().isEmpty()) {
+            if (def == null || (def.augmentType() != null && !def.augmentType().allowsAttributes())
+                    || def.attributes() == null || def.attributes().isEmpty()) {
                 continue;
             }
 

@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.scripting.script_classes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
+import net.dndats.hackersandslashers.scripting.components.ApplyToConfig;
 import net.dndats.hackersandslashers.scripting.components.AttributesComponent;
 import net.dndats.hackersandslashers.scripting.components.HitboxComponent;
 import net.dndats.hackersandslashers.scripting.components.ProgressionScalingComponent;
@@ -13,32 +14,25 @@ import net.dndats.hackersandslashers.scripting.components.WeaponHandlingComponen
 import net.dndats.hackersandslashers.scripting.enums.ItemCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponCategory;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
+import net.dndats.hackersandslashers.utils.helper.ItemTargetHelper;
 import net.dndats.hnscript.api.annotations.HnsComponent;
 import net.dndats.hnscript.api.annotations.HnsObject;
 import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 @HnsObject(value = "combat_item", syncOrder = 30)
-public class CombatItem extends ItemScriptableObject {
-
-    public static class ApplyToConfig {
-        @HnsProperty("byIdentifier")
-        public List<String> byIdentifier = new ArrayList<>();
-
-        @HnsProperty("byKeywords")
-        public List<String> byKeywords = new ArrayList<>();
-    }
+public class CombatItem extends ItemScriptableObject implements ItemTargetHelper.TargetOwner {
 
     public static class ProgressionScalingData {
         public static class AttributeScalingConfig {
@@ -372,42 +366,43 @@ public class CombatItem extends ItemScriptableObject {
         return false;
     }
 
+    @Override
+    @Nullable
+    public ResourceLocation targetId() {
+        return getId();
+    }
+
+    @Override
+    @Nullable
+    public List<String> byIdentifier() {
+        return this.byIdentifier;
+    }
+
+    @Override
+    @Nullable
+    public List<String> byKeywords() {
+        return this.byKeywords;
+    }
+
     @HnsPostLoad
     private void finalizeCombatItem(JsonObject rootJson) {
         if (this.itemCategory == null) {
             throw new IllegalArgumentException("Missing required property 'itemCategory' inside 'setup' of combat_item.");
         }
 
-        if (this.applyTo != null) {
-            if (this.applyTo.byIdentifier != null && !this.applyTo.byIdentifier.isEmpty()) {
-                List<String> cleanedIds = new ArrayList<>(this.applyTo.byIdentifier.size());
-                for (String s : this.applyTo.byIdentifier) {
-                    if (s != null && !s.isBlank()) {
-                        cleanedIds.add(s.trim());
-                    }
-                }
-                this.byIdentifier = cleanedIds;
-            }
-            if (this.applyTo.byKeywords != null && !this.applyTo.byKeywords.isEmpty()) {
-                List<String> cleanedKeywords = new ArrayList<>(this.applyTo.byKeywords.size());
-                for (String kw : this.applyTo.byKeywords) {
-                    if (kw != null && !kw.isBlank()) {
-                        cleanedKeywords.add(kw.trim().toLowerCase(Locale.ROOT));
-                    }
-                }
-                this.byKeywords = cleanedKeywords;
-            }
-        }
+        ItemTargetHelper.NormalizedTargets targets = ItemTargetHelper.normalizeTargets(
+                this.applyTo, this.byIdentifier, this.byKeywords
+        );
+        this.byIdentifier = targets.byIdentifier();
+        this.byKeywords = targets.byKeywords();
 
-        boolean hasTargets = (this.byIdentifier != null && !this.byIdentifier.isEmpty())
-                || (this.byKeywords != null && !this.byKeywords.isEmpty());
-        if (this.itemCategory != ItemCategory.UNARMED && !hasTargets) {
+        if (targets.isEmpty()) {
             throw new IllegalArgumentException(
                     "Missing required non-empty 'applyTo' inside 'setup' of combat_item."
             );
         }
 
-        if ((this.itemCategory == ItemCategory.WEAPON || this.itemCategory == ItemCategory.UNARMED)
+        if (this.itemCategory == ItemCategory.WEAPON
                 && (this.fightstyle == null || this.fightstyle.isBlank())) {
             throw new IllegalArgumentException(
                     "Missing required non-blank property 'fightstyle' inside 'setup' of combat_item."

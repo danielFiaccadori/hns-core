@@ -406,6 +406,25 @@ public final class AbilityManager {
         cancelMatchingAbilities(player, false);
     }
 
+    public static void cancelAbilityById(@Nullable Player player, @Nullable ResourceLocation abilityId) {
+        if (player == null || abilityId == null) {
+            return;
+        }
+        List<ActiveAbilityInstance> activeList = ACTIVE_ABILITIES.get(player.getUUID());
+        if (activeList == null || activeList.isEmpty()) {
+            return;
+        }
+        List<ActiveAbilityInstance> toCancel = new ArrayList<>();
+        for (ActiveAbilityInstance instance : activeList) {
+            if (abilityId.equals(instance.getId())) {
+                toCancel.add(instance);
+            }
+        }
+        for (ActiveAbilityInstance instance : toCancel) {
+            endActiveAbility(player, instance);
+        }
+    }
+
     private static void cancelMatchingAbilities(@Nullable Player player, boolean weaponBoundOnly) {
         if (player == null) {
             return;

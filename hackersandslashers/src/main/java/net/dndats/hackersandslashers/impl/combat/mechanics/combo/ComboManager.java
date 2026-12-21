@@ -140,7 +140,7 @@ public class ComboManager {
                 return;
             }
 
-            if (!ItemHelper.isHoldingCombatItem(ClientUtils.getClientPlayer())) return;
+            if (!ItemHelper.canComboSystemHandleAttack(ClientUtils.getClientPlayer())) return;
 
             if (event.getAction() == GLFW.GLFW_PRESS) {
                 SpamTracker.trackAction("ATTACK");
@@ -355,14 +355,8 @@ public class ComboManager {
         int comboIndex = PlayerHelper.getComboIndex(player);
         final int weaponLevel = Math.max(1, BondingManager.getWeaponLevel(offHandOnly ? secondaryWeapon : player.getMainHandItem()));
 
-        boolean filterUnarmedLeft = !offHandOnly
-                && mainOverride != null
-                && mainOverride.itemCategory == ItemCategory.UNARMED
-                && !player.getOffhandItem().isEmpty();
-
         List<WeaponComboStep> validSteps = comboList.stream()
                 .filter(s -> weaponLevel >= (s.requiredLevel != null ? s.requiredLevel : 0))
-                .filter(s -> !filterUnarmedLeft || s.usedHand != UsedHand.LEFT)
                 .toList();
         if (validSteps.isEmpty()) return;
 
