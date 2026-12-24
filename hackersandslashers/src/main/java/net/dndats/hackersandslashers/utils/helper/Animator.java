@@ -25,9 +25,6 @@ import static net.dndats.hackersandslashers.animations.PlayerAnimator.ACTION_LAY
 import static net.dndats.hackersandslashers.animations.PlayerAnimator.ATTACK_LAYER;
 import static net.dndats.hackersandslashers.animations.PlayerAnimator.DEFENSE_LAYER;
 
-/**
- * Client-side animation utility helper for triggering combat, defense, and dodge animations.
- */
 @OnlyIn(Dist.CLIENT)
 public class Animator {
 
@@ -47,12 +44,24 @@ public class Animator {
         AnimationHelper.playAnimation(player, animationKey, speed, shouldMirror, ATTACK_LAYER);
     }
 
-    /**
-     * Sets the playback speed of the active attack animation dynamically.
-     *
-     * @param player The client player.
-     * @param speed The target animation playback speed.
-     */
+    public static void playAttackAnimation(
+            Player player,
+            String thirdPersonAnimation,
+            @Nullable String firstPersonAnimation,
+            float speed,
+            boolean shouldMirror
+    ) {
+        AnimationHelper.playAnimation(
+                player,
+                thirdPersonAnimation,
+                firstPersonAnimation,
+                thirdPersonAnimation,
+                speed,
+                shouldMirror,
+                ATTACK_LAYER
+        );
+    }
+
     public static void setAttackAnimationSpeed(Player player, float speed) {
         if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
         var controller = PlayerAnimationAccess.getPlayerAnimationLayer(clientPlayer, ATTACK_LAYER);

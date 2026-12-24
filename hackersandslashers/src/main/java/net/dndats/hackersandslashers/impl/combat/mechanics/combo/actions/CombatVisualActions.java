@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.common.network.packets.S2C_PacketClientCancelAnimation;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayCameraShake;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketTriggerClientScriptAction;
@@ -120,6 +121,33 @@ public final class CombatVisualActions {
             if (bridge != null) {
                 String serverAnim = audience == ActionAudience.SELF ? null : anim;
                 bridge.playClientAnimation(player, anim, animFp, serverAnim, speed, mirror, layer);
+            }
+        }
+    }
+
+    @HnsAction(value = "cancelAnimation", supportsAudience = true, visualSafe = true)
+    public static void cancelAnimation(
+            CombatContext context,
+            ActionParams params,
+            @HnsParam(value = "layer", defaultString = "") String layer
+    ) {
+        Player player = CombatActionSupport.resolvePlayerActor(context);
+        if (player == null) {
+            return;
+        }
+        ResourceLocation layerId = CombatActionSupport.resolveAnimationLayerId(layer);
+        ActionAudience audience = CombatActionSupport.resolveAudience(params);
+        if (player instanceof ServerPlayer sp) {
+            S2C_PacketClientCancelAnimation packet = new S2C_PacketClientCancelAnimation(sp.getId(), layerId);
+            if (audience == ActionAudience.SELF) {
+                PacketDistributor.sendToPlayer(sp, packet);
+            } else {
+                PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, packet);
+            }
+        } else if (player.level().isClientSide()) {
+            ClientScriptActionBridge bridge = ClientScriptActionBridge.Holder.get();
+            if (bridge != null) {
+                bridge.cancelClientAnimation(player, layerId);
             }
         }
     }
@@ -278,9 +306,6 @@ public final class CombatVisualActions {
         }
     }
 
-    /**
-     * Dispatches the dedicated client-side hitstop visual effect to an attacking player.
-     */
     public static void sendHitStop(@Nullable ServerPlayer player, @Nullable Entity target, int ticks) {
         if (player == null || player.connection == null || ticks <= 0) {
             return;
@@ -293,9 +318,6 @@ public final class CombatVisualActions {
         PacketDistributor.sendToPlayer(player, new S2C_PacketTriggerClientScriptAction("hitstop", payload.toString()));
     }
 
-    /**
-     * Constructs a {@link DummyVfxEntity} anchored at the given entity using standard VFX parameters.
-     */
     @Nullable
     public static DummyVfxEntity createVfxEntity(Entity anchor, JsonObject params) {
         JsonObject resolved = VfxDefinitionHelper.resolveWorldVfxParams(params);

@@ -24,34 +24,17 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * Centralized logging utility for HnScript and host mods.
- * Provides formatted console visual boxes for exceptions and datapack diagnostics,
- * rate-limiting duplicate errors, and delivering in-game notifications to operators.
- */
 public class FancyLogger {
 
     public static final String DEFAULT_BRAND = "HNSCRIPT";
     public static final String DEFAULT_CHAT_TAG = "HnScript";
 
-    /**
-     * Severity level for datapack issues.
-     */
     public enum IssueSeverity {
         ERROR,
         WARN,
         INFO
     }
 
-    /**
-     * Represents a single detected issue during datapack loading or validation.
-     *
-     * @param severity The severity of the issue (ERROR, WARN, INFO).
-     * @param category The functional category (e.g. PRESET, MOVE, FIGHT_STYLE, TRAIL).
-     * @param fileId The ResourceLocation or file identifier where the issue occurred.
-     * @param message Detailed description of the error or inconsistency.
-     * @param suggestion Actionable recommendation for fixing the issue.
-     */
     public record DatapackIssue(
             IssueSeverity severity,
             String category,
@@ -150,9 +133,6 @@ public class FancyLogger {
         return formatConsoleBox(e, playerName, trace, errorId, DEFAULT_BRAND);
     }
 
-    /**
-     * Formats an exception into a decorated console box with a configurable header brand label.
-     */
     public static String formatConsoleBox(Exception e, @Nullable String playerName, @Nullable StackTraceElement trace,
             @Nullable String errorId, @Nullable String brandTitle) {
         String resolvedBrand = (brandTitle != null && !brandTitle.isBlank()) ? brandTitle.trim() : DEFAULT_BRAND;
@@ -321,47 +301,20 @@ public class FancyLogger {
         return Command.SINGLE_SUCCESS;
     }
 
-    /**
-     * Records a datapack loading or validation error.
-     *
-     * @param category The issue category (e.g., "PRESET", "MOVE").
-     * @param fileId The affected file identifier or ResourceLocation string.
-     * @param message Explanation of the failure.
-     * @param suggestion Recommended resolution step.
-     */
     public static void recordDatapackError(String category, String fileId, String message, @Nullable String suggestion) {
         recordDatapackIssue(new DatapackIssue(IssueSeverity.ERROR, category, fileId, message, suggestion));
     }
 
-    /**
-     * Records a datapack loading or validation warning.
-     *
-     * @param category The issue category (e.g., "PRESET", "MOVE").
-     * @param fileId The affected file identifier or ResourceLocation string.
-     * @param message Explanation of the warning.
-     * @param suggestion Recommended resolution step.
-     */
     public static void recordDatapackWarn(String category, String fileId, String message, @Nullable String suggestion) {
         recordDatapackIssue(new DatapackIssue(IssueSeverity.WARN, category, fileId, message, suggestion));
     }
 
-    /**
-     * Adds an issue to the pending diagnostics queue.
-     *
-     * @param issue The issue to record.
-     */
     public static void recordDatapackIssue(DatapackIssue issue) {
         if (issue != null) {
             pendingDatapackIssues.add(issue);
         }
     }
 
-    /**
-     * Formats a collection of datapack diagnostic issues into a decorated ASCII box.
-     *
-     * @param issues The list of issues to display.
-     * @return Formatted multi-line string representing the diagnostic report.
-     */
     public static String formatDatapackReportBox(List<DatapackIssue> issues) {
         String comment = getRandomWittyComment();
         StringBuilder sb = new StringBuilder("\n");
@@ -385,19 +338,10 @@ public class FancyLogger {
         return sb.toString();
     }
 
-    /**
-     * Returns whether any pending datapack validation issues have not yet been flushed.
-     */
     public static boolean hasPendingDatapackIssues() {
         return !pendingDatapackIssues.isEmpty();
     }
 
-    /**
-     * Flushes all queued datapack validation issues, printing a consolidated diagnostic box
-     * to the server console and notifying the triggering player if they are an operator.
-     *
-     * @param player Optional player who triggered the reload.
-     */
     public static void flushDatapackDiagnostics(@Nullable Player player) {
         if (pendingDatapackIssues.isEmpty()) {
             lastReportedIssues = List.of();
@@ -424,19 +368,10 @@ public class FancyLogger {
         }
     }
 
-    /**
-     * Returns an unmodifiable snapshot of the issues reported in the last diagnostics flush.
-     */
     public static List<DatapackIssue> getLastReportedIssues() {
         return lastReportedIssues;
     }
 
-    /**
-     * Notifies an operator upon connection or synchronization if issues were detected
-     * during the last datapack reload.
-     *
-     * @param player The player to notify.
-     */
     public static void notifyOperatorIfIssues(Player player) {
         if (!lastReportedIssues.isEmpty() && player instanceof ServerPlayer sp && sp.hasPermissions(2)) {
             boolean hasErrors = lastReportedIssues.stream().anyMatch(i -> i.severity() == IssueSeverity.ERROR);

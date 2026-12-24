@@ -24,6 +24,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.unarmed.UnarmedCombatManager;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.dndats.hackersandslashers.utils.helper.Animator;
@@ -136,12 +137,17 @@ public class ClientHandler {
         }
     }
 
-
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         CameraEffects.tick();
         SpeedLineRenderer.tick();
         ComboManager.handleComboReset(event);
+        Minecraft mc = Minecraft.getInstance();
+        UnarmedCombatManager.tick(mc.player, mc.hitResult, mc.isPaused(), target -> {
+            if (mc.gameMode != null && mc.player != null) {
+                mc.gameMode.attack(mc.player, target);
+            }
+        });
         EnergyManager.updateStaggerTimer();
         EnvelopmentManager.tickClient();
         PlayerVfxManager.tick();
@@ -234,29 +240,12 @@ public class ClientHandler {
         }
     }
 
-    // ─── Hit Stop: Timer Tick ──────────────────────────────────────────────────
-
-    /**
-     * Decrementa o timer do Hit Stop a cada tick do client.
-     * Usa ClientTickEvent.Pre para garantir que o estado é atualizado ANTES
-     * de qualquer lógica de animação/render no mesmo frame.
-     */
     @SubscribeEvent
     public static void onHitStopTick(ClientTickEvent.Pre event) {
         HitStopManager.tick();
     }
 
-    // ─── Hit Stop: Freeze da Vítima ───────────────────────────────────────────
-
-    /**
-     * Intercepta o render de LivingEntities para congelar a pose do modelo
-     * da vítima durante o hit stop.
-     *
-     * IMPORTANTE: NÃO cancela o evento (setCanceled) — isso faria o mob sumir
-     * e impediria o DamageFlashLayer de ser renderizado. Em vez disso,
-     * sobrescrevemos a WalkAnimationState com o snapshot capturado no trigger,
-     * fazendo o modelo virar uma "estátua" com a pose do impacto.
-     */
+    // Do not cancel RenderLivingEvent.Pre (hides the mob and skips DamageFlashLayer); lock interpolation instead
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRenderLivingPre(RenderLivingEvent.Pre<?, ?> event) {
         if (!HitStopManager.isActive()) return;
@@ -264,19 +253,15 @@ public class ClientHandler {
         LivingEntity entity = event.getEntity();
         if (entity == null || entity != HitStopManager.getFrozenTarget()) return;
 
-        // 1. Congela a interpolação de movimento físico!
-        // Impede que o mob deslize para trás com o knockback durante o Hit Stop
         entity.xo = entity.getX();
         entity.yo = entity.getY();
         entity.zo = entity.getZ();
 
-        // 2. Congela a interpolação de rotação (cabeça, corpo e visão)
         entity.yBodyRotO = entity.yBodyRot;
         entity.yHeadRotO = entity.yHeadRot;
         entity.xRotO = entity.getXRot();
         entity.yRotO = entity.getYRot();
 
-        // 3. Trava a animação de andar das pernas e braços
         entity.walkAnimation.setSpeed(0.0f);
     }
 
@@ -325,12 +310,6 @@ public class ClientHandler {
         CameraEffects.applyFovEffects(event);
     }
 
-    /**
-     * Intercepts post-tick processing on client-side player entities to maintain
-     * deterministic body axis alignment during attacks and manage flinch/stagger cancellations.
-     *
-     * @param event The entity post-tick event.
-     */
     @SubscribeEvent
     public static void onEntityTickClient(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof AbstractClientPlayer player) {

@@ -2,16 +2,20 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.events.ActionAudience;
 import net.dndats.hnscript.utils.helper.HnsActionHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Locale;
 
 public final class CombatActionSupport {
 
@@ -131,5 +135,20 @@ public final class CombatActionSupport {
         }
 
         return new Vec3(ix, iy, iz).yRot(yawRad);
+    }
+
+    @Nullable
+    public static ResourceLocation resolveAnimationLayerId(@Nullable String layer) {
+        if (layer == null || layer.isBlank()) {
+            return null;
+        }
+        return switch (layer.trim().toUpperCase(Locale.ROOT)) {
+            case "ACTION", "ACTION_LAYER" -> ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "action_layer");
+            case "ATTACK", "ATTACK_LAYER" -> ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_layer");
+            case "DEFENSE", "DEFENSE_LAYER" -> ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "defense_layer");
+            case "DODGE", "DODGE_LAYER" -> ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "dodge_layer");
+            case "POSE", "POSE_ACTION", "POSE_ACTION_LAYER" -> ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "pose_action_layer");
+            default -> null;
+        };
     }
 }

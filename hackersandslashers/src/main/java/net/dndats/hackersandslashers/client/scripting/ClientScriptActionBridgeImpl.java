@@ -2,7 +2,6 @@ package net.dndats.hackersandslashers.client.scripting;
 
 import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.afterimage.AfterimageManager;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
@@ -16,6 +15,7 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatSta
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.EnvelopmentManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions.CombatActionSupport;
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
@@ -36,10 +36,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Client-only implementation of {@link ClientScriptActionBridge} safely encapsulating all
- * {@code @OnlyIn(Dist.CLIENT)} combat state, movement VFX, envelopment, and HUD calls.
- */
 @OnlyIn(Dist.CLIENT)
 public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
 
@@ -185,20 +181,17 @@ public class ClientScriptActionBridgeImpl implements ClientScriptActionBridge {
         if (player == null || thirdPersonAnimationId == null || thirdPersonAnimationId.isBlank()) {
             return;
         }
-        ResourceLocation explicitLayer = null;
-        if (layer != null && !layer.isBlank()) {
-            String normalized = layer.trim().toUpperCase(Locale.ROOT);
-            explicitLayer = switch (normalized) {
-                case "ACTION", "ACTION_LAYER" -> PlayerAnimator.ACTION_LAYER;
-                case "ATTACK", "ATTACK_LAYER" -> PlayerAnimator.ATTACK_LAYER;
-                case "DEFENSE", "DEFENSE_LAYER" -> PlayerAnimator.DEFENSE_LAYER;
-                case "DODGE", "DODGE_LAYER" -> PlayerAnimator.DODGE_LAYER;
-                case "POSE", "POSE_ACTION", "POSE_ACTION_LAYER" -> PlayerAnimator.POSE_ACTION_LAYER;
-                default -> null;
-            };
-        }
+        ResourceLocation explicitLayer = CombatActionSupport.resolveAnimationLayerId(layer);
         String serverAnim = (serverAnimationId != null && !serverAnimationId.isBlank()) ? serverAnimationId : thirdPersonAnimationId;
         AnimationHelper.playAnimation(player, thirdPersonAnimationId, firstPersonAnimationId, serverAnim, speed, mirror, explicitLayer);
+    }
+
+    @Override
+    public void cancelClientAnimation(Player player, @Nullable ResourceLocation layerId) {
+        if (player == null) {
+            return;
+        }
+        AnimationHelper.cancelAnimation(player, layerId);
     }
 }
 

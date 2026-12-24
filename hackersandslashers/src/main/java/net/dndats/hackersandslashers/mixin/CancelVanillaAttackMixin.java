@@ -41,7 +41,10 @@ public abstract class CancelVanillaAttackMixin {
         }
 
         if (!ItemHelper.canComboSystemHandleAttack(player)) {
-            UnarmedCombatManager.handleClientStartAttack(player, mc.hitResult);
+            if (UnarmedCombatManager.handleClientStartAttack(player, mc.hitResult)) {
+                cir.setReturnValue(false);
+                cir.cancel();
+            }
             return;
         }
 
@@ -96,6 +99,5 @@ public abstract class CancelVanillaAttackMixin {
             ComboManager.comboBehavior();
         }
     }
-
 
 }

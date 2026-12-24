@@ -1,0 +1,36 @@
+fightstyle {
+    setup {
+        stances {
+            onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
+            onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
+            onRoll = "hackersandslashers:roll_front"
+            onAirRoll = "hackersandslashers:roll_front"
+        }
+
+        moveset {
+            onBasicAttack = [
+                {
+                    attack = "hackersandslashers:hnsattack_punch"
+                    hitType = "ON_HIT"
+                    knockbackMultiplier = 0.8
+                    attackRange = 1.8
+                    usedHand = "RIGHT"
+                    weaponSounds {
+                        swing = ["hackersandslashers:punch_swing"]
+                    }
+                },
+                {
+                    attack = "hackersandslashers:hnsattack_punch"
+                    hitType = "ON_HIT"
+                    knockbackMultiplier = 0.8
+                    attackRange = 2.5
+                    usedHand = "LEFT"
+                    mirror = true
+                    weaponSounds {
+                        swing = ["hackersandslashers:punch_swing"]
+                    }
+                }
+            ]
+        }
+    }
+}
