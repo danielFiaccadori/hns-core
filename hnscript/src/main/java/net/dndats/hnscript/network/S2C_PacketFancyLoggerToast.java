@@ -13,10 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Server-to-client payload that delivers structured exception and datapack diagnostic
- * notifications to operators for rendering in the animated top-left 9-slice toast overlay.
- */
 public record S2C_PacketFancyLoggerToast(
         ToastKind kind,
         String signature,
@@ -27,24 +23,11 @@ public record S2C_PacketFancyLoggerToast(
         List<ToastEntry> entries
 ) implements CustomPacketPayload {
 
-    /**
-     * Category of toast notification.
-     */
     public enum ToastKind {
         EXCEPTION,
         DATAPACK_REPORT
     }
 
-    /**
-     * A single inspectable line item displayed when the toast is expanded.
-     *
-     * @param severity       Severity level coloring the entry badge.
-     * @param badge          Short category or field label (e.g. "CONTEXT", "LOCATION", "MOVE").
-     * @param primaryText    Primary identifier or value (e.g. file ID, class/method, error message).
-     * @param detailText     Optional explanation or secondary detail line.
-     * @param suggestionText Optional actionable recommendation line.
-     * @param copyPayload    Clipboard string copied when the operator clicks this entry in chat mode.
-     */
     public record ToastEntry(
             FancyLogger.IssueSeverity severity,
             String badge,
@@ -119,9 +102,6 @@ public record S2C_PacketFancyLoggerToast(
         return TYPE;
     }
 
-    /**
-     * Client-side consumer bridge populated on {@code Dist.CLIENT} so server classloading stays isolated.
-     */
     public static final class HnsClientToastBridge {
         private static volatile Consumer<S2C_PacketFancyLoggerToast> handler;
 

@@ -1,7 +1,6 @@
 package net.dndats.hackersandslashers.common.setup;
 import net.dndats.hackersandslashers.config.ServerConfig;
 
-
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;

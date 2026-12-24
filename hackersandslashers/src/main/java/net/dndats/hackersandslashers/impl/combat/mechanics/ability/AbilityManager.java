@@ -30,16 +30,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * Unified runtime manager governing the activation, cooldowns, active durations, and
- * lifecycle event dispatching ({@code PRE} / {@code DURING} / {@code POST}) for all
- * triggerable {@link Ability} instances ({@code ACTIVE} skills and {@code ULTIMATE} finishers).
- */
 public final class AbilityManager {
 
-    /**
-     * Tracks an ongoing timed ability execution attached to a player.
-     */
     public static final class ActiveAbilityInstance {
         private final ResourceLocation id;
         private final Ability ability;
@@ -117,16 +109,10 @@ public final class AbilityManager {
             return Math.max(0, this.styleDrainStart - this.styleDrainAmount);
         }
 
-        /**
-         * Computes the proportional Style Points remaining for the current tick of a timed ultimate.
-         */
         public int computeTargetStylePoints() {
             return computeTargetStylePointsForRemaining(this.remainingTicks);
         }
 
-        /**
-         * Computes the proportional Style Points corresponding to an explicit remaining tick count.
-         */
         public int computeTargetStylePointsForRemaining(int remaining) {
             if (!hasStyleDrain()) {
                 return this.styleDrainStart;
@@ -150,22 +136,10 @@ public final class AbilityManager {
     private AbilityManager() {
     }
 
-    /**
-     * Attempts to activate the triggerable ability bound to {@code keybind} (e.g. {@code "ultimate"},
-     * {@code "ability_1"}..{@code "ability_4"}) on {@code player}.
-     *
-     * @return {@code true} if activation succeeded.
-     */
     public static boolean activateByKeybind(@Nullable Player player, @Nullable String keybind) {
         return activateByKeybind(player, keybind, Collections.emptyMap());
     }
 
-    /**
-     * Attempts to activate the triggerable ability bound to {@code keybind} (e.g. {@code "ultimate"},
-     * {@code "ability_1"}..{@code "ability_4"}) on {@code player}, forwarding client trigger parameters.
-     *
-     * @return {@code true} if activation succeeded.
-     */
     public static boolean activateByKeybind(
             @Nullable Player player,
             @Nullable String keybind,
@@ -191,16 +165,10 @@ public final class AbilityManager {
         return false;
     }
 
-    /**
-     * Legacy helper alias triggering the weapon's bound {@code "ultimate"} keybind.
-     */
     public static void consumeStyle(@Nullable Player player) {
         activateByKeybind(player, "ultimate");
     }
 
-    /**
-     * Attempts to activate a standalone {@link Ability} with no weapon parameter overrides.
-     */
     public static boolean tryActivateAbility(@Nullable Player player, @Nullable Ability ability) {
         if (ability == null) {
             return false;
@@ -208,19 +176,10 @@ public final class AbilityManager {
         return tryActivateAbility(player, new ResolvedAbility(ability, null, true, ability.getKeybind()));
     }
 
-    /**
-     * Validates cooldowns and resource costs, consumes resources, starts any configured duration timer,
-     * and dispatches {@code Ability.PRE} (and immediate {@code Ability.POST} for instant abilities).
-     */
     public static boolean tryActivateAbility(@Nullable Player player, @Nullable ResolvedAbility resolved) {
         return tryActivateAbility(player, resolved, Collections.emptyMap());
     }
 
-    /**
-     * Validates cooldowns and resource costs, consumes resources, starts any configured duration timer,
-     * and dispatches {@code Ability.PRE} (and immediate {@code Ability.POST} for instant abilities)
-     * with optional trigger-time parameters (such as movement direction and attack state).
-     */
     public static boolean tryActivateAbility(
             @Nullable Player player,
             @Nullable ResolvedAbility resolved,
@@ -298,9 +257,6 @@ public final class AbilityManager {
         return true;
     }
 
-    /**
-     * Ticks all active ability durations and cooldown timers for {@code player} each server tick.
-     */
     public static void tickAbilities(@Nullable Player player) {
         if (player == null || (player.level() != null && player.level().isClientSide())) {
             return;
@@ -335,9 +291,6 @@ public final class AbilityManager {
         }
     }
 
-    /**
-     * Ends a single active ability instance, dispatching {@code Ability.POST} and clearing any ultimate stance state.
-     */
     public static void endActiveAbility(@Nullable Player player, @Nullable ActiveAbilityInstance instance) {
         if (player == null || instance == null) {
             return;
@@ -377,9 +330,6 @@ public final class AbilityManager {
         }
     }
 
-    /**
-     * Checks whether the player switched hotbar slots, resetting Style and cancelling weapon-bound active abilities.
-     */
     public static void checkWeaponSlotChange(@Nullable Player player) {
         if (player == null || (player.level() != null && player.level().isClientSide())) {
             return;
@@ -392,16 +342,10 @@ public final class AbilityManager {
         }
     }
 
-    /**
-     * Cancels all active weapon-bound abilities on {@code player} while keeping rune/passive abilities intact.
-     */
     public static void cancelWeaponBoundAbilities(@Nullable Player player) {
         cancelMatchingAbilities(player, true);
     }
 
-    /**
-     * Cancels every active ability running on {@code player} (e.g. on death or item toss).
-     */
     public static void cancelAllAbilities(@Nullable Player player) {
         cancelMatchingAbilities(player, false);
     }
@@ -447,11 +391,6 @@ public final class AbilityManager {
         }
     }
 
-    /**
-     * Reconciles persisted ultimate and Style state when a player logs into a world,
-     * clearing any stale {@code IS_ULTIMATE_ACTIVE} flag left behind from a prior session
-     * and syncing authoritative values to the client.
-     */
     public static void reconcilePlayerStateOnLogin(@Nullable Player player) {
         if (player == null || (player.level() != null && player.level().isClientSide())) {
             return;
@@ -486,9 +425,6 @@ public final class AbilityManager {
         return list != null ? Collections.unmodifiableList(list) : List.of();
     }
 
-    /**
-     * Replaces the client-mirrored active ability instances from the server's active ID list.
-     */
     public static void applySyncedActiveAbilities(@Nullable Player player, @Nullable List<ResourceLocation> activeAbilityIds) {
         if (player == null) {
             return;
@@ -579,12 +515,6 @@ public final class AbilityManager {
         return getRemainingCooldownTicks(player, abilityId) > 0;
     }
 
-    /**
-     * Clears any active cooldown for {@code abilityId} on {@code player} and synchronizes the reset to the client.
-     *
-     * @param player    Target player.
-     * @param abilityId Identifier of the ability whose cooldown should be cleared.
-     */
     public static void resetCooldown(@Nullable Player player, @Nullable ResourceLocation abilityId) {
         if (player == null || abilityId == null) {
             return;
@@ -618,9 +548,6 @@ public final class AbilityManager {
         syncCooldownToClient(player, abilityId, ticks);
     }
 
-    /**
-     * Applies a server-synchronized cooldown tick value on the client side.
-     */
     public static void applySyncedCooldown(@Nullable Player player, @Nullable ResourceLocation abilityId, int remainingTicks) {
         if (player == null || abilityId == null) {
             return;
@@ -638,9 +565,6 @@ public final class AbilityManager {
         CLIENT_COOLDOWNS.computeIfAbsent(player.getUUID(), id -> new ConcurrentHashMap<>()).put(abilityId, remainingTicks);
     }
 
-    /**
-     * Advances client-mirrored ability cooldown timers each client tick.
-     */
     public static void tickClientCooldowns(@Nullable Player player) {
         if (player == null || player.level() == null || !player.level().isClientSide()) {
             return;

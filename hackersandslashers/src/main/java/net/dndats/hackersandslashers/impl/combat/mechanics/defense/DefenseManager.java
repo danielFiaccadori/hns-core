@@ -48,10 +48,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
-/**
- * Central manager responsible for core base defense mechanics: continuous directional blocking,
- * post-mitigation energy consumption, guard break handling, and {@code Defense} event dispatching.
- */
 public class DefenseManager {
 
     private static final int DEFAULT_COOLDOWN_TICKS = 20;
@@ -69,15 +65,6 @@ public class DefenseManager {
         return DEFAULT_COOLDOWN_TICKS;
     }
 
-    /**
-     * Evaluates incoming damage for a defending player on the server.
-     * Any directional attack within the 180-degree frontal arc (regardless of damage source type)
-     * is negated 100% by spending energy equal to the post-mitigation damage.
-     * If available energy is lower than the cost, guard breaks, draining remaining energy,
-     * applying Stagger, firing {@code onDefenseBreak}, and letting the full blow land.
-     *
-     * @param event The incoming damage event.
-     */
     public static void handleIncomingDamage(LivingIncomingDamageEvent event) {
         if (event.isCanceled() || event.getAmount() <= 0.0f) {
             return;
@@ -165,16 +152,6 @@ public class DefenseManager {
         );
     }
 
-    /**
-     * Checks whether a damage origin lies within the defender's 180-degree frontal arc
-     * and did not originate from fall damage, non-directional effects, or directly beneath the player.
-     *
-     * @param playerPos    Defender world position.
-     * @param lookAngle    Defender look vector.
-     * @param sourcePos    Damage origin position from {@link DamageSource#getSourcePosition()}.
-     * @param isFallDamage True when the damage carries {@link DamageTypeTags#IS_FALL}.
-     * @return {@code true} if the hit can be blocked from the front.
-     */
     public static boolean isFrontalAttack(Vec3 playerPos, Vec3 lookAngle, @Nullable Vec3 sourcePos, boolean isFallDamage) {
         if (isFallDamage || playerPos == null || lookAngle == null || sourcePos == null) {
             return false;
@@ -200,15 +177,6 @@ public class DefenseManager {
         return horizDot >= 0.0;
     }
 
-    /**
-     * Estimates the damage remaining after the defender's armor, protection enchantments,
-     * and Resistance status effect so blocking energy costs scale with defensive stats.
-     *
-     * @param defender  The defending entity.
-     * @param source    Incoming damage source.
-     * @param rawDamage Damage amount prior to reductions.
-     * @return Post-mitigation damage cost in energy units.
-     */
     public static float calculatePostMitigationDamage(LivingEntity defender, DamageSource source, float rawDamage) {
         if (defender == null || rawDamage <= 0.0f) {
             return 0.0f;
@@ -238,17 +206,6 @@ public class DefenseManager {
         return applyPostArmorMitigation(damage, protectionFactor, resistanceAmplifier, bypassEnchantments, bypassResistance);
     }
 
-    /**
-     * Pure calculation helper applying Protection enchantment reduction and Resistance effect reduction
-     * after armor absorption.
-     *
-     * @param postArmorDamage     Damage remaining after armor absorption.
-     * @param protectionFactor    Total enchantment damage protection factor.
-     * @param resistanceAmplifier Amplifier of {@link MobEffects#DAMAGE_RESISTANCE}, or {@code -1} if absent.
-     * @param bypassEnchantments  Whether the source bypasses enchantments.
-     * @param bypassResistance    Whether the source bypasses resistance.
-     * @return Final post-mitigation damage (>= 0).
-     */
     public static float applyPostArmorMitigation(
             float postArmorDamage,
             float protectionFactor,
@@ -267,13 +224,6 @@ public class DefenseManager {
         return Math.max(0.0f, damage);
     }
 
-    /**
-     * Updates the server-side defensive stance, firing {@code onDefenseStart} on entry
-     * and {@code onDefenseEnd} on normal exit. Transitions are idempotent.
-     *
-     * @param player    The server player entering or exiting defense.
-     * @param defending {@code true} to begin defending, {@code false} to stop defending.
-     */
     public static void setDefendingServer(ServerPlayer player, boolean defending) {
         if (player == null) {
             return;
@@ -302,23 +252,10 @@ public class DefenseManager {
         }
     }
 
-    /**
-     * Initiates or releases defense from the client side and synchronizes state to the server.
-     *
-     * @param ignoredWindow    Legacy duration parameter retained for caller compatibility.
-     * @param player           The client player.
-     * @param isDefensiveState {@code true} to enter defense, {@code false} to release.
-     */
     public static void triggerDefensive(int ignoredWindow, Player player, boolean isDefensiveState) {
         triggerDefensive(player, isDefensiveState);
     }
 
-    /**
-     * Initiates or releases defense from the client side and synchronizes state to the server.
-     *
-     * @param player           The client player.
-     * @param isDefensiveState {@code true} to enter defense, {@code false} to release.
-     */
     public static void triggerDefensive(Player player, boolean isDefensiveState) {
         if (player == null) {
             return;
@@ -343,13 +280,6 @@ public class DefenseManager {
         }
     }
 
-    /**
-     * Determines whether the player can initiate defense.
-     * Prevents defending while staggered, crouching, dodging, mounted, or inside an active attack hitbox.
-     *
-     * @param player The target player.
-     * @return {@code true} if eligible to defend.
-     */
     public static boolean canDefend(Player player) {
         if (player == null) {
             return false;
@@ -376,11 +306,6 @@ public class DefenseManager {
                 && canDefendWithOffhandItem(player);
     }
 
-    /**
-     * Cancels active defense state and synchronizes client/server appropriately.
-     *
-     * @param player The defending player.
-     */
     public static void cancel(Player player) {
         if (player == null) {
             return;
@@ -399,16 +324,6 @@ public class DefenseManager {
         PacketDistributor.sendToServer(new C2S_PacketSetPlayerParry(playerData));
     }
 
-    /**
-     * Breaks an active shield block or HnS weapon guard on {@code target}, puts the shield on cooldown,
-     * applies {@link ModMobEffects#STAGGER}, and fires {@code onDefenseBreak} when applicable.
-     *
-     * @param target              Guarding entity whose defense is being broken.
-     * @param breaker             Optional attacking player credited with the guard break.
-     * @param staggerTicks        Duration in ticks of {@link ModMobEffects#STAGGER} to apply (0 to skip).
-     * @param shieldCooldownTicks Cooldown in ticks applied to the target's active shield item (0 to skip).
-     * @return {@code true} if {@code target} was actively blocking/guarding and was broken.
-     */
     public static boolean breakGuard(
             @Nullable LivingEntity target,
             @Nullable Player breaker,
@@ -493,10 +408,6 @@ public class DefenseManager {
         return params;
     }
 
-    /**
-     * Checks whether a damage source represents a direct melee strike from a living attacker
-     * rather than a projectile, explosion, sonic boom, fire, or indirect hazard.
-     */
     public static boolean isMeleeAttack(@Nullable DamageSource source) {
         if (source == null || !source.isDirect()) {
             return false;

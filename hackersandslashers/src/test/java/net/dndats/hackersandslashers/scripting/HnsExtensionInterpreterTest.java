@@ -42,8 +42,6 @@ import org.junit.jupiter.api.BeforeAll;
 
 public class HnsExtensionInterpreterTest {
 
-
-
     @Test
     public void printRenderTarget() throws Exception {
         // Disassemble _blitToScreen or inspect

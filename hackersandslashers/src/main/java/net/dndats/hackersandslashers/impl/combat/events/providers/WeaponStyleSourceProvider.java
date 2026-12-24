@@ -21,10 +21,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Provides the active weapon {@link CombatItem} and its resolved or redirected {@link FightStyle}
- * as weapon-bound {@link ResolvedEventSource} entries.
- */
 public final class WeaponStyleSourceProvider implements CombatEventSourceProvider {
 
     @Override

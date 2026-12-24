@@ -30,12 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Tests covering Phase B unified {@code ability} architecture:
- * removal of legacy ability/ultimate split, {@link AbilityType} polymorphism,
- * {@link AbilityActivationComponent} composable {@code cost} blocks, {@code param var} inside ultimates,
- * and unified {@link AbilityLoader} discovery across {@code abilities/} and {@code ultimates/}.
- */
 public class PhaseBAbilityUnificationTest {
 
     @Test

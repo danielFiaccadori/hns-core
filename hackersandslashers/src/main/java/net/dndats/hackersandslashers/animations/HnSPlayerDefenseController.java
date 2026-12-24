@@ -14,10 +14,6 @@ import net.dndats.hackersandslashers.animations.modifiers.CrosshairAimModifier;
 import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.hackersandslashers.animations.modifiers.RidingLegModifier;
 
-/**
- * Animation controller dedicated to parry, guard, and defensive stance animations
- * on {@link PlayerAnimator#DEFENSE_LAYER}.
- */
 public class HnSPlayerDefenseController extends HnSPlayerBaseController {
 
     public final DynamicAttackSpeedModifier speedModifier;

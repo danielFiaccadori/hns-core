@@ -1,0 +1,104 @@
+weapon_vfx {
+    setup {
+        layers = [
+            {
+                id = "motion"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_motion1.png",
+                    "hackersandslashers:textures/vfx/trail_motion2.png",
+                    "hackersandslashers:textures/vfx/trail_motion3.png"
+                ]
+                durationMultiplier = 0.5
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    opacity = 1.0
+                }
+            },
+            {
+                id = "base1"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_slash_pole.png"
+                ]
+                durationMultiplier = 0.5
+                renderParameters {
+                    textureSmoothing = true
+                    channels = fade_out
+                    opacity = 1.0
+                }
+            },
+            {
+                id = "base2"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_smash.png"
+                ]
+                durationMultiplier = 0.5
+                renderParameters {
+                    textureSmoothing = true
+                    channels = fade_out
+                    transparencyModifier = "haze"
+                    opacity = 0.25
+                }
+            }
+        ]
+    }
+
+    terrainSliceParticles {
+        id = "terrain"
+        textures = [
+            "hackersandslashers:textures/vfx/terrain_slice.png"
+        ]
+        durationMultiplier = 1.0
+        scaleMultiplier = 3.0
+        renderParameters {
+            textureSmoothing = true
+            channels = fade_out
+            opacity = 0.6
+        }
+    }
+
+    impactParticles {
+        id = "impact"
+        renderParameters {
+            textureSmoothing = true
+            channels = additive_steady
+            opacity = 1.0
+        }
+        variants = [
+            {
+                condition = "minecraft:sharpness"
+                textures = [
+                    "hackersandslashers:textures/vfx/sharpness_slice.png"
+                ]
+                durationMultiplier = 0.25
+                scaleMultiplier = 1.0
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    color = [
+                        "#ffffff",
+                        "#8fb0ff",
+                        "#004bff"
+                    ]
+                }
+            },
+            {
+                textures = [
+                    "hackersandslashers:textures/vfx/slash_impact1.png"
+                ]
+                durationMultiplier = 0.35
+                scaleMultiplier = 1.25
+                animation {
+                    columns = 3
+                    rows = 2
+                    totalFrames = 6
+                    interpolate = true
+                }
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                }
+            }
+        ]
+    }
+}

@@ -20,30 +20,15 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-
-/**
- * Analyzes weapon item textures to extract blade boundaries and dominant color.
- * Results are cached per Item type.
- *
- * <p>The heuristic uses a <b>color-contrast-dominant</b> approach (80% color / 20% structure)
- * and walks from the weapon tip inward to correctly handle weapons with dual guards.</p>
- */
 public class WeaponAnalyzerCache {
 
-    /**
-     * Represents a multi-stop color gradient along the blade from base to tip.
-     */
     public static class BladeColorProfile {
-        /** Colors along the blade from base (0.0) to tip (1.0). */
         public final List<Integer> colors;
 
-        /** Normalized gradient stop positions matching each color in [0.0 .. 1.0]. */
         public final List<Float> positions;
 
-        /** Dominant blade body color (darker/weighty). */
         public final int darkBodyColor;
 
-        /** Peak brightness/saturation color at the tip. */
         public final int brightTipColor;
 
         public BladeColorProfile(List<Integer> colors, List<Float> positions, int darkBodyColor, int brightTipColor) {
@@ -59,42 +44,30 @@ public class WeaponAnalyzerCache {
     }
 
     public static class WeaponAnalysis {
-        /** Dominant weapon color (ARGB packed int). */
         public final int color;
 
-        /** Multi-stop vertical color gradient profile extracted from blade texture. */
         public final BladeColorProfile colorProfile;
 
-        /** Trail blade start ratio (0.0 = weapon bottom, 1.0 = weapon tip). */
         public final float bladeStartRatio;
 
-        /** Trail blade end ratio — always 1.0 (tip). */
         public final float bladeEndRatio;
 
-        /** Hitbox start ratio — always 0.0 (full weapon bottom). */
         public final float weaponStartRatio;
 
-        /** Hitbox end ratio — always 1.0 (full weapon tip). */
         public final float weaponEndRatio;
 
-        /** Model scale factor derived from BakedModel transforms. */
         public final float modelScale;
 
-        /** Model physical length derived from BakedQuad bounds. */
         public final float modelLength;
 
         public final float[] modelBounds;
 
-        /** Quad-space blade base position [0..1] aligned to the physical texture/mesh contour. */
         public final Vector3f quadBladeBase;
 
-        /** Quad-space blade tip position [0..1] aligned to the physical texture/mesh contour. */
         public final Vector3f quadBladeTip;
 
-        /** Quad-space full model base position [0..1] at the extreme pommel/root (ratio 0.0). */
         public final Vector3f quadFullBase;
 
-        /** Quad-space full model tip position [0..1] at the extreme tip (ratio 1.0). */
         public final Vector3f quadFullTip;
 
         public WeaponAnalysis(int color, float bladeStartRatio, float bladeEndRatio, float modelScale, float modelLength, float[] modelBounds) {
@@ -160,9 +133,6 @@ public class WeaponAnalyzerCache {
         return getAnalysis(stack).color;
     }
 
-    /**
-     * Invalidates the cache. Call when resource packs change.
-     */
     public static void clearCache() {
         CACHE.clear();
     }
@@ -451,11 +421,6 @@ public class WeaponAnalyzerCache {
         return new WeaponAnalysis(finalColor, bladeStartRatio, 1.0f, modelScale, modelLength, new float[]{dx, dy, dz}, quadBladeBase, quadBladeTip, quadFullBase, quadFullTip, colorProfile);
     }
 
-    /**
-     * Extracts a multi-stop vertical color gradient profile along the weapon blade.
-     * Evaluates peak brightness/saturation at the tip, representative dark tone for the body,
-     * and auto-detects multi-color blade zones (e.g. rainbow, multi-material weapons).
-     */
     private static BladeColorProfile extractBladeColorProfile(
             NativeImage image, int width, int height,
             int[] thickness, long[] sliceR, long[] sliceG, long[] sliceB,
@@ -468,7 +433,7 @@ public class WeaponAnalyzerCache {
         int bladeSpan = bladeEndSlice - bladeStartSlice;
         int tipThresholdSlice = bladeStartSlice + (int)(bladeSpan * 0.80f);
 
-        // 1. Find brightest / most saturated specular tip pixel in the upper 20% of the blade
+        // Find brightest / most saturated specular tip pixel in the upper 20% of the blade
         int bestTipColor = fallbackColor;
         float maxTipScore = -1.0f;
 
@@ -499,7 +464,7 @@ public class WeaponAnalyzerCache {
             }
         }
 
-        // 2. Compute dark/weighted body color from lower 75% of blade
+        // Compute dark/weighted body color from lower 75% of blade
         long bodyR = 0, bodyG = 0, bodyB = 0;
         int bodyCount = 0;
         int bodyCutoffSlice = bladeStartSlice + (int)(bladeSpan * 0.75f);
@@ -529,7 +494,7 @@ public class WeaponAnalyzerCache {
             darkBodyColor = fallbackColor;
         }
 
-        // 3. Sample checkpoints along the blade to detect color variation (e.g. yellow base -> purple mid -> green tip)
+        // Sample checkpoints along the blade to detect color variation (e.g. yellow base -> purple mid -> green tip)
         float[] sampleFractions = new float[]{0.05f, 0.35f, 0.65f, 0.85f};
         int[] checkpointColors = new int[sampleFractions.length];
 
@@ -584,7 +549,7 @@ public class WeaponAnalyzerCache {
             return new BladeColorProfile(colors, positions, darkBodyColor, bestTipColor);
         }
 
-        // Monochromatic / standard weapon: Option A (90% dark body + 10-15% bright glowing tip)
+        // Monochromatic / standard weapon (90% dark body + 10-15% bright glowing tip)
         List<Integer> colors = List.of(darkBodyColor, darkBodyColor, bestTipColor);
         List<Float> positions = List.of(0.0f, 0.85f, 1.0f);
         return new BladeColorProfile(colors, positions, darkBodyColor, bestTipColor);
@@ -605,12 +570,6 @@ public class WeaponAnalyzerCache {
         return (float) Math.sqrt(dr * dr + dg * dg + db * db);
     }
 
-    /**
-     * Finds the boundary between the blade and the handle/hilt.
-     * Evaluates color shift in the lower portion of the weapon (<= 42% from base)
-     * using the mid-blade reference color, ensuring that blade features like
-     * specular white tips, runes, or multi-color gradients are not mistaken for the handle.
-     */
     private static float findBladeStartByColorContrast(
             int[] thickness, float[] hue, float[] saturation, float[] brightness,
             int minSlice, int maxSlice) {
@@ -660,7 +619,7 @@ public class WeaponAnalyzerCache {
         int consecutiveDifferent = 0;
         int bladeEndSlice = minSlice + (int)(range * 0.20f);
 
-        final float HUE_THRESHOLD = 0.08f;       // ~30° in 0-1 range
+        final float HUE_THRESHOLD = 0.08f;       // ~30 deg in 0-1 range
         final float SATURATION_THRESHOLD = 0.25f;
         final float BRIGHTNESS_THRESHOLD = 0.30f;
         final int SUSTAINED_SLICES = 2;
@@ -692,10 +651,6 @@ public class WeaponAnalyzerCache {
         return Math.clamp((bladeEndSlice - minSlice) / range, 0.15f, 0.42f);
     }
 
-    /**
-     * Extracts the model scale from BakedModel transforms for third-person right hand.
-     * Falls back to 1.0 if the transform is unavailable or identity.
-     */
     private static float extractModelScale(BakedModel model) {
         try {
             var transforms = model.getTransforms();
@@ -715,9 +670,6 @@ public class WeaponAnalyzerCache {
         return 1.0f;
     }
 
-    /**
-     * Extracts the physical bounds (dx, dy, dz) of the model's bounding box.
-     */
     private static float[] extractModelBounds(BakedModel model, RandomSource random) {
         if (model.isCustomRenderer()) {
             return new float[]{1.0f, 1.0f, 0.0625f}; // Default flat bounds
@@ -753,9 +705,6 @@ public class WeaponAnalyzerCache {
         return new float[]{1.0f, 1.0f, 0.0625f}; // Fallback to standard 2D bounds
     }
 
-    /**
-     * Extracts precise 3D quad-space endpoints for custom Blockbench models along the primary axis.
-     */
     private static Vector3f[] extract3DModelEndpoints(BakedModel model, RandomSource random, float bladeStartRatio) {
         if (model == null || model.isCustomRenderer()) return null;
 
@@ -818,9 +767,6 @@ public class WeaponAnalyzerCache {
 
     // --- Utility ---
 
-    /**
-     * Converts RGB (0-255 each) to HSB (0.0-1.0 each).
-     */
     private static float[] rgbToHsb(int r, int g, int b) {
         float rf = r / 255.0f;
         float gf = g / 255.0f;

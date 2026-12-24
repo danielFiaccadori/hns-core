@@ -13,10 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Client-to-server packet requesting a ground slam terrain distortion effect.
- * Sent when an OVERHEAD attack hits the ground.
- */
 public record C2S_PacketTriggerGroundSlam(BlockPos pos) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketTriggerGroundSlam> TYPE =

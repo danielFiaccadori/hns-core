@@ -23,10 +23,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * Unit tests for Phase 3 of Built-in HnScript Standard Libraries:
- * {@code combat} library protection, dynamic script critical multiplier math, and null-safe script invocation.
- */
 public class CombatStandardLibraryTest {
 
     private Map<ResourceLocation, ScriptLibrary> savedLibraries;

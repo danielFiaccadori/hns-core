@@ -9,9 +9,6 @@ import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
-/**
- * Component encapsulating progression scaling multipliers for combat items.
- */
 @HnsComponent(
         value = "progressionScaling",
         targets = {CombatItem.class},

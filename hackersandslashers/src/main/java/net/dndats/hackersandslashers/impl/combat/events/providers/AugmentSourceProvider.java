@@ -12,9 +12,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Provides equipped player augments as generic {@link ScriptableObject} event sources.
- */
 public final class AugmentSourceProvider implements CombatEventSourceProvider {
 
     @Override

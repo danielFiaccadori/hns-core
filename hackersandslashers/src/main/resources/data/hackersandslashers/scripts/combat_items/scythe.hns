@@ -1,0 +1,66 @@
+combat_item {
+    setup {
+        fightstyle = scythe
+        weaponCategory = "MELEE"
+        weaponStyle = "SCYTHE"
+        applyTo {
+            byIdentifier = ["irons_spellbooks:hellrazor"]
+            byKeywords = ["scythe"]
+        }
+        handedness = "TWO_HANDED"
+        itemCategory = "WEAPON"
+    }
+
+    abilities = [
+        power_attack {
+            attack = "hackersandslashers:hnsattack_dual_handed_scythe_spin"
+            hitType = "SLASH"
+            chargeAnimation = "hackersandslashers:charge_slicer"
+            usedHand = "RIGHT"
+            damageMultiplier = 2.0
+            weaponVfx = "trail_slash"
+            movespeedPre = 0.9
+            movespeedDuring = 0.9
+            hasImpulse = true
+            impulse = [0.0, 0.0, 1.2]
+            knockback = [0.0, 0.02, 0.1]
+        },
+        parry,
+        jump_attack {
+            usedHand = "BOTH"
+        }
+    ]
+
+    attributes {
+        "hackersandslashers:critical_multiplier" = 1.6
+
+        "generic.attack_speed" {
+            amount = 1.3
+            operation = "set"
+        }
+    }
+
+
+    handling {
+        weight = 0.5
+        weaponInertiaTilt = 2
+        handInertiaTilt = 0.1
+        momentumSpeed = 0.5
+        swayAmplitude = 0.2
+        swaySpeed = 1
+        crouchDrop = -2.0
+    }
+
+    visualTransform {
+        scale = 1.5
+    }
+
+    hitboxData {
+        hitboxStart = [0.0, 0.0, 0.0]
+        hitboxEnd = [0.0, 2, 0.0]
+        visuals {
+            trailStart = [0.0, 0.0, 0.0]
+            trailEnd = [0.0, 2, 0.0]
+        }
+    }
+}

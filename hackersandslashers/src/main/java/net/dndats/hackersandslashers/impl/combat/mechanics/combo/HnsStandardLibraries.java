@@ -14,10 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Registers Hackers 'n Slashers' immutable {@code combat} standard library alongside
- * HnScript's built-in {@code entity} and {@code time} core libraries.
- */
 public final class HnsStandardLibraries {
 
     public static final double DEFAULT_DIRECTIONAL_CONE_DEGREES = HnsCoreLibraries.DEFAULT_DIRECTIONAL_CONE_DEGREES;
@@ -29,10 +25,6 @@ public final class HnsStandardLibraries {
     private HnsStandardLibraries() {
     }
 
-    /**
-     * Registers both core HnScript standard libraries ({@code entity}, {@code time})
-     * and Hackers 'n Slashers' built-in {@code combat} library onto {@code loader}.
-     */
     public static void registerCoreLibraries(ScriptLibraryLoader loader) {
         if (loader == null) {
             return;
@@ -41,9 +33,6 @@ public final class HnsStandardLibraries {
         registerCombatLibrary(loader);
     }
 
-    /**
-     * Registers only Hackers 'n Slashers' protected {@code combat} library onto {@code loader}.
-     */
     public static void registerCombatLibrary(ScriptLibraryLoader loader) {
         if (loader == null) {
             return;

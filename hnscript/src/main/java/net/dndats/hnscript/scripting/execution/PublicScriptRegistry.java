@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-
 public final class PublicScriptRegistry {
 
     private static final Map<String, Map<ResourceLocation, ScriptableObject>> CATEGORY_STORES = new ConcurrentHashMap<>();
@@ -20,12 +19,6 @@ public final class PublicScriptRegistry {
     private PublicScriptRegistry() {
     }
 
-    /**
-     * Atomically replaces all objects registered under a loader category and refreshes lookup indices.
-     *
-     * @param category Unique loader category identifier (e.g. {@code "ability"}, {@code "combat_item"}).
-     * @param objects  Loaded {@link ScriptableObject} instances belonging to the category.
-     */
     public static synchronized void replaceCategory(
             String category,
             @Nullable Collection<? extends ScriptableObject> objects
@@ -45,11 +38,6 @@ public final class PublicScriptRegistry {
         rebuildIndices();
     }
 
-    /**
-     * Registers or updates a single {@link ScriptableObject} (primarily for dynamic registration and tests).
-     *
-     * @param object Scriptable object with a non-null canonical {@link ResourceLocation} ID.
-     */
     public static synchronized void register(@Nullable ScriptableObject object) {
         if (object == null || object.getId() == null) {
             return;
@@ -59,21 +47,12 @@ public final class PublicScriptRegistry {
         rebuildIndices();
     }
 
-    /**
-     * Clears all registered categories and lookup indices (primarily for test isolation).
-     */
     public static synchronized void clear() {
         CATEGORY_STORES.clear();
         BY_ID.clear();
         BY_SHORT_NAME.clear();
     }
 
-    /**
-     * Resolves a {@link ScriptableObject} by canonical {@code namespace:path} ID or short path name.
-     *
-     * @param scriptIdOrShortName Script reference written in HnScript (e.g. {@code my_script} or {@code mypack:my_script}).
-     * @return Matching {@link ScriptableObject}, or {@code null} if unknown.
-     */
     @Nullable
     public static ScriptableObject resolve(@Nullable String scriptIdOrShortName) {
         if (scriptIdOrShortName == null || scriptIdOrShortName.isBlank()) {
@@ -92,13 +71,6 @@ public final class PublicScriptRegistry {
         return BY_SHORT_NAME.get(trimmed.toLowerCase(Locale.ROOT));
     }
 
-    /**
-     * Checks whether a reference string matches a target canonical ID by exact ID or simple path name.
-     *
-     * @param scriptRef   Script reference written in HnScript.
-     * @param canonicalId Canonical {@code namespace:path} ID string.
-     * @return {@code true} if the reference refers to {@code canonicalId}.
-     */
     public static boolean matchesReference(@Nullable String scriptRef, @Nullable String canonicalId) {
         if (scriptRef == null || canonicalId == null) {
             return false;

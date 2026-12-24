@@ -16,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-
 public record C2S_PacketUnequipPlayerAugment(int slotIndex, boolean quickMove) implements CustomPacketPayload {
 
     public C2S_PacketUnequipPlayerAugment(int slotIndex) {

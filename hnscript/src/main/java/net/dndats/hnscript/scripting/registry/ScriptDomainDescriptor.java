@@ -7,17 +7,6 @@ import net.dndats.hnscript.scripting.sync.ScriptSyncHelper;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Declarative descriptor unifying a canonical root type, event capabilities, datapack reload listeners,
- * sync ordering priority, and multiplayer sync dispatch for a single HnScript domain.
- *
- * @param canonicalRootType Canonical HnScript root block keyword (e.g., {@code "ability"}, {@code "event_emitter"}).
- * @param syncCategory      Identifier used in {@link ScriptSyncHelper.SyncBundle#categories}.
- * @param capability        Event/action security badge enforced during script compilation.
- * @param loaderSupplier    Lazy supplier resolving the domain's reload listener singleton.
- * @param syncApplier       Consumer reconstructing domain definitions from synced client payloads.
- * @param syncOrder         Deterministic ascending sort weight for reload and multiplayer sync order.
- */
 public record ScriptDomainDescriptor(
         String canonicalRootType,
         String syncCategory,

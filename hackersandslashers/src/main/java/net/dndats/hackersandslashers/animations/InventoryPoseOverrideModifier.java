@@ -8,15 +8,6 @@ import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.minecraft.client.player.AbstractClientPlayer;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Modifier placed at the END of the {@link HnSPlayerFirstPersonPoseController}
- * modifier chain. When the inventory is rendering the player preview, this
- * modifier reads bone transforms from the third-person {@code POSE_LAYER} and
- * copies them onto the first-person layer's bones, effectively making the
- * inventory display the TP animation instead of the broken FP one.
- *
- * <p>During normal gameplay this modifier is a no-op passthrough.</p>
- */
 public class InventoryPoseOverrideModifier extends AbstractModifier {
 
     private final AbstractClientPlayer player;

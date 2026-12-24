@@ -24,11 +24,6 @@ import java.util.function.BiConsumer;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-/**
- * Helper responsible for collecting raw datapack script sources on the server,
- * compressing them with GZIP for multiplayer transport, and recompiling script objects
- * across all domains registered in {@link ScriptDomainRegistry}.
- */
 public final class ScriptSyncHelper {
 
     public static final String CATEGORY_EVENT_EMITTERS = "event_emitters";
@@ -39,10 +34,6 @@ public final class ScriptSyncHelper {
     private ScriptSyncHelper() {
     }
 
-    /**
-     * Registers a host callback invoked after {@link #applySyncedBundle(SyncBundle)} completes
-     * (e.g., clearing item-script lookup caches).
-     */
     public static void registerPostSyncHook(Runnable hook) {
         if (hook != null) {
             POST_SYNC_HOOKS.add(hook);
@@ -148,10 +139,6 @@ public final class ScriptSyncHelper {
         EventEmitterLoader.INSTANCE.replaceAll(loaded);
     }
 
-    /**
-     * Iterates decoded {@code .hns} script entries in a {@link CategorySyncData} container,
-     * invoking the parser and forwarding errors to the logger.
-     */
     public static void forEachEntry(
             CategorySyncData data,
             BiConsumer<ResourceLocation, ParsedHnsScript> hnsConsumer

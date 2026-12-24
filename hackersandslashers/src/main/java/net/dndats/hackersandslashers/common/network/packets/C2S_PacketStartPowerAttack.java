@@ -11,7 +11,6 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.network.codec.ByteBufCodecs;
 
-
 public record C2S_PacketStartPowerAttack(float remainingCost) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketStartPowerAttack> TYPE =

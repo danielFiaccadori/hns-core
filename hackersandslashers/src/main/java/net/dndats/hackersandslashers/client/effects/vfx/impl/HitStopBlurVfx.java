@@ -26,10 +26,6 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
-/**
- * Directional screen-space motion blur effect with an elliptical focal deadzone.
- * Applied during hitstop freeze frames when the player connects a strike in motion.
- */
 @OnlyIn(Dist.CLIENT)
 public class HitStopBlurVfx implements IScreenVfx {
 

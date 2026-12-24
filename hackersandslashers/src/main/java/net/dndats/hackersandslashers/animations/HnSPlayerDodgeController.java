@@ -7,12 +7,6 @@ import net.dndats.hackersandslashers.animations.modifiers.ProceduralDashLegModif
 import net.dndats.hackersandslashers.animations.modifiers.RollAngleWrapModifier;
 import net.minecraft.client.player.AbstractClientPlayer;
 
-/**
- * Animation controller responsible for rolls, dashes, and dodge maneuvers
- * on {@link PlayerAnimator#DODGE_LAYER}.
- * Automatically yields during the first-person render pass so weapon first-person
- * stance animations on {@link PlayerAnimator#FIRST_PERSON_POSE_LAYER} continue smoothly.
- */
 public class HnSPlayerDodgeController extends HnSPlayerBaseController {
 
     public final MirrorModifier mirrorModifier;

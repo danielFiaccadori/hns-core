@@ -13,9 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Intercepts item rendering to display dynamic custom textures on RuneItems when specified.
- */
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
 

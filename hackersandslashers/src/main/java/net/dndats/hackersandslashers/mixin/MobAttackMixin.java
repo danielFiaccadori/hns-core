@@ -21,10 +21,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Mob.class)
 public abstract class MobAttackMixin {
 
-    /**
-     * Intercepts mob attacks to schedule windup animations and combos.
-     * Bypassed when experimental mob combat is disabled in the server configuration.
-     */
     @Inject(method = "doHurtTarget", at = @At("HEAD"), cancellable = true)
     private void hns$delayMobAttack(Entity target, CallbackInfoReturnable<Boolean> cir) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
@@ -62,10 +58,6 @@ public abstract class MobAttackMixin {
         }
     }
 
-    /**
-     * Overrides the mob melee attack reach according to active moveset or datapack configurations.
-     * Bypassed when experimental mob combat is disabled in the server configuration.
-     */
     @Inject(method = "isWithinMeleeAttackRange", at = @At("HEAD"), cancellable = true)
     private void hns$overrideMeleeRange(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {

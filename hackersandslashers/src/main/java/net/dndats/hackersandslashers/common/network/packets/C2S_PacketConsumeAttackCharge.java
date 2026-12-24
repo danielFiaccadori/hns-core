@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-
 public record C2S_PacketConsumeAttackCharge() implements CustomPacketPayload {
 
     public static final Type<C2S_PacketConsumeAttackCharge> TYPE =

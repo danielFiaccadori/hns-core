@@ -135,11 +135,6 @@ public class CombatDodgeHandler {
             }
         }
 
-        /**
-         * Intercepts player movement input updates and delegates lean controls when enabled.
-         *
-         * @param event the movement input update event
-         */
         @SubscribeEvent
         public static void onMovementInput(MovementInputUpdateEvent event) {
             LocalPlayer player = Minecraft.getInstance().player;

@@ -5,10 +5,6 @@ import net.minecraft.client.KeyMapping;
 
 public class ModKeybinds {
 
-    /**
-     * This class creates the instances of keybinds
-     */
-
     public static final KeyMapping DEFENSE = new KeyMapping(
             "key.hackersandslashers.defense",
             InputConstants.Type.MOUSE,

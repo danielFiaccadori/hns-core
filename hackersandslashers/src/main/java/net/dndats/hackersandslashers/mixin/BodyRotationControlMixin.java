@@ -17,9 +17,6 @@ public abstract class BodyRotationControlMixin {
     @Shadow
     private Mob mob;
 
-    /**
-     * Prevents client-side body rotation updates while the mob is locked by root rotation or active animation timelines.
-     */
     @Inject(method = "clientTick()V", at = @At("HEAD"), cancellable = true)
     private void HnS$onClientTick(CallbackInfo ci) {
         if (ServerMobCombatManager.isMobUsingRootRotation(mob)) {

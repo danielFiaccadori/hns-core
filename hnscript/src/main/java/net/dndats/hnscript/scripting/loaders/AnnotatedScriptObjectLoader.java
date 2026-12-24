@@ -24,12 +24,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Generic datapack reload listener and in-memory store for any {@link ScriptableObject} subclass
- * annotated with {@link net.dndats.hnscript.api.annotations.HnsObject}.
- *
- * @param <T> Concrete {@link ScriptableObject} type managed by this loader.
- */
 public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends HnsScriptReloadListener {
 
     private final HnsObjectSchema<T> schema;
@@ -109,9 +103,6 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         );
     }
 
-    /**
-     * Recompiles and applies client-side synchronized script sources for this domain.
-     */
     public void applySyncData(@Nullable ScriptSyncHelper.CategorySyncData data) {
         Map<ResourceLocation, T> loaded = new HashMap<>();
         if (data != null) {
@@ -129,10 +120,6 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         replaceAll(loaded);
     }
 
-    /**
-     * Parses, registers, and stages a raw {@code .hns} script source into this loader
-     * (useful for dynamic registration and test harnesses).
-     */
     @Nullable
     public T registerFromHnsSource(String rawHnsSource, ResourceLocation fileId) {
         if (rawHnsSource == null || fileId == null) {
@@ -156,17 +143,11 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         return instance;
     }
 
-    /**
-     * Atomically replaces all loaded script objects in this loader.
-     */
     public void replaceAll(@Nullable Map<ResourceLocation, T> incoming) {
         replaceMapContents(this.objects, incoming != null ? incoming : Map.of());
         PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), this.objects.values());
     }
 
-    /**
-     * Registers or updates a single script object instance by its canonical {@link ScriptableObject#getId()}.
-     */
     public void register(@Nullable T instance) {
         if (instance != null && instance.getId() != null) {
             this.objects.put(instance.getId(), instance);
@@ -174,9 +155,6 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         }
     }
 
-    /**
-     * Clears all loaded objects and cached raw sources from this loader.
-     */
     public void clear() {
         this.objects.clear();
         this.parsedScripts.clear();
@@ -184,24 +162,15 @@ public class AnnotatedScriptObjectLoader<T extends ScriptableObject> extends Hns
         PublicScriptRegistry.replaceCategory("annotated_" + this.schema.getCanonicalRootType(), Collections.emptyList());
     }
 
-    /**
-     * Retrieves a loaded script object by its canonical {@link ResourceLocation} ID.
-     */
     @Nullable
     public T get(@Nullable ResourceLocation id) {
         return id != null ? this.objects.get(id) : null;
     }
 
-    /**
-     * Returns an unmodifiable view of all loaded script objects keyed by canonical ID.
-     */
     public Map<ResourceLocation, T> getAll() {
         return Collections.unmodifiableMap(this.objects);
     }
 
-    /**
-     * Returns an unmodifiable collection of all loaded script objects.
-     */
     public Collection<T> values() {
         return Collections.unmodifiableCollection(this.objects.values());
     }

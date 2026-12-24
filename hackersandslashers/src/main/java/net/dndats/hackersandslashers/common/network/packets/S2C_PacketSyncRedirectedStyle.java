@@ -10,9 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Synchronizes an active FightStyle redirection ID (or empty string to clear) from server to owning client.
- */
 public record S2C_PacketSyncRedirectedStyle(String styleId) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncRedirectedStyle> TYPE =

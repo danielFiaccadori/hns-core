@@ -15,30 +15,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 
-/**
- * Registry and evaluator for built-in mathematical and runtime introspection functions
- * available inside HnScript expressions. Host mods may extend this registry during bootstrap.
- */
 public final class ScriptBuiltins {
 
-    /**
-     * Callback evaluating a built-in HnScript function from execution context and positional arguments.
-     */
     @FunctionalInterface
     public interface BuiltinImpl {
         Object invoke(@Nullable ScriptExecutionContext context, List<Object> args);
     }
 
-    /**
-     * Metadata descriptor enforcing parse-time function recognition and argument-count validation.
-     *
-     * @param name          Function identifier in scripts.
-     * @param minArgs       Minimum accepted argument count.
-     * @param maxArgs       Maximum accepted argument count.
-     * @param exactCounts   Optional allowed arities when valid counts are non-contiguous.
-     * @param deterministic {@code true} when equal constant inputs always yield equal constant outputs.
-     * @param impl          Runtime function implementation.
-     */
     public record BuiltinSpec(
             String name,
             int minArgs,
@@ -186,9 +169,6 @@ public final class ScriptBuiltins {
         }, List.of("qualifiedName")));
     }
 
-    /**
-     * Registers or replaces a built-in HnScript expression function.
-     */
     public static void registerBuiltin(BuiltinSpec spec) {
         if (spec != null && spec.name() != null && !spec.name().isBlank()) {
             REGISTRY.put(spec.name(), spec);
@@ -203,9 +183,6 @@ public final class ScriptBuiltins {
         return fixed(name, arity, List.of(), impl);
     }
 
-    /**
-     * Resolves the active living entity from an execution context for host built-ins.
-     */
     @Nullable
     public static LivingEntity resolveLiving(@Nullable ScriptExecutionContext context) {
         if (context == null) {

@@ -7,10 +7,6 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * Shared stateless utility computing vertical camera-aim spine compensation and parent-space
- * {@code "arms"} bone rotations across attack, defense, and action animation controllers.
- */
 public final class VerticalAimHelper {
 
     public static final String HNS_ARMS_BONE = "arms";
@@ -25,9 +21,6 @@ public final class VerticalAimHelper {
     private VerticalAimHelper() {
     }
 
-    /**
-     * Computed vertical aim adjustments for spine, head, legs, and the shared {@code "arms"} bone (all in radians/pixels).
-     */
     public record VerticalAimSolution(
             float bodyRotX,
             float bodyPosY,
@@ -49,9 +42,6 @@ public final class VerticalAimHelper {
         );
     }
 
-    /**
-     * Compresses excess pitch beyond {@code limit} into a 20% smoothstep overshoot to prevent snapping.
-     */
     public static float softClamp(float value, float limit) {
         float abs = Math.abs(value);
         if (abs <= limit) {
@@ -68,9 +58,6 @@ public final class VerticalAimHelper {
         return sign * dampened;
     }
 
-    /**
-     * Computes target spine pitch in degrees for an attack animation given the camera pitch and active {@link HitType}.
-     */
     public static float resolveAttackSpineTargetPitch(float cameraPitchDeg, @Nullable HitType activeHitType) {
         HitType.VerticalAimMode mode = activeHitType != null
                 ? activeHitType.getVerticalAimMode()
@@ -90,10 +77,6 @@ public final class VerticalAimHelper {
         };
     }
 
-    /**
-     * Computes target arm aim pitch in degrees according to the active {@link HitType}'s aim strategy:
-     * clamped to {@code ±35°} for single-arm thrusts, full pitch for {@code "arms"} pivot attacks, or {@code 0} when locked.
-     */
     public static float resolveAttackArmTargetPitch(float cameraPitchDeg, @Nullable HitType activeHitType) {
         HitType.VerticalAimMode mode = activeHitType != null
                 ? activeHitType.getVerticalAimMode()
@@ -105,17 +88,10 @@ public final class VerticalAimHelper {
         };
     }
 
-    /**
-     * Computes coordinated spine, head, leg, and arm aim adjustments for {@link HitType.VerticalAimMode#ARMS_PIVOT}.
-     */
     public static VerticalAimSolution computeAttackSolution(float smoothSpinePitchDeg, float smoothArmPitchDeg) {
         return computeAttackSolution(smoothSpinePitchDeg, smoothArmPitchDeg, HitType.SLASH);
     }
 
-    /**
-     * Computes coordinated spine, head, leg, and arm aim adjustments dispatched by the active {@link HitType}'s
-     * {@link HitType.VerticalAimMode}.
-     */
     public static VerticalAimSolution computeAttackSolution(
             float smoothSpinePitchDeg,
             float smoothArmPitchDeg,
@@ -160,18 +136,10 @@ public final class VerticalAimHelper {
         );
     }
 
-    /**
-     * Applies a parent-space vertical camera pitch rotation onto the {@code "arms"} {@link PivotBone}
-     * before PAL evaluates its {@code ZYX} animation rotation, avoiding gimbal lock on child arms.
-     */
     public static void applyArmsPitchToPivotBone(PivotBone armsBone, float armsPitchRad) {
         applyParentSpacePitch(armsBone, armsPitchRad);
     }
 
-    /**
-     * Applies a parent-space vertical camera pitch rotation onto an individual {@link PlayerAnimBone}
-     * (used as a fallback when an arm is not driven by the {@code "arms"} pivot hierarchy).
-     */
     public static void applyParentSpacePitch(PlayerAnimBone bone, float pitchRad) {
         if (Math.abs(pitchRad) <= 1.0E-5f) {
             return;
@@ -198,10 +166,6 @@ public final class VerticalAimHelper {
         bone.updateRotation(eulerX, eulerY, eulerZ);
     }
 
-    /**
-     * Applies the legacy single-arm {@code THRUST} pitch quaternion rotation onto the thrusting arm
-     * ({@code "right_arm"}), preserving twist while aiming directly at the crosshair within {@code ±35°}.
-     */
     public static void applyThrustSingleArmPitch(PlayerAnimBone bone, float pitchRad) {
         if (Math.abs(pitchRad) <= 1.0E-5f) {
             return;

@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-
 public record S2C_PacketApplyAttributeModifier(
         ResourceLocation modifierId,
         ResourceLocation attributeId,

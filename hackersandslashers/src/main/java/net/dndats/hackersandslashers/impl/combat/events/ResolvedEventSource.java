@@ -5,10 +5,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
-/**
- * Represents a single {@link ScriptableObject} event source resolved for a combat dispatch cycle,
- * along with its cadence/persistence scope key and optional per-instance parameter overrides.
- */
 public record ResolvedEventSource(
         String sourceKey,
         ScriptableObject owner,

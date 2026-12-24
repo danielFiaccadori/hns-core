@@ -31,10 +31,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-/**
- * Primary mod entrypoint for the standalone HnScript core runtime, annotation bridge,
- * datapack script loaders, and multiplayer script synchronization.
- */
 @Mod(HnScriptMod.MODID)
 public class HnScriptMod {
 
@@ -52,18 +48,12 @@ public class HnScriptMod {
         NeoForge.EVENT_BUS.register(this);
     }
 
-    /**
-     * Configures the fallback namespace applied when datapack script references omit a namespace prefix.
-     */
     public static void setDefaultNamespace(@Nullable String namespace) {
         if (namespace != null && !namespace.isBlank()) {
             defaultNamespace = namespace.trim();
         }
     }
 
-    /**
-     * Returns the configured fallback namespace for unqualified datapack script identifiers.
-     */
     public static String defaultNamespace() {
         return defaultNamespace;
     }

@@ -56,9 +56,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         public String rotationEasing = null;
         public String headEasing = null;
 
-        /**
-         * Merges another RootMotionData instance into this one, overriding non-null fields.
-         */
         public RootMotionData merge(RootMotionData other) {
             if (other.xTranslation != null) this.xTranslation = other.xTranslation;
             if (other.yTranslation != null) this.yTranslation = other.yTranslation;
@@ -73,26 +70,17 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         }
     }
 
-    /**
-     * Reloads and clears the animation timeline cache when server datapacks are reloaded.
-     */
     @Override
     public void onResourceManagerReload(@NotNull ResourceManager resourceManager) {
         activeServerResourceManager = resourceManager;
         clearCache();
     }
 
-    /**
-     * Sets the client ResourceManager reference and clears cached timelines on client resource reload.
-     */
     public static void onClientResourceReload(ResourceManager resourceManager) {
         activeClientResourceManager = resourceManager;
         clearCache();
     }
 
-    /**
-     * Retrieves the instruction timeline map for a given animation identifier.
-     */
     public static TreeMap<Float, String> getTimeline(String animId) {
         String cleanId = sanitizeId(animId);
         if (!TIMELINE_CACHE.containsKey(cleanId)) {
@@ -101,9 +89,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return TIMELINE_CACHE.getOrDefault(cleanId, new TreeMap<>());
     }
 
-    /**
-     * Normalizes a Bedrock timeline instruction string by trimming whitespace and stripping trailing semicolons.
-     */
     public static String normalizeInstruction(@Nullable String raw) {
         if (raw == null) {
             return "";
@@ -115,13 +100,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return normalized;
     }
 
-    /**
-     * Searches for a timeline instruction by tag or prefix and returns its timestamp in seconds.
-     *
-     * @param animId The animation identifier (with or without namespace).
-     * @param instructionTag The instruction string or prefix to find.
-     * @return The timestamp in seconds if found, or null if the tag is not present.
-     */
     public static Float getInstructionTime(String animId, String instructionTag) {
         if (animId == null || instructionTag == null) return null;
         TreeMap<Float, String> timeline = getTimeline(animId);
@@ -136,79 +114,34 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return null;
     }
 
-    /**
-     * Retrieves the unsheathe start timestamp in seconds for a given animation.
-     *
-     * @param animId The animation identifier.
-     * @return The timestamp in seconds if defined, or null.
-     */
     public static Float getUnsheatheStartTime(String animId) {
         return getInstructionTime(animId, "unsheathe_start");
     }
 
-    /**
-     * Retrieves the unsheathe end timestamp in seconds for a given animation.
-     *
-     * @param animId The animation identifier.
-     * @return The timestamp in seconds if defined, or null.
-     */
     public static Float getUnsheatheEndTime(String animId) {
         return getInstructionTime(animId, "unsheathe_end");
     }
 
-    /**
-     * Retrieves the sheathe start timestamp in seconds for a given animation.
-     *
-     * @param animId The animation identifier.
-     * @return The timestamp in seconds if defined, or null.
-     */
     public static Float getSheatheStartTime(String animId) {
         return getInstructionTime(animId, "sheathe_start");
     }
 
-    /**
-     * Retrieves the sheathe end timestamp in seconds for a given animation.
-     *
-     * @param animId The animation identifier.
-     * @return The timestamp in seconds if defined, or null.
-     */
     public static Float getSheatheEndTime(String animId) {
         return getInstructionTime(animId, "sheathe_end");
     }
 
-    /**
-     * Retrieves the jump start timestamp in seconds for a given animation.
-     *
-     * @param animId The animation identifier.
-     * @return The timestamp in seconds if defined, or null.
-     */
     public static Float getJumpStartTime(String animId) {
         return getInstructionTime(animId, "jump_start");
     }
 
-    /**
-     * Retrieves the jump vertex (apex) timestamp in seconds for a given animation.
-     *
-     * @param animId The animation identifier.
-     * @return The timestamp in seconds if defined, or null.
-     */
     public static Float getJumpVertexTime(String animId) {
         return getInstructionTime(animId, "jump_vertex");
     }
 
-    /**
-     * Retrieves the jump landing/recovery timestamp in seconds for a given animation.
-     *
-     * @param animId The animation identifier.
-     * @return The timestamp in seconds if defined, or null.
-     */
     public static Float getJumpEndTime(String animId) {
         return getInstructionTime(animId, "jump_end");
     }
 
-    /**
-     * Retrieves the duration in seconds for a given animation identifier.
-     */
     public static float getAnimationLength(String animId) {
         String cleanId = sanitizeId(animId);
         if (!LENGTH_CACHE.containsKey(cleanId)) {
@@ -217,9 +150,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return LENGTH_CACHE.getOrDefault(cleanId, 1.0f);
     }
 
-    /**
-     * Retrieves the tick-indexed root motion keyframes for a given animation identifier.
-     */
     public static TreeMap<Integer, RootMotionData> getRootMotion(String animId) {
         String cleanId = sanitizeId(animId);
         if (!ROOT_MOTION_CACHE.containsKey(cleanId)) {
@@ -228,9 +158,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return ROOT_MOTION_CACHE.getOrDefault(cleanId, new TreeMap<>());
     }
 
-    /**
-     * Retrieves the continuous float-timestamped root motion keyframes (in seconds) for a given animation identifier.
-     */
     public static TreeMap<Float, RootMotionData> getRootMotionTimeline(String animId) {
         String cleanId = sanitizeId(animId);
         if (!ROOT_MOTION_TIMELINE_CACHE.containsKey(cleanId)) {
@@ -239,17 +166,10 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return ROOT_MOTION_TIMELINE_CACHE.getOrDefault(cleanId, new TreeMap<>());
     }
 
-    /**
-     * Checks whether the given animation defines an active root_motion bone timeline.
-     */
     public static boolean hasRootMotion(String animId) {
         return !getRootMotionTimeline(animId).isEmpty();
     }
 
-    /**
-     * Returns metadata describing whether the animation defines a first_person_camera bone
-     * and whether that bone has position keyframes.
-     */
     public static FirstPersonCameraMeta getFirstPersonCameraMeta(String animId) {
         String cleanId = sanitizeId(animId);
         if (cleanId.isEmpty()) {
@@ -261,9 +181,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return FIRST_PERSON_CAMERA_META_CACHE.getOrDefault(cleanId, FirstPersonCameraMeta.NONE);
     }
 
-    /**
-     * Parses first_person_camera metadata from a loaded animation JSON document (Bedrock or EmoteCraft format).
-     */
     public static FirstPersonCameraMeta parseFirstPersonCameraMeta(JsonObject root, String animId) {
         if (root == null || animId == null || animId.isEmpty()) {
             return FirstPersonCameraMeta.NONE;
@@ -322,18 +239,12 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return true;
     }
 
-    /**
-     * Strips namespace prefixes from the animation identifier so it matches the JSON animation key.
-     */
     private static String sanitizeId(String animId) {
         if (animId == null) return "";
         int colonIdx = animId.indexOf(':');
         return colonIdx >= 0 ? animId.substring(colonIdx + 1) : animId;
     }
 
-    /**
-     * Extracts the 3D vector array from a keyframe JSON element, supporting direct arrays, vector objects, and post objects.
-     */
     private static JsonArray extractKeyframeVector(JsonElement el) {
         if (el == null) return null;
         if (el.isJsonArray()) {
@@ -357,9 +268,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return null;
     }
 
-    /**
-     * Extracts the easing name from a keyframe JSON element if specified.
-     */
     private static String extractKeyframeEasing(JsonElement el) {
         if (el != null && el.isJsonObject()) {
             JsonObject obj = el.getAsJsonObject();
@@ -379,9 +287,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return null;
     }
 
-    /**
-     * Loads and parses animation timeline, length, and root motion data from available resource managers or mod files.
-     */
     private static void loadAnimationData(String animId) {
         TreeMap<Float, String> timeline = new TreeMap<>();
         TreeMap<Integer, RootMotionData> rootMotion = new TreeMap<>();
@@ -609,9 +514,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         FIRST_PERSON_CAMERA_META_CACHE.put(animId, fpCameraMeta);
     }
 
-    /**
-     * Searches for the animation JSON across client resources, server datapacks, and loaded mod containers.
-     */
     private static JsonObject findAnimationJson(String animId) {
         if (activeClientResourceManager != null) {
             JsonObject found = searchInResourceManager(activeClientResourceManager, animId);
@@ -626,9 +528,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return searchInModFiles(animId);
     }
 
-    /**
-     * Searches a Minecraft ResourceManager for the animation JSON in player_animations and mob_animations folders.
-     */
     private static JsonObject searchInResourceManager(ResourceManager manager, String animId) {
         for (String dir : DIRS_TO_SCAN) {
             ResourceLocation directLoc = ResourceLocation.fromNamespaceAndPath("hackersandslashers", dir + "/" + animId + ".json");
@@ -658,9 +557,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return null;
     }
 
-    /**
-     * Searches all loaded mod containers directly for animation JSON files in assets or data directories.
-     */
     private static JsonObject searchInModFiles(String animId) {
         if (ModList.get() == null) return null;
 
@@ -715,9 +611,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return null;
     }
 
-    /**
-     * Checks if a parsed JSON object contains the requested animation definition in Bedrock or EmoteCraft format.
-     */
     private static boolean matchesAnimation(JsonObject candidate, String animId) {
         if (candidate == null) return false;
         if (candidate.has("animations") && candidate.getAsJsonObject("animations").has(animId)) {
@@ -726,9 +619,6 @@ public class AnimationTimelineCache implements ResourceManagerReloadListener {
         return candidate.has("emote") && candidate.has("name") && candidate.get("name").getAsString().equals(animId);
     }
 
-    /**
-     * Clears all cached timelines, lengths, and root motion entries.
-     */
     public static void clearCache() {
         TIMELINE_CACHE.clear();
         LENGTH_CACHE.clear();

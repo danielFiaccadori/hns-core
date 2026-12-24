@@ -13,10 +13,6 @@ import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Component holding optional visual extensions for a {@link TrailDefinition}
- * (thickness layers, impact/terrain particles, UV mapping mode, and reference arc length).
- */
 @HnsComponent(
         value = "trailExtras",
         targets = {TrailDefinition.class},

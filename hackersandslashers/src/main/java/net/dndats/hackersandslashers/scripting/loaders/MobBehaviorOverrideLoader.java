@@ -17,10 +17,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reload listener responsible for loading and resolving prioritized mob behavior overrides from datapacks.
- * Loads {@code .hns} scripts ({@code mob_modifiers { ... }}) under {@code scripts/mob_modifiers/}.
- */
 public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
 
     public static final MobBehaviorOverrideLoader INSTANCE = new MobBehaviorOverrideLoader();
@@ -58,40 +54,18 @@ public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
         return candidatePriority >= existingPriority;
     }
 
-    /**
-     * Looks up a loaded mob behavior override by entity type identifier.
-     *
-     * @param id Entity type {@link ResourceLocation}.
-     * @return The resolved {@link MobModifiersOverride}, or {@code null} if absent.
-     */
     public MobModifiersOverride getOverride(ResourceLocation id) {
         return finalOverrides.get(id);
     }
 
-    /**
-     * Checks whether a mob behavior override is registered for the given entity type identifier.
-     *
-     * @param id Entity type {@link ResourceLocation}.
-     * @return {@code true} if an override exists.
-     */
     public boolean hasOverride(ResourceLocation id) {
         return finalOverrides.containsKey(id);
     }
 
-    /**
-     * Returns a shallow copy of all active mob behavior overrides.
-     *
-     * @return Map of entity type IDs to overrides.
-     */
     public Map<ResourceLocation, MobModifiersOverride> getAllOverrides() {
         return Map.copyOf(this.finalOverrides);
     }
 
-    /**
-     * Replaces all active mob behavior overrides atomically (used during client synchronization).
-     *
-     * @param incoming New override entries to apply.
-     */
     public void replaceAll(Map<ResourceLocation, MobModifiersOverride> incoming) {
         replaceMapContents(this.finalOverrides, incoming != null ? incoming : Map.of());
     }

@@ -42,9 +42,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
     @HnsProperty("channels")
     private JsonObject channelsBlock = new JsonObject();
 
-    /**
-     * Single keyframe inside a normalized lifetime channel track.
-     */
     public record Keyframe(float at, float value, String easing) {
         public Keyframe(float at, float value, String easing) {
             this.at = Mth.clamp(at, 0.0f, 1.0f);
@@ -70,9 +67,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
         }
     }
 
-    /**
-     * Pre-sorted scalar track backed by primitive arrays for allocation-free per-frame/per-vertex sampling.
-     */
     public static final class ChannelTrack {
         private List<Keyframe> keyframes;
         private float[] times;
@@ -110,9 +104,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
             }
         }
 
-        /**
-         * Samples this track at normalized lifetime progress {@code [0.0, 1.0]}.
-         */
         public float sample(float progress, float fallbackValue) {
             int n = this.times.length;
             if (n == 0) {
@@ -141,9 +132,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
             return this.values[n - 1];
         }
 
-        /**
-         * @return Maximum value reached across this track's keyframes.
-         */
         public float maxValue(float fallbackValue) {
             if (this.values.length == 0) {
                 return fallbackValue;
@@ -254,9 +242,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
         return this.tracks.isEmpty();
     }
 
-    /**
-     * Samples the normalized alpha channel at {@code progress} in [0.0, 1.0].
-     */
     public float sampleAlpha(float progress) {
         if (this.alphaTrack == null) {
             return 1.0f;
@@ -264,9 +249,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
         return Mth.clamp(this.alphaTrack.sample(progress, 1.0f), 0.0f, 1.0f);
     }
 
-    /**
-     * Samples the normalized additive blending weight [0.0, 1.0] at {@code progress}.
-     */
     public float sampleAdditive(float progress) {
         if (this.additiveTrack == null) {
             return 0.0f;
@@ -274,9 +256,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
         return Mth.clamp(this.additiveTrack.sample(progress, 0.0f), 0.0f, 1.0f);
     }
 
-    /**
-     * Samples the incandescent core-glow intensity {@code >= 0.0} at {@code progress}.
-     */
     public float sampleGlow(float progress) {
         if (this.glowTrack == null) {
             return 0.0f;
@@ -284,9 +263,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
         return Math.max(0.0f, this.glowTrack.sample(progress, 0.0f));
     }
 
-    /**
-     * Samples the multiplicative lifetime scale factor at {@code progress}.
-     */
     public float sampleScale(float progress) {
         if (this.scaleTrack == null) {
             return 1.0f;
@@ -294,9 +270,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
         return Math.max(0.0f, this.scaleTrack.sample(progress, 1.0f));
     }
 
-    /**
-     * Samples any named channel with a custom fallback.
-     */
     public float sampleChannel(String channelName, float progress, float fallbackValue) {
         if (channelName == null) {
             return fallbackValue;
@@ -305,18 +278,12 @@ public class AnimatableChannelProfile extends ScriptableObject {
         return track != null ? track.sample(progress, fallbackValue) : fallbackValue;
     }
 
-    /**
-     * @return True when either additive or glow channels animate above emissive threshold at any point.
-     */
     public boolean hasAnyEmissive() {
         float maxAdd = this.additiveTrack != null ? this.additiveTrack.maxValue(0.0f) : 0.0f;
         float maxGlow = this.glowTrack != null ? this.glowTrack.maxValue(0.0f) : 0.0f;
         return maxAdd > 0.05f || maxGlow > 0.05f;
     }
 
-    /**
-     * Serializes the channel map block ({@code { "alpha": { ... }, ... }}).
-     */
     public JsonObject toChannelsJson() {
         JsonObject channelsObj = new JsonObject();
         for (Map.Entry<String, ChannelTrack> entry : this.tracks.entrySet()) {
@@ -325,9 +292,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
         return channelsObj;
     }
 
-    /**
-     * Serializes this full profile (top-level {@code id} + {@code channels}).
-     */
     public JsonObject toJson() {
         JsonObject root = new JsonObject();
         if (this.id != null) {
@@ -361,9 +325,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
         applyTracks(parsedTracks);
     }
 
-    /**
-     * Returns a new profile combining this base profile with track-level overrides from {@code override}.
-     */
     public AnimatableChannelProfile mergeWith(@Nullable AnimatableChannelProfile override) {
         if (override == null || override.isEmpty()) {
             return this;

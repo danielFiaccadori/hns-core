@@ -39,9 +39,6 @@ public class TrailDefinition extends WeaponVisualEffect {
         super();
     }
 
-    /**
-     * Convenience constructor with single particle layers.
-     */
     public TrailDefinition(
             List<TrailLayer> layers,
             List<TrailLayer> thicknessLayers,
@@ -53,9 +50,6 @@ public class TrailDefinition extends WeaponVisualEffect {
                 terrainSliceParticle != null ? List.of(terrainSliceParticle) : List.of());
     }
 
-    /**
-     * Convenience constructor with particle lists and default UV mapping.
-     */
     public TrailDefinition(
             List<TrailLayer> layers,
             List<TrailLayer> thicknessLayers,
@@ -65,9 +59,6 @@ public class TrailDefinition extends WeaponVisualEffect {
         this(layers, List.of(), thicknessLayers, impactParticles, terrainSliceParticles, TrailUvMode.ARC_PROGRESS, null);
     }
 
-    /**
-     * Constructs a trail definition including multi-layered particle effects, UV mode, and reference arc length.
-     */
     public TrailDefinition(
             List<TrailLayer> layers,
             List<TrailLayer> thicknessLayers,
@@ -79,9 +70,6 @@ public class TrailDefinition extends WeaponVisualEffect {
         this(layers, List.of(), thicknessLayers, impactParticles, terrainSliceParticles, uvMode, referenceLength);
     }
 
-    /**
-     * Constructs a unified weapon VFX definition including swing trail layers and blade envelopment coating layers.
-     */
     public TrailDefinition(
             List<TrailLayer> layers,
             List<TrailLayer> envelopmentLayers,
@@ -103,11 +91,6 @@ public class TrailDefinition extends WeaponVisualEffect {
             TrailDefinition::toJson
     );
 
-    /**
-     * Serializes this weapon VFX definition to JSON.
-     *
-     * @return The serialized {@link JsonObject}.
-     */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
         JsonObject setup = new JsonObject();
@@ -152,79 +135,44 @@ public class TrailDefinition extends WeaponVisualEffect {
         return obj;
     }
 
-    /**
-     * Returns explicit blade coating/envelopment layers declared on this {@code weapon_vfx}.
-     *
-     * @return Unmodifiable list of envelopment layers.
-     */
     public List<TrailLayer> getEnvelopmentLayers() {
         return Collections.unmodifiableList(envelopmentLayers);
     }
 
-    /**
-     * Returns the layers to render when applying this {@code weapon_vfx} as a weapon envelopment:
-     * prefers explicit {@code envelopmentLayers} when configured, otherwise falls back to {@code layers}.
-     *
-     * @return Unmodifiable list of effective envelopment layers.
-     */
     public List<TrailLayer> getEffectiveEnvelopmentLayers() {
         return !envelopmentLayers.isEmpty() ? getEnvelopmentLayers() : getLayers();
     }
 
-    /**
-     * @return The thickness visual layers.
-     */
     public List<TrailLayer> getThicknessLayers() {
         return thicknessLayers;
     }
 
-    /**
-     * @return The attack impact particle layer (first layer or null).
-     */
     public TrailLayer getImpactParticle() {
         return impactParticles.isEmpty() ? null : impactParticles.get(0);
     }
 
-    /**
-     * @return The attack impact particle layers list.
-     */
     public List<TrailLayer> getImpactParticles() {
         return impactParticles;
     }
 
-    /**
-     * @return The terrain slice particle layer (first layer or null).
-     */
     public TrailLayer getTerrainSliceParticle() {
         return terrainSliceParticles.isEmpty() ? null : terrainSliceParticles.get(0);
     }
 
-    /**
-     * @return The terrain slice particle layers list.
-     */
     public List<TrailLayer> getTerrainSliceParticles() {
         return terrainSliceParticles;
     }
 
-    /**
-     * @return The reference arc length (in meters) for calculating UV segment counts, or null if unconfigured.
-     */
     @Override
     public Float getReferenceLength() {
         return referenceLength;
     }
 
-    /**
-     * @return The texture coordinate mapping mode across the trail ribbon.
-     */
     @Override
     public TrailUvMode getUvMode() {
         return uvMode;
     }
 
-    /**
-     * Applies optional {@link net.dndats.hackersandslashers.scripting.components.TrailExtrasComponent} properties onto this definition.
-     */
     public void applyExtras(
             List<TrailLayer> thicknessLayers,
             List<TrailLayer> impactParticles,

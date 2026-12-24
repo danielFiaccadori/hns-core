@@ -23,7 +23,6 @@ import net.dndats.hackersandslashers.impl.manager.BondingManager;
 import net.dndats.hackersandslashers.impl.manager.SynergyManager;
 import net.dndats.hackersandslashers.utils.helper.SynergyHelper;
 
-
 public record C2S_PacketPerformAttack(
         int targetId,
         boolean isPowerAttack,

@@ -20,19 +20,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
-/**
- * Executes continuous tick-based AST event blocks (such as {@code onCharging} / {@code onAttackHolding}),
- * tracking per-action {@code intervalTicks} cooldown timers across ticks.
- */
 public final class IntervalEventRunner {
 
     private IntervalEventRunner() {
     }
 
-    /**
-     * Evaluates and runs all matching {@link ScriptEventBlock} entries on a {@link ResolvedEventSource}
-     * for the target domain/phase using interval cooldown timers.
-     */
     public static void executeIntervalBlocks(
             Player player,
             @Nullable ItemStack activeWeapon,
@@ -98,9 +90,6 @@ public final class IntervalEventRunner {
         }
     }
 
-    /**
-     * Executes a single discrete action obeying its {@code intervalTicks} timer.
-     */
     public static void executeIntervalAction(
             CombatContext combatContext,
             String timerKey,

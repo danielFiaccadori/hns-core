@@ -41,7 +41,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                     || (defenseLayer instanceof PlayerAnimationController dc && dc.isActive());
 
             if (isAnyLayerActive) {
-                // Desativa a pose visual de agachamento do vanilla para não conflitar com a animação da PAL.
+                // Suppress vanilla crouch pose while a PAL layer is active to avoid pose conflicts
                 this.crouching = false;
             }
         }

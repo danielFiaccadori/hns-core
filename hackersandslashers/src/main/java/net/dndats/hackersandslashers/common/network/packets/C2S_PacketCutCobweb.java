@@ -14,10 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Client-to-server packet sent when a weapon collision capsule cuts through a cobweb block.
- * Validates distance and block tags before executing block destruction on the server.
- */
 public record C2S_PacketCutCobweb(BlockPos pos, boolean isOffhand) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketCutCobweb> TYPE =

@@ -9,9 +9,6 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
-/**
- * Registers NeoForge data attachments owned by the HnScript core runtime.
- */
 public final class HnsDataAttachments {
 
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
@@ -24,9 +21,6 @@ public final class HnsDataAttachments {
     private HnsDataAttachments() {
     }
 
-    /**
-     * Registers attachment types onto the HnScript mod event bus.
-     */
     public static void register(IEventBus modEventBus) {
         ATTACHMENT_TYPES.register(modEventBus);
     }

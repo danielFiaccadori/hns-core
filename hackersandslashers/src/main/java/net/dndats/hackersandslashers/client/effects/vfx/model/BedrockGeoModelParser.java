@@ -17,11 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Pure-Java parser for Blockbench Bedrock {@code .geo.json} files without any external runtime dependency.
- * Extracts only the target VFX bone/folder subtree while inheriting ancestor transforms and
- * player-rig bone attachment.
- */
 public final class BedrockGeoModelParser {
 
     private static final float DEG_TO_RAD = (float) (Math.PI / 180.0);
@@ -29,14 +24,6 @@ public final class BedrockGeoModelParser {
     private BedrockGeoModelParser() {
     }
 
-    /**
-     * Parses raw UTF-8 {@code .geo.json} bytes into a {@link BedrockGeoModel}.
-     *
-     * @param bytes             Raw JSON bytes.
-     * @param modelBaseName     Basename of the model file (used as default target bone name if present).
-     * @param requestedRootBone Explicit target bone/folder override from script params (may be null/blank).
-     * @return Parsed model ready for rendering, or null if no valid geometry subtree is found.
-     */
     public static BedrockGeoModel parse(byte[] bytes, String modelBaseName, String requestedRootBone) {
         if (bytes == null || bytes.length == 0) {
             return null;
@@ -44,9 +31,6 @@ public final class BedrockGeoModelParser {
         return parse(new String(bytes, StandardCharsets.UTF_8), modelBaseName, requestedRootBone);
     }
 
-    /**
-     * Parses JSON text from a Bedrock {@code .geo.json} file into a {@link BedrockGeoModel}.
-     */
     public static BedrockGeoModel parse(String jsonText, String modelBaseName, String requestedRootBone) {
         if (jsonText == null || jsonText.isBlank()) {
             return null;

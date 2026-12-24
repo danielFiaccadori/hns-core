@@ -5,21 +5,11 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 
-/**
- * Multiplexing VertexConsumer that preserves original RGB colors and textures
- * while modulating the vertex alpha channel by a translucent multiplier.
- */
 public class TranslucentAlphaVertexConsumer implements VertexConsumer {
 
     private final VertexConsumer target;
     private final float alphaMultiplier;
 
-    /**
-     * Constructs a translucent alpha vertex consumer.
-     *
-     * @param target The underlying vertex consumer delegate.
-     * @param alphaMultiplier Alpha modulation factor between 0.0 and 1.0.
-     */
     public TranslucentAlphaVertexConsumer(VertexConsumer target, float alphaMultiplier) {
         this.target = target;
         this.alphaMultiplier = Mth.clamp(alphaMultiplier, 0.0f, 1.0f);

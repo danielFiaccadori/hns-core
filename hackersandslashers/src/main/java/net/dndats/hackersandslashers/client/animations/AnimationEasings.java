@@ -7,12 +7,6 @@ import org.joml.Vector3f;
 
 import java.util.Locale;
 
-/**
- * Provides all standard Blockbench/GeckoLib easing curves adapted to Minecraft's native Animation Engine.
- * 
- * <p>This maps easing names directly to math functions
- * that warp the delta (time) before applying linear interpolation.</p>
- */
 public enum AnimationEasings {
 
     LINEAR("linear", EasingMath::linear),
@@ -93,17 +87,11 @@ public enum AnimationEasings {
         return LINEAR.getInterpolation();
     }
 
-    /**
-     * Internal functional interface for delta mapping.
-     */
     @FunctionalInterface
     public interface EasingFunction {
         float apply(float t);
     }
 
-    /**
-     * Core math functions adapted from PAL/GeckoLib to distort time from 0.0 to 1.0.
-     */
     public static class EasingMath {
 
         public static EasingFunction easeIn(EasingFunction function) {

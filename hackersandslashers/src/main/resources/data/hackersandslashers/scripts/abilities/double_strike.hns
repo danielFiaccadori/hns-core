@@ -1,0 +1,46 @@
+static var echo_sound = "minecraft:entity.player.attack.sweep"
+
+ability {
+    setup {
+        id = "hackersandslashers:double_strike"
+        type = "PASSIVE"
+    }
+
+    local var hit_count = 0
+    local var echo_hits = 0
+
+    events {
+        onAttackRelease {
+            if echo_hits > 0 {
+                // Swing originated from an automatic echo strike: consume charge without advancing passive counter
+                echo_hits = echo_hits - 1
+            } else {
+                hit_count = hit_count + 1
+
+                if hit_count >= 2 {
+                    hit_count = 0
+                    echo_hits = 2
+
+                    playSound {
+                        sound = echo_sound
+                        volume = 1.0
+                        pitch = 1.4
+                    }
+
+                    applyAttributeModifier {
+                        attribute = "generic.attack_speed"
+                        amount = 2
+                        operation = "multiply_base"
+                        charges = 2
+                        duration = 60
+                    }
+
+                    triggerAutoAttack {
+                        count = 2
+                    }
+                }
+            }
+        }
+    }
+}
+

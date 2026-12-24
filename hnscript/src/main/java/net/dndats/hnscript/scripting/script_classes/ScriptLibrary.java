@@ -12,11 +12,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * Container representing a Java-backed script library (annotated with {@code @HnsLibrary} or registered
- * programmatically) exporting native Java callables ({@link NativeLibraryFunction}) invoked from
- * {@code .hns} scripts via {@code <libraryId>.<functionName>(...)} or {@code <libraryId>.<functionName> { ... }}.
- */
 public class ScriptLibrary {
 
     public static final String RESERVED_EVENT_NAMESPACE = "event";
@@ -40,16 +35,10 @@ public class ScriptLibrary {
                 : (this.id != null ? this.id.getPath() : "");
     }
 
-    /**
-     * Returns all exported native Java callables registered in this library.
-     */
     public Map<String, HnsLibraryCallable> getCallables() {
         return Collections.unmodifiableMap(this.callables);
     }
 
-    /**
-     * Looks up a registered callable by its exported function name.
-     */
     @Nullable
     public HnsLibraryCallable getCallable(@Nullable String functionName) {
         if (functionName == null || functionName.isBlank()) {
@@ -58,25 +47,16 @@ public class ScriptLibrary {
         return this.callables.get(functionName);
     }
 
-    /**
-     * Registers a callable entry inside this library.
-     */
     public void registerCallable(HnsLibraryCallable callable) {
         if (callable != null && callable.getName() != null) {
             this.callables.put(callable.getName(), callable);
         }
     }
 
-    /**
-     * Registers a native Java callback directly onto this library using standard JDK functional interfaces.
-     */
     public void registerNativeFunction(String name, Function<Map<String, Object>, Object> callback) {
         registerCallable(new NativeLibraryFunction(name, callback));
     }
 
-    /**
-     * Registers a native Java callback with optional named mappings for positional call arguments.
-     */
     public void registerNativeFunction(
             String name,
             @Nullable List<String> positionalParamNames,
@@ -85,10 +65,6 @@ public class ScriptLibrary {
         registerCallable(new NativeLibraryFunction(name, positionalParamNames, callback));
     }
 
-    /**
-     * Resolves a valid lowercase {@link ResourceLocation} even when library aliases use camelCase
-     * such as {@code "combatUtils"}.
-     */
     public static ResourceLocation resolveCanonicalResourceId(String rawAlias, String defaultNamespace) {
         String namespace = defaultNamespace;
         String path = rawAlias;

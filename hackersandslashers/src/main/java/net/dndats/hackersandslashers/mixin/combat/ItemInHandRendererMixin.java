@@ -46,7 +46,6 @@ import net.dndats.hackersandslashers.client.utils.ShaderHelper;
 import java.util.List;
 import net.minecraft.world.entity.Mob;
 
-
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
 
@@ -246,7 +245,7 @@ public class ItemInHandRendererMixin {
                 return;
             }
 
-            // Resolve override data — always proceed even without JSON override
+            // Resolve override data - always proceed even without JSON override
             var override = ItemHelper.resolveScriptStats(stack);
             if (override == null) return;
 
@@ -314,7 +313,7 @@ public class ItemInHandRendererMixin {
                 }
                 float speedFactor = (float) (attackSpeedAttribute / 4.0);
                 
-                // Generous base lifetime for retinal persistence (AAA style)
+                // Generous base lifetime for retinal persistence (style)
                 long baseLifetime = 250L; 
                 long dynamicLifetime = (long) (baseLifetime / Math.max(1.0f, speedFactor));
                 // Floor minimum to prevent trails from dying too fast
@@ -463,11 +462,8 @@ public class ItemInHandRendererMixin {
         );
     }
 
-    // --- Resolution helpers: JSON override → heuristic fallback ---
+    // --- Resolution helpers: JSON override -> heuristic fallback ---
 
-    /**
-     * Resolves the hitbox start position. JSON override takes priority, else defaults to weapon bottom.
-     */
     private static Vector3f resolveHitboxStart(WeaponHitboxData hitboxData) {
         float multiplier = (hitboxData != null && hitboxData.rangeMultiplier != null) ? hitboxData.rangeMultiplier : 1.0f;
         if (hitboxData != null) {
@@ -477,9 +473,6 @@ public class ItemInHandRendererMixin {
         return new Vector3f(0.0f, 0.0f, 0.0f);
     }
 
-    /**
-     * Resolves the hitbox end position. JSON override takes priority, else defaults to full weapon tip.
-     */
     private static Vector3f resolveHitboxEnd(WeaponHitboxData hitboxData, float weaponLength) {
         float multiplier = (hitboxData != null && hitboxData.rangeMultiplier != null) ? hitboxData.rangeMultiplier : 1.0f;
         if (hitboxData != null) {
@@ -489,9 +482,6 @@ public class ItemInHandRendererMixin {
         return new Vector3f(0.0f, weaponLength * multiplier, 0.0f);
     }
 
-    /**
-     * Resolves the trail start position. JSON override takes priority, else uses heuristic blade ratio.
-     */
     private static Vector3f resolveTrailStart(WeaponHitboxData hitboxData, WeaponAnalyzerCache.WeaponAnalysis analysis, float weaponLength) {
         float multiplier = (hitboxData != null && hitboxData.rangeMultiplier != null) ? hitboxData.rangeMultiplier : 1.0f;
         if (hitboxData != null) {
@@ -501,9 +491,6 @@ public class ItemInHandRendererMixin {
         return new Vector3f(0.0f, weaponLength * analysis.bladeStartRatio * multiplier, 0.0f);
     }
 
-    /**
-     * Resolves the trail end position. JSON override takes priority, else uses heuristic blade ratio.
-     */
     private static Vector3f resolveTrailEnd(WeaponHitboxData hitboxData, WeaponAnalyzerCache.WeaponAnalysis analysis, float weaponLength) {
         float multiplier = (hitboxData != null && hitboxData.rangeMultiplier != null) ? hitboxData.rangeMultiplier : 1.0f;
         if (hitboxData != null) {

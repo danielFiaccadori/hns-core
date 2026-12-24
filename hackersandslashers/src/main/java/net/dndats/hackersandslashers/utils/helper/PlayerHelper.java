@@ -52,7 +52,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import java.util.concurrent.ConcurrentHashMap;
 
-
 public class PlayerHelper {
 
     private static final double HEAVY_ATTACK_SPEED = 1.4;
@@ -85,10 +84,6 @@ public class PlayerHelper {
         HnsSoundManager.playSound(entity, soundId, volume, pitch, false);
     }
 
-    /**
-     * Plays a sound strictly locally on the client without broadcasting to other players,
-     * used for script actions scoped with {@code for self}.
-     */
     public static void playLocalSoundOnly(Entity entity, String soundId, float volume, float pitch) {
         HnsSoundManager.playSound(entity, soundId, volume, pitch, true);
     }
@@ -128,13 +123,6 @@ public class PlayerHelper {
         return player.getData(ModDataAttachments.IS_INVULNERABLE).getIsInvulnerable();
     }
 
-    /**
-     * Centralized method to activate invulnerability ticks for a player.
-     * Updates data attachments, syncs with server, and triggers client-side visual effects.
-     *
-     * @param player the player to make invulnerable
-     * @param durationTicks the duration in ticks
-     */
     public static void setInvulnerable(Player player, int durationTicks) {
         if (player == null || durationTicks <= 0) {
             return;
@@ -149,10 +137,6 @@ public class PlayerHelper {
         }
     }
 
-    /**
-     * Checks whether the player is currently in a defensive or guarding stance.
-     * This includes blocking with a shield, actively holding use with a shield, or parrying.
-     */
     public static boolean isGuarding(Player player) {
         if (player == null) return false;
         return player.isBlocking()
@@ -177,47 +161,27 @@ public class PlayerHelper {
         return player.getData(ModDataAttachments.PLAYER_COMBO_DATA).isGrappling();
     }
 
-    /**
-     * Checks if the player is currently airborne from a voluntary, uninterrupted ground jump.
-     */
     public static boolean hasJumpedFromGround(Player player) {
         return JumpStateManager.hasJumpedFromGround(player);
     }
 
-    /**
-     * Checks whether the player's current fall originated from an uninterrupted ground jump,
-     * allowing dodge rolls to negate fall damage.
-     */
     public static boolean canNegateFallDamage(Player player) {
         return JumpStateManager.canNegateFallDamage(player);
     }
 
-    /**
-     * Consumes single-use jump attack eligibility after a jump attack fires.
-     */
     public static void consumeJumpEligibility(Player player) {
         JumpStateManager.consumeJumpEligibility(player);
     }
 
-    /**
-     * Marks any active jump as interrupted (e.g., due to knockback or external push).
-     */
     public static void interruptJump(Player player) {
         JumpStateManager.interruptJump(player);
     }
 
-    /**
-     * Checks if the player is currently flying (creative flight, spectator, modded abilities, or elytra gliding).
-     */
     public static boolean isFlying(Player player) {
         if (player == null) return false;
         return player.getAbilities().flying || player.isFallFlying();
     }
 
-    /**
-     * Checks if the player is moving horizontally (walking or running).
-     * Uses direct input on client (LocalPlayer) for precision, or delta movement for remote players.
-     */
     public static boolean isWalkingOrRunning(Player player) {
         if (player instanceof LocalPlayer localPlayer) {
             return localPlayer.input.up || localPlayer.input.down || localPlayer.input.left || localPlayer.input.right;
@@ -402,12 +366,6 @@ public class PlayerHelper {
 
     // Setters
 
-    /**
-     * Aligns the player's body rotation axis and previous body rotation to the head rotation axis,
-     * eliminating tick delay and ensuring smooth, jitter-free combat facing.
-     *
-     * @param player The target player entity.
-     */
     public static void alignPlayerAxis(Player player) {
         player.setYBodyRot(player.getYHeadRot());
         player.yBodyRotO = player.yHeadRotO;

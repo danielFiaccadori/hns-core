@@ -13,10 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reusable utility helper for Combat HUD rendering, 3-slice background blitting,
- * dynamic high-density circular mask application, and multi-layered cooldown slot drawing.
- */
 public class CombatHudHelper {
 
     public static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(
@@ -33,25 +29,10 @@ public class CombatHudHelper {
     public static final String DEFAULT_POWER_ATTACK_ICON = "hackersandslashers:textures/gui/icons/power_attack.png";
     public static final String DEFAULT_BLOCK_ICON = "hackersandslashers:textures/gui/icons/block.png";
 
-    /**
-     * Container holding a registered masked OpenGL texture and its native pixel dimensions.
-     *
-     * @param location Registered ResourceLocation of the dynamic texture.
-     * @param width    Native width in pixels.
-     * @param height   Native height in pixels.
-     */
     public record MaskedTexture(ResourceLocation location, int width, int height) {}
 
     private static final Map<String, MaskedTexture> MASKED_CACHE = new ConcurrentHashMap<>();
 
-    /**
-     * Applies a circular alpha mask from a background disk template to the source image,
-     * maintaining the source image's full native pixel resolution and density.
-     *
-     * @param rawSource    Path to the source texture or Base64 image payload.
-     * @param maskLocation ResourceLocation of the circular disk template used as alpha mask.
-     * @return Resolved MaskedTexture containing ResourceLocation and native dimensions, or null if loading fails.
-     */
     public static MaskedTexture getMaskedTexture(String rawSource, ResourceLocation maskLocation) {
         if (rawSource == null || rawSource.isBlank()) {
             return null;
@@ -130,45 +111,11 @@ public class CombatHudHelper {
         }
     }
 
-    /**
-     * Renders a scalable 3-slice horizontal frame from the full HUD background texture,
-     * leaving the left and right corners intact while stretching the center column.
-     *
-     * @param guiGraphics GuiGraphics render instance.
-     * @param texture     ResourceLocation of the background sprite.
-     * @param x           Top-left X coordinate on screen.
-     * @param y           Top-left Y coordinate on screen.
-     * @param width       Total frame width to draw.
-     * @param height      Total frame height to draw.
-     * @param texWidth    Atlas texture width.
-     * @param texHeight   Atlas texture height.
-     * @param cLeft       Left corner width in pixels.
-     * @param cRight      Right corner width in pixels.
-     */
     public static void drawThreeSlice(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y,
                                       int width, int height, int texWidth, int texHeight, int cLeft, int cRight) {
         drawThreeSlice(guiGraphics, texture, x, y, width, height, 0, 0, texWidth, height, texWidth, texHeight, cLeft, cRight);
     }
 
-    /**
-     * Renders a scalable 3-slice horizontal frame from a sub-region of a texture,
-     * preserving left and right corners while stretching the horizontal center slice.
-     *
-     * @param guiGraphics GuiGraphics render instance.
-     * @param texture     ResourceLocation of the source texture.
-     * @param x           Top-left X coordinate on screen.
-     * @param y           Top-left Y coordinate on screen.
-     * @param width       Target frame width on screen.
-     * @param height      Target frame height on screen.
-     * @param srcX        Sub-region X origin in texture pixels.
-     * @param srcY        Sub-region Y origin in texture pixels.
-     * @param srcWidth    Sub-region width in texture pixels.
-     * @param srcHeight   Sub-region height in texture pixels.
-     * @param texWidth    Full texture atlas width.
-     * @param texHeight   Full texture atlas height.
-     * @param cLeft       Left corner cap width in pixels.
-     * @param cRight      Right corner cap width in pixels.
-     */
     public static void drawThreeSlice(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y,
                                       int width, int height, int srcX, int srcY, int srcWidth, int srcHeight,
                                       int texWidth, int texHeight, int cLeft, int cRight) {
@@ -185,22 +132,6 @@ public class CombatHudHelper {
         }
     }
 
-    /**
-     * Renders a single circular slot with 4 distinct layers:
-     * 1. Background disk (blank fallback).
-     * 2. Darkened icon (when in cooldown).
-     * 3. Bright vertical swipe fill (smooth bottom-up wipe based on progress).
-     * 4. Metallic outer ring.
-     *
-     * @param guiGraphics   GuiGraphics render instance.
-     * @param x             X position on screen.
-     * @param y             Y position on screen.
-     * @param size          Slot diameter on screen (15 for ability, 21 for ultimate).
-     * @param backgroundLoc ResourceLocation of the circular disk background.
-     * @param ringLoc       ResourceLocation of the circular metallic frame ring.
-     * @param icon          Resolved MaskedTexture container with native dimensions, or null if blank.
-     * @param progress      Cooldown/charge progress between 0.0f and 1.0f (1.0f = ready).
-     */
     public static void renderSlot(GuiGraphics guiGraphics, int x, int y, int size,
                                   ResourceLocation backgroundLoc, ResourceLocation ringLoc,
                                   MaskedTexture icon, float progress) {
@@ -227,13 +158,6 @@ public class CombatHudHelper {
         RenderSystem.disableBlend();
     }
 
-    /**
-     * Renders a static preview of the Combat HUD for the HUD configuration and repositioning screen.
-     *
-     * @param guiGraphics GuiGraphics render instance.
-     * @param hudX        Top-left X coordinate of the HUD frame.
-     * @param hudY        Top-left Y coordinate of the HUD frame.
-     */
     public static void renderPreview(GuiGraphics guiGraphics, int hudX, int hudY) {
         MaskedTexture powerAttackIcon = getMaskedTexture(DEFAULT_POWER_ATTACK_ICON, ABILITY_BG);
         MaskedTexture blockIcon = getMaskedTexture(DEFAULT_BLOCK_ICON, ABILITY_BG);
@@ -253,9 +177,6 @@ public class CombatHudHelper {
         CombatHudKeybindHelper.renderKeybindBadge(guiGraphics, hudX, 21, badgeCenterY, "ultimate");
     }
 
-    /**
-     * Clears cached masked dynamic textures upon client resource reload.
-     */
     public static void clearCache() {
         MASKED_CACHE.clear();
     }

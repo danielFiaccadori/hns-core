@@ -15,10 +15,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
-/**
- * Native Java implementation of {@link HnsLibraryCallable} allowing mods and internal adapters
- * to expose typed callbacks into a {@link ScriptLibrary} using standard JDK interfaces.
- */
 public class NativeLibraryFunction implements HnsLibraryCallable {
 
     private final String name;

@@ -12,10 +12,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-/**
- * Unit tests for automatic server-to-client variable synchronization ({@link S2C_PacketSyncScriptVars}
- * and {@link PlayerScriptData#applySync(boolean, List)}).
- */
 public class ScriptVarsSyncTest {
 
     @Test

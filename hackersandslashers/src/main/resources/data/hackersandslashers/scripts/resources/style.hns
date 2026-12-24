@@ -1,0 +1,17 @@
+// Base Style Points resource definition for Ultimate abilities.
+// Style Points fill the Ultimate ring inside the Combat HUD rather than rendering a resource bar.
+resource {
+    setup {
+        id = "hackersandslashers:style"
+        aliases = ["style", "style_points"]
+        enabled = true
+        max = 100.0
+        initial = 0.0
+        decayPerSecond = 2.0
+        decayDelayTicks = 200
+    }
+
+    hud {
+        type = "NONE"
+    }
+}

@@ -10,9 +10,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Provides currently active timed abilities and ultimates managed by {@link AbilityManager}.
- */
 public final class ActiveAbilitySourceProvider implements CombatEventSourceProvider {
 
     @Override

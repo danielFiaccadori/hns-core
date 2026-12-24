@@ -14,14 +14,6 @@ import net.minecraft.util.Mth;
 import javax.annotation.Nullable;
 import java.util.Map;
 
-/**
- * Shared visual rendering configuration centralized inside {@code renderParameters { ... }} blocks
- * across trails, envelopments, world VFX entities, and player-attached Blockbench VFX models.
- * <p>
- * Blending and emission are driven dynamically over each effect's normalized lifetime by an
- * {@link AnimatableChannelProfile} ({@code alpha}, {@code additive}, {@code glow}, {@code scale}),
- * while {@link VfxTransparencyModifier} controls optional screen-space refraction or blur passes.
- */
 @HnsComponent(allowDynamicKeys = true)
 public class VfxRenderParameters {
 
@@ -52,9 +44,6 @@ public class VfxRenderParameters {
     @HnsProperty("color")
     private final TrailColor color;
 
-    /**
-     * Constructs an immutable {@link VfxRenderParameters} instance with {@code textureSmoothing = false}.
-     */
     public VfxRenderParameters(
             @Nullable String channelsId,
             @Nullable AnimatableChannelProfile inlineChannels,
@@ -71,9 +60,6 @@ public class VfxRenderParameters {
                 fadeIn, fadeOut, startScale, endScale, color);
     }
 
-    /**
-     * Constructs an immutable {@link VfxRenderParameters} instance.
-     */
     public VfxRenderParameters(
             @Nullable String channelsId,
             @Nullable AnimatableChannelProfile inlineChannels,
@@ -100,9 +86,6 @@ public class VfxRenderParameters {
         this.color = color;
     }
 
-    /**
-     * Returns default render parameters referencing the specified built-in or datapack channel preset ID.
-     */
     public static VfxRenderParameters defaults(@Nullable String defaultChannelsId) {
         String resolvedId = (defaultChannelsId != null && !defaultChannelsId.isBlank())
                 ? defaultChannelsId
@@ -122,25 +105,14 @@ public class VfxRenderParameters {
         );
     }
 
-    /**
-     * Returns default render parameters with {@link AnimatableChannelLoader#DEFAULT_FADE_OUT_ID}.
-     */
     public static VfxRenderParameters defaults() {
         return defaults(AnimatableChannelLoader.DEFAULT_FADE_OUT_ID);
     }
 
-    /**
-     * Extracts and parses a {@code renderParameters { ... }} child block from a parent JSON object,
-     * falling back to {@code defaultChannelsId} when {@code channels} is omitted.
-     */
     public static VfxRenderParameters fromContainerJson(@Nullable JsonObject container, @Nullable String defaultChannelsId) {
         return fromContainerJson(container, defaults(defaultChannelsId));
     }
 
-    /**
-     * Extracts and parses a {@code renderParameters { ... }} child block from a parent JSON object,
-     * inheriting unspecified fields from {@code parentDefaults}.
-     */
     public static VfxRenderParameters fromContainerJson(@Nullable JsonObject container, VfxRenderParameters parentDefaults) {
         VfxRenderParameters base = parentDefaults != null ? parentDefaults : defaults();
         if (container != null && container.has("renderParameters") && container.get("renderParameters").isJsonObject()) {
@@ -149,30 +121,18 @@ public class VfxRenderParameters {
         return base;
     }
 
-    /**
-     * Parses a standalone {@code renderParameters} JSON object using {@link #defaults()}.
-     */
     public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj) {
         return fromBlockJson(obj, defaults());
     }
 
-    /**
-     * Entry point for {@code HnsComponentSchema} instantiation from nested component blocks.
-     */
     public static VfxRenderParameters fromJson(@Nullable JsonObject obj) {
         return fromBlockJson(obj, defaults());
     }
 
-    /**
-     * Parses a standalone {@code renderParameters} JSON object using {@code defaultChannelsId} as fallback.
-     */
     public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj, @Nullable String defaultChannelsId) {
         return fromBlockJson(obj, defaults(defaultChannelsId));
     }
 
-    /**
-     * Parses a standalone {@code renderParameters} JSON object, inheriting unspecified fields from {@code base}.
-     */
     public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj, VfxRenderParameters base) {
         VfxRenderParameters fallback = base != null ? base : defaults();
         if (obj == null) {
@@ -252,10 +212,6 @@ public class VfxRenderParameters {
         );
     }
 
-    /**
-     * Deep-merges two raw JSON objects representing parent and child containers that may both define
-     * a nested {@code renderParameters} block (and optionally nested {@code channels} objects).
-     */
     public static JsonObject mergeLayerContainers(
             JsonObject baseObj,
             JsonObject overrideObj,
@@ -305,9 +261,6 @@ public class VfxRenderParameters {
         return false;
     }
 
-    /**
-     * Serializes this render parameter block to its {@link JsonObject} representation.
-     */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
         if (this.channelsId != null && this.inlineChannels == null) {
@@ -346,9 +299,6 @@ public class VfxRenderParameters {
         return obj;
     }
 
-    /**
-     * Returns a copy of these parameters with color and opacity overridden.
-     */
     public VfxRenderParameters withColorAndOpacity(@Nullable TrailColor color, float opacity) {
         return new VfxRenderParameters(
                 this.channelsId, this.inlineChannels, this.transparencyModifier, opacity, this.cull,
@@ -356,10 +306,6 @@ public class VfxRenderParameters {
         );
     }
 
-    /**
-     * Resolves the effective {@link AnimatableChannelProfile} dynamically from {@link AnimatableChannelLoader}
-     * (supporting live hot-reload) merged with any inline channel track overrides.
-     */
     public AnimatableChannelProfile resolveChannels() {
         AnimatableChannelProfile base = this.channelsId != null
                 ? AnimatableChannelLoader.get(this.channelsId)
@@ -373,9 +319,6 @@ public class VfxRenderParameters {
         return this.inlineChannels != null ? base.mergeWith(this.inlineChannels) : base;
     }
 
-    /**
-     * Samples the normalized lifetime alpha factor from channels (applying {@link #opacity} for non-refraction passes).
-     */
     public float computeProgressAlpha(float progress) {
         float clamped = Mth.clamp(progress, 0.0f, 1.0f);
         float alpha = resolveChannels().sampleAlpha(clamped);
@@ -385,10 +328,6 @@ public class VfxRenderParameters {
         return Mth.clamp(alpha, 0.0f, 1.0f);
     }
 
-    /**
-     * Computes tick-aware alpha modulation combining channel alpha, optional tick-based {@link #fadeIn}/{@link #fadeOut},
-     * and {@link #opacity} (skipped for active {@link VfxTransparencyModifier} passes whose opacity tints surface overlay).
-     */
     public float computeTickAlpha(float ageTicks, float durationTicks) {
         float safeDuration = Math.max(1.0f, durationTicks);
         float progress = Mth.clamp(ageTicks / safeDuration, 0.0f, 1.0f);
@@ -413,24 +352,14 @@ public class VfxRenderParameters {
         return Mth.clamp(alpha, 0.0f, 1.0f);
     }
 
-    /**
-     * Samples the additive blending factor [0.0, 1.0] at normalized lifetime {@code progress}.
-     */
     public float sampleAdditive(float progress) {
         return resolveChannels().sampleAdditive(progress);
     }
 
-    /**
-     * Samples the incandescent core-glow intensity {@code >= 0.0} at normalized lifetime {@code progress}.
-     */
     public float sampleGlow(float progress) {
         return resolveChannels().sampleGlow(progress);
     }
 
-    /**
-     * Computes the effective uniform scale factor at normalized lifetime {@code progress}, combining
-     * linear {@code startScale -> endScale} interpolation with the animated {@code scale} channel.
-     */
     public float computeModelScale(float progress) {
         float clamped = Mth.clamp(progress, 0.0f, 1.0f);
         float lerped = this.startScale + (this.endScale - this.startScale) * clamped;
@@ -492,9 +421,6 @@ public class VfxRenderParameters {
         return this.color;
     }
 
-    /**
-     * @return The configured color descriptor, or a neutral white fallback if none was set.
-     */
     public TrailColor getEffectiveColor() {
         return this.color != null ? this.color : NEUTRAL_COLOR;
     }

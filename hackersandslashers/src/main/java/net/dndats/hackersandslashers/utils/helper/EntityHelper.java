@@ -112,7 +112,6 @@ public class EntityHelper {
                 .orElse(null);
     }
 
-
     public static void clearSuspicionEntries(Mob mob) {
         getDetectabilityData(mob).clearSuspicionEntries();
     }
@@ -285,10 +284,6 @@ public class EntityHelper {
         return livingEntity.hasEffect(ModMobEffects.STAGGER);
     }
 
-    /**
-     * Checks if an entity is a decorative, utility, or non-combat entity (such as armor stands,
-     * paintings, item frames, vehicles, or crystals) that should be interacted with or broken via vanilla mechanics.
-     */
     public static boolean isDecorativeOrNonCombatEntity(Entity entity) {
         if (entity == null) return false;
         return entity instanceof ArmorStand
@@ -298,28 +293,10 @@ public class EntityHelper {
                 || entity instanceof AbstractMinecart;
     }
 
-    /**
-     * Checks whether {@code actor} is positioned behind {@code target} within a horizontal XZ cone
-     * centered opposite {@code target}'s facing yaw.
-     *
-     * @param target      Reference entity whose facing orientation defines front/back.
-     * @param actor       Entity whose relative position is tested.
-     * @param coneDegrees Full rear cone angle in degrees (clamped to {@code [0, 360]}).
-     * @return {@code true} if {@code actor} lies within the rear cone behind {@code target}.
-     */
     public static boolean isBehind(@Nullable Entity target, @Nullable Entity actor, double coneDegrees) {
         return HnsEntityHelper.isBehind(target, actor, coneDegrees);
     }
 
-    /**
-     * Pure horizontal XZ rear-cone check given target position, target yaw in degrees, and actor position.
-     *
-     * @param targetPos        World position of the reference entity.
-     * @param targetYawDegrees Facing yaw of the reference entity in Minecraft degrees.
-     * @param actorPos         World position of the tested actor.
-     * @param coneDegrees      Full rear cone angle in degrees (clamped to {@code [0, 360]}).
-     * @return {@code true} if {@code actorPos} lies behind {@code targetPos} within {@code coneDegrees}.
-     */
     public static boolean isBehind(
             @Nullable Vec3 targetPos,
             float targetYawDegrees,
@@ -329,28 +306,10 @@ public class EntityHelper {
         return HnsEntityHelper.isBehind(targetPos, targetYawDegrees, actorPos, coneDegrees);
     }
 
-    /**
-     * Checks whether {@code actor} is positioned in front of {@code target} within a horizontal XZ cone
-     * centered along {@code target}'s facing yaw.
-     *
-     * @param target      Reference entity whose facing orientation defines front/back.
-     * @param actor       Entity whose relative position is tested.
-     * @param coneDegrees Full frontal cone angle in degrees (clamped to {@code [0, 360]}).
-     * @return {@code true} if {@code actor} lies within the frontal cone in front of {@code target}.
-     */
     public static boolean isInFront(@Nullable Entity target, @Nullable Entity actor, double coneDegrees) {
         return HnsEntityHelper.isInFront(target, actor, coneDegrees);
     }
 
-    /**
-     * Pure horizontal XZ frontal-cone check given target position, target yaw in degrees, and actor position.
-     *
-     * @param targetPos        World position of the reference entity.
-     * @param targetYawDegrees Facing yaw of the reference entity in Minecraft degrees.
-     * @param actorPos         World position of the tested actor.
-     * @param coneDegrees      Full frontal cone angle in degrees (clamped to {@code [0, 360]}).
-     * @return {@code true} if {@code actorPos} lies in front of {@code targetPos} within {@code coneDegrees}.
-     */
     public static boolean isInFront(
             @Nullable Vec3 targetPos,
             float targetYawDegrees,
@@ -360,46 +319,18 @@ public class EntityHelper {
         return HnsEntityHelper.isInFront(targetPos, targetYawDegrees, actorPos, coneDegrees);
     }
 
-    /**
-     * Computes Euclidean 3D distance in blocks between two entities in the same level.
-     *
-     * @param first  First entity.
-     * @param second Second entity.
-     * @return Distance in blocks, or {@code 0.0} if either entity is null or in different levels.
-     */
     public static double distanceBetween(@Nullable Entity first, @Nullable Entity second) {
         return HnsEntityHelper.distanceBetween(first, second);
     }
 
-    /**
-     * Returns the active amplifier of a {@link MobEffect} on {@code entity}, or {@code -1} if absent.
-     *
-     * @param entity   Target entity.
-     * @param effectId Effect registry identifier.
-     * @return Effect amplifier ({@code 0} for level I), or {@code -1} if not active.
-     */
     public static int getEffectAmplifier(@Nullable Entity entity, @Nullable ResourceLocation effectId) {
         return HnsEntityHelper.getEffectAmplifier(entity, effectId);
     }
 
-    /**
-     * Checks whether {@code entity} currently has the specified {@link MobEffect}.
-     *
-     * @param entity   Target entity.
-     * @param effectId Effect registry identifier.
-     * @return {@code true} if the effect is active on {@code entity}.
-     */
     public static boolean hasEffect(@Nullable Entity entity, @Nullable ResourceLocation effectId) {
         return HnsEntityHelper.hasEffect(entity, effectId);
     }
 
-    /**
-     * Checks whether {@code entity} is actively blocking with a shield (vanilla/modded) or
-     * defending/parrying with a weapon via the HnS defense system.
-     *
-     * @param entity Entity to inspect.
-     * @return {@code true} if currently guarding or blocking.
-     */
     public static boolean isBlocking(@Nullable Entity entity) {
         if (entity instanceof LivingEntity living
                 && ((living instanceof Player player && PlayerHelper.isGuarding(player))
@@ -409,14 +340,6 @@ public class EntityHelper {
         return HnsEntityHelper.isBlocking(entity);
     }
 
-    /**
-     * Queries the level of an enchantment on an entity's equipped item without throwing when unregistered.
-     *
-     * @param entity        Entity holding or wearing the item.
-     * @param enchantmentId Enchantment registry identifier.
-     * @param slotName      Optional slot selector ({@code "MAIN"}, {@code "OFF"}, {@code "ANY"}, {@code "HEAD"}, {@code "CHEST"}, {@code "LEGS"}, {@code "FEET"}).
-     * @return Enchantment level, or {@code 0} if absent or unknown.
-     */
     public static int getEnchantmentLevel(
             @Nullable Entity entity,
             @Nullable ResourceLocation enchantmentId,
@@ -425,12 +348,6 @@ public class EntityHelper {
         return HnsEntityHelper.getEnchantmentLevel(entity, enchantmentId, slotName);
     }
 
-    /**
-     * Checks whether {@code entity} is currently standing on solid ground.
-     *
-     * @param entity Entity to inspect.
-     * @return {@code true} if non-null and {@link Entity#onGround()}.
-     */
     public static boolean isOnGround(@Nullable Entity entity) {
         return HnsEntityHelper.isOnGround(entity);
     }

@@ -26,10 +26,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
 
-/**
- * Verifies unified path normalization via {@link FancyPathParser}, inline Base64 rejection,
- * {@code @HnsProperty(assetRef = true)} binding, and AST action parameter resolution.
- */
 public class FancyPathParserTest {
 
     @HnsObject(

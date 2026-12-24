@@ -14,7 +14,6 @@ import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class AbilityHandler {
 

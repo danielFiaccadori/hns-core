@@ -116,9 +116,6 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         }
     }
 
-    /**
-     * Resolves or compiles the cached {@link HnsObjectSchema} for {@code objectClass}.
-     */
     @SuppressWarnings("unchecked")
     public static <T extends ScriptableObject> HnsObjectSchema<T> of(Class<T> objectClass) {
         if (objectClass == null) {
@@ -193,17 +190,11 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         return values;
     }
 
-    /**
-     * Instantiates and populates a {@link ScriptableObject} of type {@code T} from a compiled {@link ParsedHnsScript}.
-     */
     @Nullable
     public T fromParsedScript(@Nullable ParsedHnsScript parsed) {
         return fromParsedScript(parsed, null);
     }
 
-    /**
-     * Instantiates and populates a {@link ScriptableObject} of type {@code T} from a compiled {@link ParsedHnsScript}.
-     */
     @Nullable
     public T fromParsedScript(@Nullable ParsedHnsScript parsed, @Nullable ResourceLocation fallbackId) {
         if (parsed == null) {
@@ -212,30 +203,14 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
         return fromJson(parsed.rootObject(), parsed, fallbackId);
     }
 
-    /**
-     * Instantiates and populates a {@link ScriptableObject} of type {@code T} from a raw {@link JsonObject}.
-     */
     public T fromJson(JsonObject rootJson) {
         return fromJson(rootJson, null, null);
     }
 
-    /**
-     * Instantiates and populates a {@link ScriptableObject} of type {@code T} from a raw {@link JsonObject}.
-     */
     public T fromJson(JsonObject rootJson, @Nullable ResourceLocation fallbackId) {
         return fromJson(rootJson, null, fallbackId);
     }
 
-    /**
-     * Full Cold-Path deserialization pipeline:
-     * <ol>
-     *     <li>Validates {@code setup} block and resolves canonical object {@link ResourceLocation} ID.</li>
-     *     <li>Binds all {@link HnsProperty}-annotated fields from {@code setup} / root JSON.</li>
-     *     <li>Instantiates and binds all {@link HnsComponent}-annotated fields, registering {@link ScriptComponent}s.</li>
-     *     <li>Populates loose global components, legacy JSON events, and compiled {@link ParsedHnsScript} AST blocks.</li>
-     *     <li>Invokes any {@link HnsPostLoad} lifecycle hooks.</li>
-     * </ol>
-     */
     public T fromJson(
             JsonObject rootJson,
             @Nullable ParsedHnsScript parsed,
@@ -282,7 +257,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
 
         HnsSoundHelper.init();
         return FancyPathParser.withContext(scriptSource, FancyPathParser.currentResourceManager(), () -> {
-            // 1. Bind @HnsProperty fields
+            // Bind @HnsProperty fields
             for (PropertyBinding binding : this.propertyBindings) {
                 // Skip re-binding 'id' if it maps directly to ScriptableObject.id and was already resolved
                 if ("id".equals(binding.primaryKey()) && binding.field().getDeclaringClass() == ScriptableObject.class) {
@@ -293,7 +268,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
                 );
             }
 
-            // 2. Bind @HnsComponent fields and register ScriptComponents on the owner
+            // Bind @HnsComponent fields and register ScriptComponents on the owner
             for (ComponentFieldBinding compBinding : this.componentBindings) {
                 JsonElement found = HnsPropertyBinder.findElement(
                         compBinding.primaryKey(), compBinding.annotation().scope(), resolvedSetupObj, rootJson
@@ -334,7 +309,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
                 }
             }
 
-            // 3. Populate loose components, event blocks, and script-relative playSound parameters
+            // Populate loose components, event blocks, and script-relative playSound parameters
             instance.populateLooseComponents(rootJson);
             instance.parseEventsFromJson(rootJson);
             if (parsed != null) {
@@ -342,7 +317,7 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
                 instance.populateFromParsedScript(parsed);
             }
 
-            // 4. Invoke @HnsPostLoad callbacks
+            // Invoke @HnsPostLoad callbacks
             if (!this.postLoadMethods.isEmpty()) {
                 HnsPropertyBinder.invokePostLoadMethods(
                         instance, this.postLoadMethods, rootJson, parsed, this.canonicalRootType

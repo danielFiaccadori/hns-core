@@ -22,12 +22,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Cold-path cached reflection schema for instantiating and populating an HnScript Object Component
- * ({@link ScriptComponent} or nested sub-block class) from a {@link JsonObject}.
- *
- * @param <C> Component class type.
- */
 public final class HnsComponentSchema<C> {
 
     private static final ConcurrentHashMap<Class<?>, HnsComponentSchema<?>> CACHE = new ConcurrentHashMap<>();
@@ -74,10 +68,6 @@ public final class HnsComponentSchema<C> {
         }
     }
 
-    /**
-     * Checks whether {@code targetClass} is a structured component or leaf value type that can be
-     * populated by {@link HnsComponentSchema} from a primitive, array, or object JSON element.
-     */
     public static boolean supportsElementInstantiation(Class<?> targetClass) {
         if (targetClass == null || targetClass.isPrimitive() || targetClass.isInterface()
                 || Modifier.isAbstract(targetClass.getModifiers())
@@ -94,9 +84,6 @@ public final class HnsComponentSchema<C> {
         }
     }
 
-    /**
-     * Resolves or compiles the cached {@link HnsComponentSchema} for {@code componentClass}.
-     */
     @SuppressWarnings("unchecked")
     public static <C> HnsComponentSchema<C> of(Class<C> componentClass) {
         if (componentClass == null) {
@@ -161,9 +148,6 @@ public final class HnsComponentSchema<C> {
         return this.nestedComponentBindings;
     }
 
-    /**
-     * Checks whether this component is eligible to attach to {@code owner}.
-     */
     public boolean acceptsOwner(@Nullable ScriptableObject owner) {
         if (owner == null) {
             return false;
@@ -179,11 +163,6 @@ public final class HnsComponentSchema<C> {
         return false;
     }
 
-    /**
-     * Extracts and populates a component instance from a {@link ScriptableObject}'s root JSON if present
-     * and eligible for {@code owner}. Supports named blocks, polymorphic element values, and
-     * {@link HnsComponent#rootLevel()} flat properties.
-     */
     @Nullable
     public C extractFromOwnerJson(@Nullable ScriptableObject owner, @Nullable JsonObject rootJson) {
         if (owner == null || rootJson == null || !acceptsOwner(owner)) {
@@ -227,9 +206,6 @@ public final class HnsComponentSchema<C> {
         return null;
     }
 
-    /**
-     * Instantiates and populates a component from an arbitrary {@link JsonElement} (object, array, or primitive).
-     */
     @Nullable
     public C instantiateFromElement(
             @Nullable JsonElement element,
@@ -286,16 +262,10 @@ public final class HnsComponentSchema<C> {
         );
     }
 
-    /**
-     * Instantiates and populates a component instance from {@code componentJson}.
-     */
     public C instantiateAndPopulate(JsonObject componentJson, @Nullable String defaultNamespace) {
         return instantiateAndPopulate(componentJson, null, defaultNamespace);
     }
 
-    /**
-     * Instantiates and populates a component instance from {@code componentJson} with optional {@code owner}.
-     */
     public C instantiateAndPopulate(
             JsonObject componentJson,
             @Nullable ScriptableObject owner,
@@ -426,10 +396,6 @@ public final class HnsComponentSchema<C> {
         }
     }
 
-    /**
-     * Collects allowed JSON keys contributed by this globally registered component to an owning
-     * {@link ScriptableObject}'s {@code setup} or {@code root} object for {@code targetScope}.
-     */
     public void collectAllowedOwnerKeys(PropertyScope targetScope, Set<String> sink) {
         PropertyScope compScope = this.classAnnotation != null ? this.classAnnotation.scope() : PropertyScope.ROOT_ONLY;
         boolean isRootLevel = this.classAnnotation != null && this.classAnnotation.rootLevel();
@@ -437,10 +403,6 @@ public final class HnsComponentSchema<C> {
         collectAllowedKeysInternal(targetScope, compScope, isRootLevel, this.primaryKey, presence, sink);
     }
 
-    /**
-     * Collects allowed JSON keys contributed by a field-bound {@link HnsComponent} to its enclosing object
-     * for {@code targetScope}.
-     */
     public void collectAllowedFieldComponentKeys(
             PropertyScope targetScope,
             @Nullable HnsComponent fieldAnnotation,

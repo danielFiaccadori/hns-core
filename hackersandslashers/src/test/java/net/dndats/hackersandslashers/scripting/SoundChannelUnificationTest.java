@@ -32,10 +32,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-/**
- * Verifies unified HnScript sound resolution across FightStyle steps (declarative swing/impact blocks,
- * shorthand string entries, Base64 .ogg payloads, and script-relative .ogg files).
- */
 public class SoundChannelUnificationTest {
 
     @Test
@@ -235,7 +231,7 @@ public class SoundChannelUnificationTest {
     public void testCanonicalWeaponSoundsAndParamVarDeepMerge() throws Exception {
         HnsBootstrapManager.ensureBootstrapped();
 
-        // 1. Multi-layer weaponSounds { swing = [...], impact = [...] } on FightStyle steps
+        // Multi-layer weaponSounds { swing = [...], impact = [...] } on FightStyle steps
         String styleSource = """
                 fightstyle {
                     setup {
@@ -277,7 +273,7 @@ public class SoundChannelUnificationTest {
         Assertions.assertEquals(1, thrustExpanded.size());
         Assertions.assertEquals("hackersandslashers:thrust1", thrustExpanded.get(0).sound);
 
-        // 2. Real power_attack.hns + combat_items/staff.hns deep-merge preserves impact when overriding swing only
+        // Real power_attack.hns + combat_items/staff.hns deep-merge preserves impact when overriding swing only
         String powerAttackSource = Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/abilities/power_attack.hns"));
         ParsedHnsScript parsedPower = HnsExtensionInterpreter.interpretScript(
                 powerAttackSource, "hackersandslashers:scripts/abilities/power_attack.hns");

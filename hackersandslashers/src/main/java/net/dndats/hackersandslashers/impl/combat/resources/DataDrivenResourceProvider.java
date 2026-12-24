@@ -11,10 +11,6 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 
-/**
- * Generic {@link ICombatResourceProvider} backed by a datapack {@link CombatResourceDefinition}
- * and persisted in {@link ModDataAttachments#CUSTOM_RESOURCES}.
- */
 public class DataDrivenResourceProvider implements ICombatResourceProvider {
 
     private static final int MAX_MIRROR_DEPTH = 4;

@@ -10,11 +10,6 @@ import net.dndats.hackersandslashers.client.utils.InventoryRenderFlag;
 import net.dndats.hackersandslashers.client.utils.ShaderHelper;
 import net.minecraft.client.player.AbstractClientPlayer;
 
-/**
- * Isolated PAL controller for the PlayerInspectScreen diorama.
- * Ticks while the screen is open, holds on the last frame, and applies a breathing modifier
- * while staying visually inactive outside the diorama render pass.
- */
 public class HnSPlayerInspectController extends HnSPlayerBaseController {
 
     public HnSPlayerInspectController(AbstractClientPlayer player) {

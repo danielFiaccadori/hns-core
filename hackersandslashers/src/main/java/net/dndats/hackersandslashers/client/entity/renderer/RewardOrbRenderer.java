@@ -15,11 +15,6 @@ import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 
-/**
- * Renders the RewardOrb as a billboard quad facing the camera.
- * Applies color tint from the player's combat role, pulse animation,
- * and a subtle vertical bobbing effect.
- */
 public class RewardOrbRenderer extends EntityRenderer<RewardOrbEntity> {
 
     private static final ResourceLocation TEXTURE =
@@ -50,7 +45,7 @@ public class RewardOrbRenderer extends EntityRenderer<RewardOrbEntity> {
         float participationScale = 0.4f + (entity.getOrbScale() * 0.8f);
         float size = BASE_SIZE * pulse * participationScale;
 
-        // Billboard rotation — face the camera
+        // Billboard rotation - face the camera
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
         // Flip because the default camera orientation renders mirrored
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));

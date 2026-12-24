@@ -1,0 +1,31 @@
+augment {
+    setup {
+        type = "RUNE"
+        name = "&cFire Rune"
+        colorModifier = "#870000"
+    }
+
+    runeTooltipNameDecorator = "data/hackersandslashers/icons/rune_flourish.png"
+
+    itemTexture = "fire_rune.png"
+    itemTextureAnimation {
+        columns = 4
+        rows = 2
+        totalFrames = 8
+        fps = 5
+        interpolate = true
+    }
+
+    abilities = [
+        ignition_strike
+    ]
+
+    tooltip {
+        abilities = [
+            {
+                title = "&cIgnition Strike"
+                description = "&7Every 3rd attack ignites target entities for 4 seconds."
+            }
+        ]
+    }
+}

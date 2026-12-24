@@ -21,15 +21,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents a configurable visual layer for weapon trails and combat particles.
- */
 @HnsComponent(allowDynamicKeys = true)
 public class TrailLayer implements ScriptComponent {
 
-    /**
-     * Configuration for animated particle spritesheets.
-     */
     @HnsComponent(allowDynamicKeys = true)
     public static class TrailAnimationConfig {
         @HnsProperty("columns")
@@ -70,9 +64,6 @@ public class TrailLayer implements ScriptComponent {
         }
     }
 
-    /**
-     * Configuration for secondary particle emitters spawned along a trail or impact.
-     */
     public static class TrailParticleConfig {
         public final ResourceLocation texture;
         public final VfxRenderParameters renderParameters;
@@ -343,9 +334,6 @@ public class TrailLayer implements ScriptComponent {
         return airResistance;
     }
 
-    /**
-     * @return True when thrust trail layers elongate/propel forward over their lifetime.
-     */
     public boolean hasForwardMomentum() {
         return forwardMomentum;
     }

@@ -15,7 +15,6 @@ import org.jetbrains.annotations.NotNull;
 import net.minecraft.network.chat.Component;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 
-
 public record C2S_PacketServerBreakFree() implements CustomPacketPayload {
 
     public static final Type<C2S_PacketServerBreakFree> TYPE =

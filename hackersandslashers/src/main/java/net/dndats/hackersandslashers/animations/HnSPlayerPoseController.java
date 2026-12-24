@@ -16,10 +16,6 @@ import net.dndats.hackersandslashers.animations.modifiers.SprintArmBobModifier;
 import net.dndats.hackersandslashers.animations.modifiers.RidingLegModifier;
 import net.dndats.hackersandslashers.animations.modifiers.CrouchPostureModifier;
 
-/**
- * Third-person pose controller driving weapon idle, movement, jump cycle, and breathing stances
- * on {@link PlayerAnimator#POSE_LAYER}.
- */
 public class HnSPlayerPoseController extends HnSPlayerBaseController implements IHnSPoseController {
 
     public final MirrorModifier mirrorModifier;
@@ -106,49 +102,26 @@ public class HnSPlayerPoseController extends HnSPlayerBaseController implements 
         this.addModifierLast(new AnimationSoundModifier(() -> this.currentPoseAnim, () -> this.speedModifier.getDynamicSpeed()));
     }
 
-    /**
-     * Gets the currently active third-person pose animation.
-     *
-     * @return The resource location of the pose animation, or null.
-     */
     @Override
     public ResourceLocation getCurrentPoseAnim() {
         return this.currentPoseAnim;
     }
 
-    /**
-     * Sets the currently active third-person pose animation.
-     *
-     * @param anim The resource location of the pose animation.
-     */
     @Override
     public void setCurrentPoseAnim(ResourceLocation anim) {
         this.currentPoseAnim = anim;
     }
 
-    /**
-     * Gets the last tracked main hand ItemStack for third-person pose state.
-     *
-     * @return The cached main hand ItemStack.
-     */
     @Override
     public ItemStack getLastMainHandItem() {
         return this.lastMainHandItem;
     }
 
-    /**
-     * Sets the last tracked main hand ItemStack for third-person pose state.
-     *
-     * @param stack The main hand ItemStack.
-     */
     @Override
     public void setLastMainHandItem(ItemStack stack) {
         this.lastMainHandItem = stack;
     }
 
-    /**
-     * Resets pose animation tracking and jump-cycle state prior to fading out to {@code idle}.
-     */
     @Override
     public void prepareForCancel(int defaultFadeOutTicks) {
         super.prepareForCancel(defaultFadeOutTicks);

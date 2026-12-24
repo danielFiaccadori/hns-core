@@ -23,11 +23,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Tests for Phase 5 Polymorphic Resource HUD:
- * {@link ResourceHudConfig} parsing, {@code BAR} fixed-width 1px center-stretch pixel geometry,
- * {@code PILLS} modular chevron subdivisions & spacing, and stacked preview ordering.
- */
 public class ResourceHudLayoutTest {
 
     private Map<ResourceLocation, CombatResourceDefinition> savedDefinitions;

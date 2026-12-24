@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.world.entity.LivingEntity;
 
-
 @Mixin(Player.class)
 public class PlayerCollisionMixin {
 

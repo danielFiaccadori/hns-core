@@ -33,7 +33,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Items;
 import net.dndats.hackersandslashers.config.ClientConfig;
 
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class HealthIndicatorRenderer {
 
@@ -101,8 +100,6 @@ public class HealthIndicatorRenderer {
             }
         });
     }
-
-
 
     private static void updateBarLogic(LivingEntity entity, BarData data, Minecraft mc) {
         float health = entity.getHealth();
@@ -179,9 +176,7 @@ public class HealthIndicatorRenderer {
 
         float effectiveMax = Math.max(1f, entity.getMaxHealth() + data.maxAbsorptionSeen);
 
-        // ==========================================
         // Color logic (Ally vs Enemy)
-        // ==========================================
         float hpR = 0.8f, hpG = 0.1f, hpB = 0.1f; // Vermelho Padrão (Inimigo)
 
         boolean isAlly = entity.isAlliedTo(localPlayer) ||
@@ -191,9 +186,7 @@ public class HealthIndicatorRenderer {
             hpR = 0.1f; hpG = 0.6f; hpB = 0.9f; // Azulzinho estilo MOBA
         }
 
-        // ==========================================
         // State machine (Bar background)
-        // ==========================================
         ResourceLocation currentOverlay = BAR_OVERLAY;
 
         boolean hasTotem = entity.getMainHandItem().is(Items.TOTEM_OF_UNDYING) ||
@@ -264,8 +257,8 @@ public class HealthIndicatorRenderer {
 
         drawLayer(buffer, matrix, currentOverlay, 0, 0, BAR_WIDTH, BAR_HEIGHT, 0.04f, 1, 1, 1, alpha);
 
-        //Feature do Totem Baseada no Item (Hardcoded pra itens)
-        /* DESATIVADO TEMPORARIAMENTE
+        // Hardcoded item-based totem feature (temporarily disabled)
+        /*
         if (hasTotem) {
             float featurePadding = 3f;
             float featureX = 0 - featurePadding;
@@ -311,9 +304,7 @@ public class HealthIndicatorRenderer {
         }
         */
 
-        // ==========================================
         // Z = 0.07f: Aggro icon (always on top)
-        // ==========================================
         List<Integer> targetIds = DebugManager.getTargetsForMob(entity.getId());
         if (!targetIds.isEmpty() && targetIds.get(0) == localPlayer.getId()) {
             float size = 8f;

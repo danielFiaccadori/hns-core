@@ -10,7 +10,6 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.advancements.AdvancementHolder;
 
-
 public record C2S_PacketAwardGlitchAchievement() implements CustomPacketPayload {
 
     public static final Type<C2S_PacketAwardGlitchAchievement> TYPE =

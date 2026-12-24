@@ -18,11 +18,6 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Client-side handler for {@link ModMobEffects#STAGGER}: disables attack charge recovery
- * for staggered players and automatically attaches/cleans up {@link StaggerIndicator}
- * overhead particles for any staggered entity.
- */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientStaggerHandler {
 

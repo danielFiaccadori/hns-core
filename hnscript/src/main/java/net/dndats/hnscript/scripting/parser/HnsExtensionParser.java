@@ -65,25 +65,10 @@ public final class HnsExtensionParser {
         this.length = this.input.length();
     }
 
-    /**
-     * Resolves a raw root type name into its standardized canonical type string.
-     *
-     * @param rawType The string identifier from script declaration.
-     * @return Canonical type name, or null if unrecognized.
-     */
     public static String canonicalizeRootType(String rawType) {
         return ScriptDomainRegistry.canonicalizeRootType(rawType);
     }
 
-    /**
-     * Parses raw .hns content into a structured ParsedHnsScript object.
-     * Enforces exactly one declared root object block and registers file-level static variables.
-     *
-     * @param rawContent The script string to parse.
-     * @param sourceName Descriptive file or resource identifier for diagnostics.
-     * @return The parsed script result.
-     * @throws HnsParseException If a syntax or structural violation occurs.
-     */
     public static ParsedHnsScript parseScript(String rawContent, String sourceName) throws HnsParseException {
         HnsBootstrapManager.ensureBootstrapped();
         if (rawContent == null || rawContent.isBlank()) {
@@ -100,13 +85,6 @@ public final class HnsExtensionParser {
         }
     }
 
-    /**
-     * Backwards-compatible parser method converting directly into a JsonObject.
-     *
-     * @param rawContent The script string to parse.
-     * @return Parsed JsonObject.
-     * @throws HnsParseException If a syntax error is encountered.
-     */
     public static JsonObject parse(String rawContent) throws HnsParseException {
         if (rawContent == null || rawContent.isBlank()) {
             return new JsonObject();
@@ -895,16 +873,6 @@ public final class HnsExtensionParser {
         return result.value();
     }
 
-    /**
-     * Interpolates {@code ${expression}} blocks inside a declarative string literal using declared
-     * compile-time variables and validating expressions against the current symbol table.
-     *
-     * @param text      The raw string literal text.
-     * @param startLine 1-based line where the string literal started.
-     * @param startCol  1-based column where the string literal started.
-     * @return Interpolated string with evaluated expression results substituted.
-     * @throws HnsParseException If an embedded interpolation expression fails syntax or symbol checks.
-     */
     private String interpolateString(String text, int startLine, int startCol) throws HnsParseException {
         if (!HnsStringHelper.containsInterpolation(text)) {
             return text;

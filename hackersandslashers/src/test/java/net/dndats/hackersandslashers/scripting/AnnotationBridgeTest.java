@@ -38,11 +38,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Tests for Phase 2 of HnScript modularization:
- * Declarative {@link HnsLibrary}, {@link HnsFunction}, {@link HnsAction}, {@link HnsParam},
- * {@link HnsContext}, {@link HnsResource} binding, core protection, and reload survival.
- */
 public class AnnotationBridgeTest {
 
     private Map<ResourceLocation, ScriptLibrary> savedLibraries;

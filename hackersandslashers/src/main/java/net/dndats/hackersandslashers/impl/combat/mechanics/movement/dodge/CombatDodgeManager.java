@@ -33,14 +33,8 @@ import org.joml.Vector4f;
 
 public class CombatDodgeManager {
 
-    /**
-     * Feature flag enabling grapple climbing onto large entities. Disabled by default.
-     */
     public static boolean ENABLE_GRAPPLE = false;
 
-    /**
-     * Feature flag enabling crouch peek leaning. Disabled by default.
-     */
     public static boolean ENABLE_LEAN = false;
 
     private static int grappleCooldown = 0;
@@ -71,13 +65,6 @@ public class CombatDodgeManager {
         }
     }
 
-    /**
-     * Handles lean and peeking input updates when crouching (guarded by {@link #ENABLE_LEAN}).
-     *
-     * @param player the player performing the action
-     * @param input the player movement input
-     * @param isLeanDown whether the lean modifier input is held
-     */
     public static void handleLeanInput(Player player, Input input, boolean isLeanDown) {
         ClientCombatState state = ComboManager.getState(player);
         if (state == null) {
@@ -109,11 +96,6 @@ public class CombatDodgeManager {
         }
     }
 
-    /**
-     * Updates dodge roll state on each client tick and synchronizes roll completion with the server.
-     *
-     * @param player The target player.
-     */
     public static void tickState(Player player) {
         ClientCombatState state = ComboManager.getState(player);
         if (state != null && state.isRolling) {
@@ -140,14 +122,6 @@ public class CombatDodgeManager {
         }
     }
 
-    /**
-     * Initializes a grapple connection from the player to the target entity,
-     * resetting combo and combat flags, setting zero gravity, and clearing sneak.
-     *
-     * @param player the player initiating the grapple
-     * @param target the target entity being grappled
-     * @param state the combat state of the player
-     */
     public static void startGrapple(Player player, LivingEntity target, ClientCombatState state) {
         if (!ENABLE_GRAPPLE || player == null || target == null || state == null) return;
 
@@ -183,14 +157,6 @@ public class CombatDodgeManager {
         PacketDistributor.sendToServer(new C2S_PacketGrappleState(target.getId(), true, isBehind));
     }
 
-    /**
-     * Handles movement input updates, resetting aerial roll flags on landing,
-     * enforcing sneak disabling while grappled, and delegating lean logic.
-     *
-     * @param player the local player
-     * @param input the player's movement input
-     * @param isLeanDown whether the lean key is currently down
-     */
     public static void handleMovementInput(LocalPlayer player, Input input, boolean isLeanDown) {
         if (player == null || input == null) return;
 
@@ -247,7 +213,7 @@ public class CombatDodgeManager {
         if (player.level().isClientSide()) {
             ClientModelHelper.ModelGeometry geometry = ClientModelHelper.getModelGeometry(target);
 
-            // 1. Inherit bone animation: convert bone-local offset back to mob body space
+            // Inherit bone animation: convert bone-local offset back to mob body space
             if (state.attachedBonePath != null && state.boneLocalOffset != null) {
                 Matrix4f boneMat = geometry.boneTransforms.get(state.attachedBonePath);
                 if (boneMat != null) {
@@ -290,7 +256,7 @@ public class CombatDodgeManager {
                 }
             }
 
-            // 2. Raycast to find surface and bind to bone ONLY when climbing or on initial attach
+            // Raycast to find surface and bind to bone ONLY when climbing or on initial attach
             // (Prevents continuous oscillation feedback loop while stationary)
             boolean needsSurfaceBinding = hasMovementInput || state.attachedBonePath == null || state.boneLocalOffset == null;
             if (needsSurfaceBinding) {
@@ -333,7 +299,7 @@ public class CombatDodgeManager {
                 }
             }
 
-            // 3. Orient player body towards mob surface (chest hugging the mob)
+            // Orient player body towards mob surface (chest hugging the mob)
             Vec3 outwardDir = state.grappleSurfaceNormal;
             if (outwardDir == null || outwardDir.lengthSqr() < 0.0001) {
                 outwardDir = new Vec3(state.grappleLocalOffset.x, 0, state.grappleLocalOffset.z).normalize();
@@ -347,14 +313,14 @@ public class CombatDodgeManager {
                 player.yHeadRotO = targetBodyRot;
             }
 
-            // 4. Smoothly inherit mob's turning motion into camera yaw without fighting mouse input
+            // Smoothly inherit mob's turning motion into camera yaw without fighting mouse input
             float deltaMobYaw = target.yBodyRot - state.lastTargetYRot;
             if (Math.abs(deltaMobYaw) > 0.001f && Math.abs(deltaMobYaw) < 90f) {
                 player.setYRot(player.getYRot() + deltaMobYaw);
                 player.yRotO += deltaMobYaw;
             }
 
-            // 5. Calculate Pitch and Roll based on bone animation matrix
+            // Calculate Pitch and Roll based on bone animation matrix
             if (state.attachedBonePath != null) {
                 Matrix4f boneMat = geometry.boneTransforms.get(state.attachedBonePath);
                 if (boneMat != null) {
@@ -450,13 +416,6 @@ public class CombatDodgeManager {
         }
     }
 
-    /**
-     * Triggers a roll maneuver for the player.
-     * Plays the roll animation, applies movement impulses, cancels attack startup, registers the roll timestamp,
-     * and synchronizes a 10-tick dodge duration with the server.
-     *
-     * @param player The player performing the roll.
-     */
     public static void triggerRoll(Player player) {
         if (player == null) return;
         if (player instanceof Player localPlayer) {
@@ -482,12 +441,6 @@ public class CombatDodgeManager {
         }
     }
 
-    /**
-     * Interrupts an active aerial roll, synchronizing dodge cancellation with the server
-     * and clearing the dodge layer animation.
-     *
-     * @param player The player canceling the aerial roll.
-     */
     public static void interruptAerialDodge(Player player) {
         if (player == null) return;
         ClientCombatState state = ComboManager.getState(player);
@@ -566,13 +519,6 @@ public class CombatDodgeManager {
         }
     }
 
-    /**
-     * Determines whether the player can initiate a roll.
-     * Supports both armed combat items and unarmed (empty hand / non-combat item) states.
-     *
-     * @param player The target player.
-     * @return True if the player is eligible to roll.
-     */
     public static boolean canRoll(Player player) {
         if (player == null || PlayerHelper.isFlying(player)) return false;
 
@@ -597,12 +543,6 @@ public class CombatDodgeManager {
                 && !player.hasEffect(ModMobEffects.STAGGER);
     }
 
-    /**
-     * Detaches the player from an active grapple hold cleanly.
-     *
-     * @param player the player releasing the grapple
-     * @param state the client combat state
-     */
     public static void handleGrappleRelease(Player player, ClientCombatState state) {
         if (player == null || state == null || state.grappledEntity == null) return;
         endGrapple(player, state);

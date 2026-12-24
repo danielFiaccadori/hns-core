@@ -4,10 +4,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 
-/**
- * Multiplexing VertexConsumer that redirects item vertices into the silhouette buffer
- * with forced monochrome texture sampling and packed color tinting.
- */
 public class SilhouetteVertexConsumer implements VertexConsumer {
 
     private final VertexConsumer target;

@@ -14,10 +14,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-/**
- * Central extensible registry for all HnScript datapack script domains, pre-populating core
- * generic engine domains ({@code event_emitter}) and allowing host mods to register custom schemas.
- */
 public final class ScriptDomainRegistry {
 
     private static final Map<String, ScriptDomainDescriptor> BY_ROOT_TYPE = new ConcurrentHashMap<>();
@@ -36,9 +32,6 @@ public final class ScriptDomainRegistry {
     private ScriptDomainRegistry() {
     }
 
-    /**
-     * Registers or replaces a {@link ScriptDomainDescriptor} under its canonical root type.
-     */
     public static synchronized void register(ScriptDomainDescriptor descriptor) {
         if (descriptor == null || descriptor.canonicalRootType() == null || descriptor.canonicalRootType().isBlank()) {
             return;

@@ -45,13 +45,6 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/**
- * Tests for Phase 4 HnScript Universality:
- * Polymorphic {@link ICombatResourceProvider}, data-driven {@code resource { ... }} definitions
- * (including {@code energy.hns} and {@code style.hns}), global {@code redirectTo} conversion rules,
- * fallback {@code cost { ... }} clauses on abilities and combo steps, {@code modifyDefense { resource = ... }},
- * and IMC {@code register_resource}.
- */
 public class CombatResourceSystemTest {
 
     private final List<ResourceLocation> tempNativeProviders = new ArrayList<>();
@@ -225,7 +218,7 @@ public class CombatResourceSystemTest {
         Assertions.assertEquals(VanillaResourceProviders.ENERGY_ID, unredirected.provider().getId());
         Assertions.assertFalse(CombatResourceRegistry.isDefaultHudHidden(VanillaResourceProviders.ENERGY_ID));
 
-        // Once ParCool registers its provider (e.g. via typed event), energy seamlessly redirects with scale 100.0!
+        // Once ParCool registers its provider, energy redirects with scale 100.0
         HnsScriptingRegisterEvent event = new HnsScriptingRegisterEvent();
         event.registerResource(mockParcool);
 

@@ -29,11 +29,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Component attaching a collection of {@link ResourceLocation} ability entries (with optional
- * {@code |} fallback chains and {@code param var} overrides) to any {@link ScriptableObject}
- * such as runes, weapons, or fighting styles.
- */
 @HnsComponent(
         value = "abilities",
         targets = {CombatItem.class, RuneDefinition.class},
@@ -42,10 +37,6 @@ import java.util.stream.Collectors;
 )
 public class AbilitiesComponent implements ScriptComponent {
 
-    /**
-     * Represents a single attached ability (with optional ordered {@code |} fallbacks)
-     * and per-instance parameter overrides.
-     */
     public record AbilityEntry(
             ResourceLocation abilityId,
             List<ResourceLocation> candidateIds,
@@ -67,11 +58,6 @@ public class AbilitiesComponent implements ScriptComponent {
                     : Collections.emptyMap();
         }
 
-        /**
-         * Resolves the first registered {@link Ability} across primary and fallback candidate IDs.
-         *
-         * @return Loaded {@link Ability}, or {@code null} if none of the candidates exist.
-         */
         @Nullable
         public Ability resolveActiveAbility() {
             for (ResourceLocation candidate : this.candidateIds) {
@@ -83,9 +69,6 @@ public class AbilitiesComponent implements ScriptComponent {
             return null;
         }
 
-        /**
-         * Formats this entry's primary/fallback chain as an HnScript-compatible ID string.
-         */
         public String formatCandidateIds() {
             if (this.candidateIds.size() <= 1) {
                 return this.abilityId != null ? this.abilityId.toString() : "";
@@ -165,31 +148,14 @@ public class AbilitiesComponent implements ScriptComponent {
         return "abilities";
     }
 
-    /**
-     * Returns the immutable ordered collection of attached ability identifiers.
-     *
-     * @return Collection of ability {@link ResourceLocation} IDs.
-     */
     public Collection<ResourceLocation> getAbilityIds() {
         return this.abilityIds;
     }
 
-    /**
-     * Returns the immutable ordered list of attached ability entries including any parameter overrides.
-     *
-     * @return List of {@link AbilityEntry} items.
-     */
     public List<AbilityEntry> getEntries() {
         return this.entries;
     }
 
-    /**
-     * Merges abilities from a fallback parent (e.g. a {@code FightStyle}) underneath this component's
-     * entries, overriding parameters whenever the same ability ID appears in both.
-     *
-     * @param fallback Fallback parent abilities component.
-     * @return Combined {@link AbilitiesComponent}.
-     */
     public AbilitiesComponent mergeWith(@Nullable AbilitiesComponent fallback) {
         if (fallback == null || fallback.entries.isEmpty()) {
             return this;
@@ -200,12 +166,6 @@ public class AbilitiesComponent implements ScriptComponent {
         return new AbilitiesComponent(combined, true);
     }
 
-    /**
-     * Serializes the attached ability entries into a {@link JsonArray} for network sync.
-     * Plain abilities serialize as strings; parameterized abilities serialize as JSON objects with {@code id}.
-     *
-     * @return JSON array containing string IDs or configured parameter objects.
-     */
     public static JsonElement entryToJsonElement(AbilityEntry entry) {
         String serializedId = entry.formatCandidateIds();
         if (entry.parameters().isEmpty()) {
@@ -262,10 +222,6 @@ public class AbilitiesComponent implements ScriptComponent {
         return null;
     }
 
-    /**
-     * Populates attached abilities from a JSON array of string IDs and/or
-     * parameterized entry objects ({@code "id" { param = value }}), or a single entry.
-     */
     @HnsPostLoad
     public void parseFromElement(@Nullable JsonElement element) {
         if (element == null || element.isJsonNull()) {
@@ -315,9 +271,6 @@ public class AbilitiesComponent implements ScriptComponent {
         return ScriptIdHelper.resolveScriptId(raw);
     }
 
-    /**
-     * Returns all attached ability entries for an arbitrary {@link net.dndats.hnscript.scripting.script_classes.ScriptableObject}.
-     */
     public static List<AbilityEntry> getAttachedEntries(
             @Nullable net.dndats.hnscript.scripting.script_classes.ScriptableObject owner
     ) {

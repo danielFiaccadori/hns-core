@@ -14,10 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-/**
- * Interactive in-game screen allowing players to drag, drop, snap,
- * and preview layout coordinates for both the Energy Bar and the weapon Combat HUD.
- */
 @OnlyIn(Dist.CLIENT)
 public class EnergyBarPositionScreen extends Screen {
 
@@ -57,11 +53,6 @@ public class EnergyBarPositionScreen extends Screen {
     private float currentDimAlpha = 0.0f;
     private long lastFrameTime;
 
-    /**
-     * Constructs the HUD repositioning screen, loading initial offsets from configuration.
-     *
-     * @param parent The parent screen to return to upon closing or saving.
-     */
     public EnergyBarPositionScreen(Screen parent) {
         super(Component.literal("HUD Layout"));
         this.parent = parent;
@@ -94,9 +85,6 @@ public class EnergyBarPositionScreen extends Screen {
                 Component.literal("Cancel"), ModSounds.UI_CONFIG_BUTTON_CANCEL, btn -> onClose()));
     }
 
-    /**
-     * Persists the updated layout offsets to client configuration and returns to the parent screen.
-     */
     private void saveAndClose() {
         ClientConfig.ENERGY_BAR_OFFSET_X.set(this.currentEnergyOffsetX);
         ClientConfig.ENERGY_BAR_OFFSET_Y.set(this.currentEnergyOffsetY);
@@ -108,9 +96,6 @@ public class EnergyBarPositionScreen extends Screen {
         }
     }
 
-    /**
-     * Restores all HUD offsets to their default aesthetic positions.
-     */
     private void resetToDefault() {
         this.currentEnergyOffsetX = DEFAULT_ENERGY_OFFSET_X;
         this.currentEnergyOffsetY = DEFAULT_ENERGY_OFFSET_Y;
@@ -136,7 +121,7 @@ public class EnergyBarPositionScreen extends Screen {
         float dt = Math.clamp((now - this.lastFrameTime) / 1000.0f, 0.001f, 0.1f);
         this.lastFrameTime = now;
 
-        // 1. Dynamic Smooth Dimming
+        // Dynamic Smooth Dimming
         boolean isDraggingAny = this.draggedElement != DraggedElement.NONE;
         float targetDimAlpha = isDraggingAny ? 0.12f : 0.50f;
         float fadeSpeed = isDraggingAny ? 3.5f : 9.0f;
@@ -147,7 +132,7 @@ public class EnergyBarPositionScreen extends Screen {
             graphics.fill(0, 0, this.width, this.height, (alphaMask << 24));
         }
 
-        // 2. Draw Player's Hotbar Items for context
+        // Draw Player's Hotbar Items for context
         int hotbarX = (this.width / 2) - 91;
         int hotbarY = this.height - 22;
         if (this.minecraft != null && this.minecraft.player != null) {
@@ -162,12 +147,12 @@ public class EnergyBarPositionScreen extends Screen {
             }
         }
 
-        // 3. Top Title with Quinquefive font
+        // Top Title with Quinquefive font
         MutableComponent titleComp = Component.literal("HUD LAYOUT")
                 .withStyle(Style.EMPTY.withFont(QUINQUEFIVE_FONT));
         graphics.drawCenteredString(this.font, titleComp, this.width / 2, 14, 0xFFFFFF);
 
-        // 4. Energy Bar Coordinates & Hitbox
+        // Energy Bar Coordinates & Hitbox
         int energyX = (this.width / 2) + this.currentEnergyOffsetX;
         int energyY = this.height + this.currentEnergyOffsetY;
         int energyBoxX = energyX - 3;
@@ -175,7 +160,7 @@ public class EnergyBarPositionScreen extends Screen {
         int energyBoxW = ENERGY_BOX_WIDTH;
         int energyBoxH = ENERGY_BOX_HEIGHT + 14;
 
-        // 5. Combat HUD Coordinates & Hitbox
+        // Combat HUD Coordinates & Hitbox
         int hudX = (this.width / 2) + this.currentCombatHudOffsetX;
         int hudY = this.height + this.currentCombatHudOffsetY;
         int hudBoxX = hudX - 3;
@@ -183,7 +168,7 @@ public class EnergyBarPositionScreen extends Screen {
         int hudBoxW = COMBAT_HUD_BOX_WIDTH + 6;
         int hudBoxH = COMBAT_HUD_BOX_HEIGHT + 14;
 
-        // 6. Label Hover logic
+        // Label Hover logic
         boolean showEnergyLabel = mouseX >= energyBoxX && mouseX <= energyBoxX + energyBoxW
                 && mouseY >= energyBoxY && mouseY <= energyBoxY + energyBoxH
                 && this.draggedElement == DraggedElement.NONE;
@@ -191,7 +176,7 @@ public class EnergyBarPositionScreen extends Screen {
                 && mouseY >= hudBoxY && mouseY <= hudBoxY + hudBoxH
                 && this.draggedElement == DraggedElement.NONE;
 
-        // 7. Render Energy Bar Label
+        // Render Energy Bar Label
         if (showEnergyLabel) {
             MutableComponent energyLabel = Component.literal("ENERGY BAR")
                     .withStyle(Style.EMPTY.withFont(QUINQUEFIVE_FONT));
@@ -206,7 +191,7 @@ public class EnergyBarPositionScreen extends Screen {
             graphics.pose().popPose();
         }
 
-        // 8. Render Combat HUD Label
+        // Render Combat HUD Label
         if (showCombatHudLabel) {
             MutableComponent hudLabel = Component.literal("COMBAT HUD")
                     .withStyle(Style.EMPTY.withFont(QUINQUEFIVE_FONT));
@@ -221,11 +206,11 @@ public class EnergyBarPositionScreen extends Screen {
             graphics.pose().popPose();
         }
 
-        // 9. Render Previews
+        // Render Previews
         OverlayHelper.renderEnergyPreview(graphics, energyX, energyY, 1.0f);
         CombatHudHelper.renderPreview(graphics, hudX, hudY);
 
-        // 10. Render Buttons (Save, Reset, Cancel)
+        // Render Buttons (Save, Reset, Cancel)
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 

@@ -5,10 +5,6 @@ import net.dndats.hackersandslashers.client.utils.TrailRenderingHelper;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Multiplexing VertexConsumer that feeds vertices both to the base weapon model
- * and to an overlay buffer mapped with the animated envelopment spritesheet.
- */
 public class EnvelopmentVertexConsumer implements VertexConsumer {
 
     private final VertexConsumer delegate;

@@ -11,10 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/**
- * Stateless helper managing the built-in {@code hackersandslashers:style} resource lifecycle:
- * storage, combat gain, data-driven decay, reset rules, and HUD bounce animation timing.
- */
 public final class StyleResourceHelper {
 
     public static final boolean IS_ULTIMATE_SYSTEM_ENABLED = true;
@@ -29,9 +25,6 @@ public final class StyleResourceHelper {
     private StyleResourceHelper() {
     }
 
-    /**
-     * Reads current Style Points, following active {@code redirectTo} rules on {@code hackersandslashers:style}.
-     */
     public static byte getStylePoints(Player player) {
         if (!IS_ULTIMATE_SYSTEM_ENABLED || player == null) {
             return 0;
@@ -48,9 +41,6 @@ public final class StyleResourceHelper {
         return getRawStylePoints(player);
     }
 
-    /**
-     * Sets Style Points, following active {@code redirectTo} rules on {@code hackersandslashers:style}.
-     */
     public static void setStylePoints(Player player, byte points) {
         if (!IS_ULTIMATE_SYSTEM_ENABLED || player == null) {
             return;
@@ -63,9 +53,6 @@ public final class StyleResourceHelper {
         setRawStylePoints(player, points);
     }
 
-    /**
-     * Reads raw local HnS Style storage bypassing redirect rules (used by {@link VanillaResourceProviders}).
-     */
     public static byte getRawStylePoints(Player player) {
         if (!IS_ULTIMATE_SYSTEM_ENABLED || player == null) {
             return 0;
@@ -76,9 +63,6 @@ public final class StyleResourceHelper {
         return player.getData(ModDataAttachments.STYLE_POINTS);
     }
 
-    /**
-     * Writes raw local HnS Style storage bypassing redirect rules (used by {@link VanillaResourceProviders}).
-     */
     public static void setRawStylePoints(Player player, byte points) {
         if (!IS_ULTIMATE_SYSTEM_ENABLED || player == null) {
             points = 0;
@@ -104,9 +88,6 @@ public final class StyleResourceHelper {
         return def != null ? (int) Math.min(Byte.MAX_VALUE, Math.round(def.getMax())) : 100;
     }
 
-    /**
-     * Awards Style Points during combat unless an ultimate is active or the player is mounted.
-     */
     public static void addStylePoints(Player player, byte amount) {
         if (player == null || (player.level() != null && player.level().isClientSide())) {
             return;
@@ -130,9 +111,6 @@ public final class StyleResourceHelper {
         }
     }
 
-    /**
-     * Advances idle Style decay using timings configured by {@code style.hns}.
-     */
     public static void tickStyleDecay(Player player) {
         if (player == null || player.level() == null || player.level().isClientSide()) {
             return;
@@ -172,18 +150,12 @@ public final class StyleResourceHelper {
         }
     }
 
-    /**
-     * Resets accumulated Style Points to zero.
-     */
     public static void resetStyle(Player player) {
         if (player != null && getStylePoints(player) > 0) {
             setStylePoints(player, (byte) 0);
         }
     }
 
-    /**
-     * Synchronizes the player's current authoritative server Style Points to their client.
-     */
     public static void syncStyleToClient(Player player) {
         if (player == null || (player.level() != null && player.level().isClientSide())) {
             return;

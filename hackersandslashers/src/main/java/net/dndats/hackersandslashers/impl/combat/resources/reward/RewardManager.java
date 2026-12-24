@@ -18,40 +18,16 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Handles the proportional XP distribution calculation for group combat.
- *
- * Formula:
- *   XP Base        = mob's default experience reward
- *   Group Bonus    = (numPlayers - 1) × 20%  (only players count, not allies)
- *   Total Pool     = XP Base × (1 + Group Bonus)
- *   Per-player XP  = Total Pool × (playerScore / totalScore)
- *
- * Allies (wolves, tamed entities) contribute to their owner's combat score
- * but with a diminishing factor based on the number of allies, and they
- * do NOT count towards the group bonus nor receive their own orb.
- *
- * Players with less than 5% participation do not receive a RewardOrb.
- */
 public class RewardManager {
 
     private static final double GROUP_BONUS_PER_PLAYER = 0.20;
     private static final double MINIMUM_PARTICIPATION = 0.05;
 
-    /**
-     * Additional entity types that should be treated as players for reward purposes.
-     * This allows compatibility with testing mods like Fake Players.
-     */
     private static final Set<ResourceLocation> ACCEPTED_PLAYER_TYPES = Set.of(
             ResourceLocation.fromNamespaceAndPath("players", "fake_player"),
             ResourceLocation.fromNamespaceAndPath("player", "fake_players")
     );
 
-    /**
-     * Checks whether a LivingEntity should be treated as a player for
-     * reward distribution purposes. Accepts real players and configured
-     * fake player entity types.
-     */
     public static boolean isPlayerLike(LivingEntity entity) {
         if (entity instanceof Player) return true;
 
@@ -59,10 +35,6 @@ public class RewardManager {
         return ACCEPTED_PLAYER_TYPES.contains(typeId);
     }
 
-    /**
-     * Checks if a mob death should trigger group XP distribution and spawns RewardOrbs.
-     * Returns true if group rewards were distributed (so vanilla XP should be cancelled).
-     */
     public static boolean tryDistributeGroupRewards(Mob mob, Entity killer) {
         if (mob.level().isClientSide()) return false;
         if (!(mob.level() instanceof ServerLevel serverLevel)) return false;
@@ -83,7 +55,7 @@ public class RewardManager {
                 allPlayers.add(entity);
                 playerScores.merge(entity, stats.getCombatScore(), Double::sum);
             } else if (entity instanceof OwnableEntity ownable && ownable.getOwner() instanceof LivingEntity owner && isPlayerLike(owner)) {
-                // Ally entity — attribute score to owner with diminishing returns
+                // Ally entity - attribute score to owner with diminishing returns
                 allPlayers.add(owner);
                 allyCountPerPlayer.merge(owner, 1, Integer::sum);
                 playerScores.merge(owner, stats.getCombatScore(), Double::sum);

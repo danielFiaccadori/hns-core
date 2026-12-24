@@ -22,10 +22,6 @@ import org.junit.jupiter.api.Test;
 import java.util.Base64;
 import java.util.function.Function;
 
-/**
- * Verifies unified sound resolution, Base64/.ogg conversion, AssetLoader registration,
- * and script-relative {@code playSound} pre-resolution inside {@code :hnscript}.
- */
 public class HnsSoundChannelTest {
 
     private static byte[] sampleOggBytes() {

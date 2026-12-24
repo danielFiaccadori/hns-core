@@ -11,10 +11,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * MultiBufferSource wrapper that intercepts item model buffer requests and returns
- * an EnvelopmentVertexConsumer to record the envelopment overlay into the primary buffer source.
- */
 public class EnvelopmentBufferSource implements MultiBufferSource {
 
     private final MultiBufferSource delegate;

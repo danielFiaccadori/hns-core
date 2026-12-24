@@ -16,10 +16,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
 
-/**
- * Helper centralizing script-driven combo-step / damage modifications ({@code modifyComboStep} and legacy {@code modifyDamage})
- * and secondary damage delivery ({@code dealDamage}) with re-entrancy protection.
- */
 public final class DamageModificationHelper {
 
     private static final ThreadLocal<DamageModifierState> ACTIVE_ATTACK_MODIFIER = new ThreadLocal<>();
@@ -30,9 +26,6 @@ public final class DamageModificationHelper {
     private DamageModificationHelper() {
     }
 
-    /**
-     * Mutable per-hit damage and critical accumulator shared across all scripts handling the current strike.
-     */
     public static final class DamageModifierState {
         private double flatAdd = 0.0;
         private double multiplier = 1.0;
@@ -127,16 +120,6 @@ public final class DamageModificationHelper {
             return modified;
         }
 
-        /**
-         * Resolves the effective critical multiplier after stacking explicit script critical multipliers,
-         * weapon-default critical triggers (such as Riposte and Sneak Attack), and attribute bonuses.
-         *
-         * @param alreadyCritical        Whether pre-script critical checks already triggered a critical hit.
-         * @param baseWeaponCriticalMult Base weapon critical multiplier used when {@code isCrit = true} omits an explicit multiplier.
-         * @param existingCritMultiplier Total multiplier already baked into {@code baseDamage} when {@code alreadyCritical} is true.
-         * @param maxCritCap             Maximum allowed critical multiplier cap.
-         * @return Effective critical multiplier for the strike.
-         */
         public float resolveEffectiveCriticalMultiplier(
                 boolean alreadyCritical,
                 float baseWeaponCriticalMult,
@@ -158,23 +141,10 @@ public final class DamageModificationHelper {
             return (float) Math.max(1.0, Math.min(combined, cap));
         }
 
-        /**
-         * Evaluates the final damage value from a base amount using accumulated additions, multipliers, and clamps.
-         */
         public float applyTo(float baseDamage) {
             return applyTo(baseDamage, false, 1.0f, 1.0f, 100.0f);
         }
 
-        /**
-         * Evaluates the final damage value including script-triggered critical scaling, additions, multipliers, and clamps.
-         *
-         * @param baseDamage             Damage amount prior to {@code modifyComboStep} / {@code modifyDamage} and critical adjustments.
-         * @param alreadyCritical        Whether {@code baseDamage} already includes {@code existingCritMultiplier}.
-         * @param baseWeaponCriticalMult Weapon critical multiplier applied for each {@code isCrit = true} trigger without explicit multiplier.
-         * @param existingCritMultiplier Critical multiplier already present in {@code baseDamage} when {@code alreadyCritical} is true.
-         * @param maxCritCap             Maximum allowed critical multiplier cap.
-         * @return Final clamped damage amount.
-         */
         public float applyTo(
                 float baseDamage,
                 boolean alreadyCritical,
@@ -202,9 +172,6 @@ public final class DamageModificationHelper {
         }
     }
 
-    /**
-     * Pushes a fresh {@link DamageModifierState} onto the current thread and returns the previous state to restore.
-     */
     @Nullable
     public static DamageModifierState pushAttackModifierScope(DamageModifierState newState) {
         DamageModifierState previous = ACTIVE_ATTACK_MODIFIER.get();
@@ -212,9 +179,6 @@ public final class DamageModificationHelper {
         return previous;
     }
 
-    /**
-     * Restores a previously saved {@link DamageModifierState} scope on the current thread.
-     */
     public static void popAttackModifierScope(@Nullable DamageModifierState previous) {
         if (previous == null) {
             ACTIVE_ATTACK_MODIFIER.remove();
@@ -228,9 +192,6 @@ public final class DamageModificationHelper {
         return ACTIVE_ATTACK_MODIFIER.get();
     }
 
-    /**
-     * Pushes a mutable {@link WeaponComboStep} overlay scope for {@code modifyComboStep} during swing startup.
-     */
     @Nullable
     public static WeaponComboStep pushComboStepScope(@Nullable WeaponComboStep stepOverlay) {
         WeaponComboStep previous = ACTIVE_COMBO_STEP.get();
@@ -238,9 +199,6 @@ public final class DamageModificationHelper {
         return previous;
     }
 
-    /**
-     * Restores a previously saved {@link WeaponComboStep} scope on the current thread.
-     */
     public static void popComboStepScope(@Nullable WeaponComboStep previous) {
         if (previous == null) {
             ACTIVE_COMBO_STEP.remove();
@@ -262,12 +220,6 @@ public final class DamageModificationHelper {
         return Boolean.TRUE.equals(DEAL_DAMAGE_BYPASS_ARMOR.get());
     }
 
-    /**
-     * Applies parameters from an HnScript {@code modifyComboStep} (or legacy {@code modifyDamage}) action block
-     * onto the active per-hit damage state or, when called during swing startup, onto the active cloned {@link WeaponComboStep}.
-     *
-     * @return {@code true} if an active hit-damage or combo-step scope was present and updated.
-     */
     public static boolean applyModifyComboStepParams(@Nullable ActionParams params) {
         if (params == null) {
             return false;
@@ -286,19 +238,10 @@ public final class DamageModificationHelper {
         return applied;
     }
 
-    /**
-     * Applies parameters from a JSON {@code modifyComboStep} / {@code modifyDamage} action block onto the active scope.
-     */
     public static boolean applyModifyComboStepParams(@Nullable JsonObject params) {
         return applyModifyComboStepParams(params != null ? ActionParams.fromJson(params) : null);
     }
 
-    /**
-     * Marks the active attack strike as a critical hit and optionally adds extra critical multiplier.
-     *
-     * @param extraMultiplier Additional critical multiplier stacked onto the weapon's critical multiplier.
-     * @return {@code true} if an active attack modifier scope was present and updated.
-     */
     public static boolean triggerActiveCritical(double extraMultiplier) {
         DamageModifierState state = ACTIVE_ATTACK_MODIFIER.get();
         if (state == null) {
@@ -308,12 +251,6 @@ public final class DamageModificationHelper {
         return true;
     }
 
-    /**
-     * Adds an extra critical multiplier bonus to the active attack strike if it lands as a critical hit.
-     *
-     * @param bonusMultiplier Additional critical multiplier amount.
-     * @return {@code true} if an active attack modifier scope was present and updated.
-     */
     public static boolean addActiveCriticalMultiplier(double bonusMultiplier) {
         DamageModifierState state = ACTIVE_ATTACK_MODIFIER.get();
         if (state == null) {
@@ -323,9 +260,6 @@ public final class DamageModificationHelper {
         return true;
     }
 
-    /**
-     * Parses and applies {@code modifyComboStep} parameters directly onto a target {@link DamageModifierState}.
-     */
     public static void applyParamsToState(DamageModifierState state, ActionParams params) {
         if (state == null || params == null) {
             return;
@@ -382,19 +316,12 @@ public final class DamageModificationHelper {
         }
     }
 
-    /**
-     * Parses and applies JSON {@code modifyDamage} parameters directly onto a target {@link DamageModifierState}.
-     */
     public static void applyParamsToState(DamageModifierState state, JsonObject params) {
         if (params != null) {
             applyParamsToState(state, ActionParams.fromJson(params));
         }
     }
 
-    /**
-     * Executes a script-initiated {@code dealDamage} strike on a living target with optional damage type,
-     * armor bypass, and invulnerability bypass, safely guarded against recursive attack event re-entry.
-     */
     public static boolean executeDealDamage(
             ServerLevel level,
             @Nullable Player attacker,
@@ -437,9 +364,6 @@ public final class DamageModificationHelper {
         }
     }
 
-    /**
-     * Executes a script-initiated {@code dealDamage} strike from JSON parameters.
-     */
     public static boolean executeDealDamage(
             ServerLevel level,
             @Nullable Player attacker,
@@ -449,10 +373,6 @@ public final class DamageModificationHelper {
         return executeDealDamage(level, attacker, target, params != null ? ActionParams.fromJson(params) : null);
     }
 
-    /**
-     * Resolves a {@link ResourceKey} for custom damage type IDs or built-in shorthand aliases,
-     * returning {@code null} when default player melee / generic true damage should be used.
-     */
     @Nullable
     public static ResourceKey<DamageType> resolveDamageTypeKey(@Nullable String rawType) {
         if (rawType == null || rawType.isBlank()) {

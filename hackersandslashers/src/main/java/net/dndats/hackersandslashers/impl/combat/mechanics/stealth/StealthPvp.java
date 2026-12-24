@@ -20,7 +20,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.common.setup.ModTags;
 
-
 @OnlyIn(Dist.CLIENT)
 public class StealthPvp {
 
@@ -133,7 +132,6 @@ public class StealthPvp {
         if (targetPlayer.isAlliedTo(localPlayer)) {
             return false;
         }
-
 
         return true;
     }

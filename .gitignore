@@ -31,10 +31,13 @@ logs/
 **/logs/
 *.log
 *.log.gz
+replay_pid*.log
 crash-reports/
 **/crash-reports/
 
 # Local-only root artifacts and docs
 /META-INF/
 /assets/
+/docs/
 /hnscript_documentation/
+/test_assets/

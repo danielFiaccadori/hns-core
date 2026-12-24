@@ -26,11 +26,6 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 @OnlyIn(Dist.CLIENT)
 public class Overlay {
 
-    /**
-     * Renders the detection overlay in the Crosshair style (change in the clientConfig menu if necessary).
-     * @param event The event triggered to display the overlay.
-     */
-
     public static void renderStealthOMeter(RenderGuiEvent.Pre event) {
         if (ClientConfig.STEALTHO_METER_STYLE.get() != StealthoMeterStyle.DISABLED &&
                 Minecraft.getInstance().options.getCameraType().isFirstPerson() && ServerConfig.ENABLE_STEALTH_SYSTEM.get()) {
@@ -51,11 +46,6 @@ public class Overlay {
         ResourceHudRenderer.renderResourceOverlays(event);
     }
 
-    /**
-     * Renders the weapon Combat HUD displaying attack, parry, and ultimate slots.
-     *
-     * @param event The RenderGuiEvent.Pre event.
-     */
     public static void renderCombatHud(RenderGuiEvent.Pre event) {
         CombatHudManager.render(event);
     }
@@ -72,12 +62,6 @@ public class Overlay {
             }
         }
     }
-
-    /**
-     * Determines if the overlay can render based on the player's state.
-     * @param player The player instance.
-     * @return true if the player is sneaking; false otherwise.
-     */
 
     private static boolean canRender(Player player) {
         return player.isCrouching();
@@ -108,8 +92,6 @@ public class Overlay {
 
         return basePath + "100.png";
     }
-
-
 
     public static String getStealthOMeterOverlayTexture(double visibilityLevel, Player player) {
         int[] thresholds = {10, 20, 30, 40, 50, 60, 70, 80, 90};

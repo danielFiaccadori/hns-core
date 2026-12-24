@@ -12,10 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Client-side in-memory cache for dynamic audio (.ogg), texture (.png), and Bedrock model/animation assets
- * received from server datapack synchronization.
- */
 public class AssetCache {
 
     public static final AssetCache INSTANCE = new AssetCache();
@@ -27,16 +23,10 @@ public class AssetCache {
     private AssetCache() {
     }
 
-    /**
-     * Replaces the local asset cache with synchronized server data.
-     */
     public void populate(Map<ResourceLocation, byte[]> sounds, Map<ResourceLocation, byte[]> textures) {
         populate(sounds, textures, Map.of());
     }
 
-    /**
-     * Replaces the local asset cache with synchronized server sound, texture, and Bedrock model/animation data.
-     */
     public void populate(Map<ResourceLocation, byte[]> sounds,
                          Map<ResourceLocation, byte[]> textures,
                          Map<ResourceLocation, byte[]> models) {
@@ -73,24 +63,14 @@ public class AssetCache {
         }
     }
 
-    /**
-     * Resolves sound audio bytes by location identifier, supporting canonical IDs and relative paths.
-     */
     public byte[] getSound(ResourceLocation location) {
         return ResourceHelper.lookupAssetBytes(this.soundCache, location, "sounds/", ".ogg");
     }
 
-    /**
-     * Resolves texture image bytes by location identifier, supporting canonical IDs and relative paths.
-     */
     public byte[] getTexture(ResourceLocation location) {
         return ResourceHelper.lookupAssetBytes(this.textureCache, location, "textures/", ".png");
     }
 
-    /**
-     * Resolves synchronized dynamic bytes for sounds, Bedrock models/animations, or textures
-     * according to the requested location's extension.
-     */
     public byte[] resolveBytes(ResourceLocation location) {
         if (location == null) {
             return null;
@@ -121,10 +101,6 @@ public class AssetCache {
         return Collections.unmodifiableMap(this.textureCache);
     }
 
-    /**
-     * Resolves Bedrock model or animation JSON bytes by location identifier,
-     * checking canonical paths, relative filenames, and optional extension suffixes.
-     */
     public byte[] getModelData(ResourceLocation location, String defaultExtension) {
         if (location == null) {
             return null;
@@ -145,9 +121,6 @@ public class AssetCache {
         return Collections.unmodifiableMap(this.modelCache);
     }
 
-    /**
-     * Retrieves all namespaces that declare at least one dynamic sound, texture, or model asset.
-     */
     public Set<String> getNamespaces() {
         Set<String> namespaces = new HashSet<>();
         for (ResourceLocation loc : this.soundCache.keySet()) {
@@ -162,10 +135,6 @@ public class AssetCache {
         return namespaces;
     }
 
-    /**
-     * Synthesizes a virtual sounds.json payload for a given namespace,
-     * registering all known sound assets under that namespace for OpenAL decoding.
-     */
     public byte[] getSyntheticSoundsJson(String namespace) {
         if (namespace == null) return null;
 

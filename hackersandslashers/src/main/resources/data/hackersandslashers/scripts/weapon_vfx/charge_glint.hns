@@ -1,0 +1,33 @@
+weapon_vfx {
+    setup {
+        layers = []
+        envelopmentLayers = [
+            {
+                id = "glint_overlay"
+                textures = [
+                    "hackersandslashers:textures/vfx/sharpness_envelopment.png"
+                ]
+                durationMultiplier = 1.0
+                animation {
+                    columns = 5
+                    rows = 4
+                    totalFrames = 19
+                    interpolate = false
+                }
+                renderParameters {
+                    channels = additive_steady
+                    opacity = 1.0
+                    color {
+                        colorModifier {
+                            type = "HSL"
+                            modifiers = [
+                                [1.0, 1.0, 1.0]
+                            ]
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}
+

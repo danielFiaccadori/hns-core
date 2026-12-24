@@ -15,21 +15,8 @@ import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 
 import java.util.Map;
 
-/**
- * Core logic for the weapon bonding system.
- * Handles EXP accumulation and level calculation for weapons.
- * Pure logic — no NeoForge event subscriptions.
- */
 public class BondingManager {
 
-    /**
-     * Adds EXP to the weapon the player attacked with.
-     * Recalculates the weapon level and persists the data via DataComponent.
-     *
-     * @param player The player who performed the attack (server-side only)
-     * @param weapon The weapon ItemStack that was used to attack
-     * @param amount The amount of EXP to add
-     */
     public static void addWeaponExp(Player player, ItemStack weapon, int amount) {
         if (player.level().isClientSide()) return;
         if (weapon.isEmpty()) return;
@@ -48,9 +35,6 @@ public class BondingManager {
         weapon.set(ModDataComponents.WEAPON_BONDING.get(), newData);
     }
 
-    /**
-     * Returns the bonding level of the weapon, or 0 if no bonding data exists.
-     */
     public static int getWeaponLevel(ItemStack weapon) {
         if (weapon.isEmpty()) return 0;
 
@@ -58,9 +42,6 @@ public class BondingManager {
         return data != null ? data.level() : 0;
     }
 
-    /**
-     * Returns the total EXP accumulated on the weapon, or 0 if no bonding data exists.
-     */
     public static int getWeaponExp(ItemStack weapon) {
         if (weapon.isEmpty()) return 0;
 
@@ -68,10 +49,6 @@ public class BondingManager {
         return data != null ? data.exp() : 0;
     }
 
-    /**
-     * Returns true if the weapon has any bonding data (at least 1 EXP gained).
-     * Used to decide whether to render the level on the hotbar.
-     */
     public static boolean hasBondingData(ItemStack weapon) {
         if (weapon.isEmpty()) return false;
 
@@ -79,10 +56,6 @@ public class BondingManager {
         return data != null && data.exp() > 0;
     }
 
-    /**
-     * Applies dynamic weapon attribute scaling based on the weapon's progression level.
-     * Extracts values from the associated CombatItem preset JSON.
-     */
     public static void applyProgressionScaling(ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
         if (stack.isEmpty()) return;

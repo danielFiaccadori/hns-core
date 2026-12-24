@@ -1,0 +1,90 @@
+fightstyle {
+    setup {
+        stances {
+                onIdle {
+                    thirdPerson = "hackersandslashers:hns_mace_idle"
+                    firstPerson = "hackersandslashers:hns_mace_idle_fp"
+                }
+                onWalk = "hackersandslashers:hns_mace_walk"
+                onSprint = "hackersandslashers:hns_mace_sprint"
+                onDefense = "hackersandslashers:parry_heavy"
+                onRoll = "hackersandslashers:roll_front"
+                mounted {
+                    onIdle = "hackersandslashers:two_handed_mounted_idle"
+                    onWalk = "hackersandslashers:two_handed_mounted_walk"
+                    onSprint = "hackersandslashers:two_handed_mounted_sprint"
+                }
+                onAirRoll = "hackersandslashers:roll_front"
+            }
+
+        moveset {
+            onBasicAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_dual_handed_smash_rightswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1"
+                        haste = "1.75"
+                        weaponVfx = trail_smash
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_heavy_swing"
+                            ]
+                            impact = ["hackersandslashers:mace_impact"]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_dual_handed_smash_leftswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1"
+                        haste = "1.75"
+                        weaponVfx = trail_smash
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_heavy_swing"
+                            ]
+                            impact = ["hackersandslashers:mace_impact"]
+                        }
+                    }
+            ]
+            onMountedAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1.0"
+                        haste = "0.8"
+                        weaponVfx = trail_slash
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_heavy_swing"
+                            ]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+            ]
+        }
+    }
+}

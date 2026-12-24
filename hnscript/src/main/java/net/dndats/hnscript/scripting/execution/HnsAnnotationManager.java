@@ -53,29 +53,18 @@ public final class HnsAnnotationManager {
     private HnsAnnotationManager() {
     }
 
-    /**
-     * Registers a host-specific context adapter allowing {@code @HnsAction} methods to request
-     * host context parameter types (such as {@code CombatContext}) directly without tight engine coupling.
-     */
     public static <T> void registerContextAdapter(Class<T> type, Function<HnsActionContext, T> adapter) {
         if (type != null && adapter != null) {
             CONTEXT_ADAPTERS.put(type, adapter);
         }
     }
 
-    /**
-     * Registers a host handler invoked when {@code @HnsResource} classes are discovered or manually registered.
-     */
     public static void registerResourceClassHandler(Consumer<Class<?>> handler) {
         if (handler != null) {
             RESOURCE_CLASS_HANDLERS.add(handler);
         }
     }
 
-    /**
-     * Scans all loaded NeoForge mods for HnScript annotations and registers libraries,
-     * script actions, and resource providers whose optional {@code requiredMod} is loaded.
-     */
     public static void scanAndRegisterAll() {
         HnsBootstrapManager.ensureBootstrapped();
         HnsAnnotationDiscoveryHelper.DiscoveryResult result = HnsAnnotationDiscoveryHelper.discoverAnnotatedClasses();
@@ -148,19 +137,10 @@ public final class HnsAnnotationManager {
         }
     }
 
-    /**
-     * Binds all static {@link HnsFunction} methods declared on an {@link HnsLibrary} class
-     * into the provided {@link ScriptLibraryLoader}.
-     */
     public static void registerLibraryClass(ScriptLibraryLoader loader, Class<?> clazz) {
         registerLibraryClass(loader, clazz, null);
     }
 
-    /**
-     * Binds all static {@link HnsFunction} methods declared on an {@link HnsLibrary} class
-     * into the provided {@link ScriptLibraryLoader}, using {@code fallbackNamespace} when the
-     * annotation omits {@code namespace}.
-     */
     public static void registerLibraryClass(
             ScriptLibraryLoader loader,
             Class<?> clazz,
@@ -217,9 +197,6 @@ public final class HnsAnnotationManager {
         }
     }
 
-    /**
-     * Binds all static {@link HnsAction} methods declared on {@code clazz} into {@link ScriptActionRegistry}.
-     */
     public static void registerActionMethods(Class<?> clazz) {
         if (clazz == null) {
             return;
@@ -261,9 +238,6 @@ public final class HnsAnnotationManager {
         }
     }
 
-    /**
-     * Dispatches an {@link HnsResource}-annotated class to registered host resource handlers.
-     */
     public static void registerResourceClass(Class<?> clazz) {
         HnsBootstrapManager.ensureBootstrapped();
         if (clazz == null) {
@@ -285,9 +259,6 @@ public final class HnsAnnotationManager {
         }
     }
 
-    /**
-     * Registers an {@link HnsComponent}-annotated {@link ScriptComponent} class into {@link ScriptComponentRegistry}.
-     */
     @SuppressWarnings("unchecked")
     public static void registerComponentClass(Class<?> clazz) {
         HnsBootstrapManager.ensureBootstrapped();

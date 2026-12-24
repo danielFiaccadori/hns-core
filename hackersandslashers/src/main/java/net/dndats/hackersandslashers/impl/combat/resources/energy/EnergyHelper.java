@@ -225,9 +225,6 @@ public class EnergyHelper {
         return (float) CombatResourceHelper.getCurrent(player, VanillaResourceProviders.ENERGY_ID.toString());
     }
 
-    /**
-     * Reads raw local HnS Energy storage bypassing redirect rules (used internally by {@link VanillaResourceProviders}).
-     */
     public static float getRawCurrentEnergy(Player player) {
         if (player == null) {
             return 0.0f;
@@ -239,9 +236,6 @@ public class EnergyHelper {
         return Math.min(maxEnergy, Math.max(0.0f, player.getData(ModDataAttachments.CURRENT_ENERGY)));
     }
 
-    /**
-     * Attempts to consume raw local HnS Energy storage bypassing redirect rules.
-     */
     public static boolean tryConsumeRaw(Player player, float amount, boolean simulate) {
         if (player == null) {
             return false;
@@ -281,9 +275,6 @@ public class EnergyHelper {
         }
     }
 
-    /**
-     * Restores raw local HnS Energy storage bypassing redirect rules.
-     */
     public static float restoreRaw(Player player, float amount, boolean sync) {
         if (player == null || amount <= 0.0f) {
             return 0.0f;
@@ -304,9 +295,6 @@ public class EnergyHelper {
         return Math.max(0.0f, after - before);
     }
 
-    /**
-     * Sets raw local HnS Energy storage directly bypassing redirect rules.
-     */
     public static void setRaw(Player player, float value, boolean sync) {
         if (player == null) {
             return;

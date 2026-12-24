@@ -14,38 +14,18 @@ public class CrosshairClientManager {
 
     private static CrosshairProfile activeProfile = null;
 
-    /**
-     * Sets the active custom crosshair profile to be tracked and rendered.
-     *
-     * @param texture     Resource location path to the crosshair icon.
-     * @param trackSource Cooldown identifier to query dynamically (e.g. $parry_cooldown).
-     */
     public static void setActiveProfile(String texture, String trackSource) {
         activeProfile = new CrosshairProfile(texture, trackSource);
     }
 
-    /**
-     * Returns the currently active crosshair profile.
-     *
-     * @return The active CrosshairProfile or null if none is configured.
-     */
     public static CrosshairProfile getActiveProfile() {
         return activeProfile;
     }
 
-    /**
-     * Clears the active crosshair profile.
-     */
     public static void clearActiveProfile() {
         activeProfile = null;
     }
 
-    /**
-     * Resolves the current cooldown percentage for the active crosshair profile.
-     *
-     * @param player The client player instance.
-     * @return Current cooldown progress from 0.0 to 100.0 (100.0 = ready).
-     */
     public static double getActiveCooldownPercent(Player player) {
         if (activeProfile == null || activeProfile.trackSource() == null || player == null) {
             return 100.0;
@@ -59,12 +39,6 @@ public class CrosshairClientManager {
         return 100.0;
     }
 
-    /**
-     * Evaluates whether the custom crosshair should be rendered on the HUD.
-     *
-     * @param player The client player instance.
-     * @return True if the player is holding a shield, has an active profile, and is in cooldown.
-     */
     public static boolean shouldRender(Player player) {
         if (activeProfile == null || player == null) {
             return false;

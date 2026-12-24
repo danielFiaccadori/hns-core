@@ -12,10 +12,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * Server-to-client packet carrying GZIP-compressed raw datapack {@code .hns}
- * script sources so remote multiplayer clients recompile all registered script domains automatically.
- */
 public record S2C_PacketSyncHnsScripts(byte[] compressedBundle) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncHnsScripts> TYPE =
@@ -29,9 +25,6 @@ public record S2C_PacketSyncHnsScripts(byte[] compressedBundle) implements Custo
 
     private static final List<Runnable> CLIENT_POST_SYNC_HOOKS = new CopyOnWriteArrayList<>();
 
-    /**
-     * Registers a client-side callback invoked after a synced script bundle is applied.
-     */
     public static void registerClientPostSyncHook(Runnable hook) {
         if (hook != null) {
             CLIENT_POST_SYNC_HOOKS.add(hook);
@@ -50,9 +43,6 @@ public record S2C_PacketSyncHnsScripts(byte[] compressedBundle) implements Custo
         return TYPE;
     }
 
-    /**
-     * Holder populated on {@code Dist.CLIENT} so server-side classloading never touches client classes.
-     */
     public static final class HnsClientSyncBridge {
         private static volatile java.util.function.BiConsumer<byte[], List<Runnable>> handler;
 

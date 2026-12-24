@@ -13,9 +13,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Component holding custom animation stance overrides for a {@link MobModifiersOverride}.
- */
 @HnsComponent(
         value = "stances",
         targets = {MobModifiersOverride.class},

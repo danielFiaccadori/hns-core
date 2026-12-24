@@ -11,11 +11,6 @@ import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Component storing unified activation costs and resource policies for any {@link Ability}
- * (cooldownTicks, energy/resource cost chains, requiredStylePoints, and requireResource policy).
- * Strict {@code cost { ... }} root block only.
- */
 @HnsComponent(
         value = "cost",
         targets = {Ability.class},

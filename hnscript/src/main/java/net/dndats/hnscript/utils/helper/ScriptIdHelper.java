@@ -4,35 +4,16 @@ import net.dndats.hnscript.HnScriptMod;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Stateless utility helper for resolving HnScript object references from short IDs,
- * qualified resource IDs, or full datapack paths (e.g. {@code data/<ns>/.../<id>.hns}).
- */
 public final class ScriptIdHelper {
 
     private ScriptIdHelper() {
     }
 
-    /**
-     * Resolves a raw script identifier or datapack path into a {@link ResourceLocation},
-     * defaulting unqualified identifiers to {@link HnScriptMod#defaultNamespace()}.
-     *
-     * @param raw Reference string, short ID, or datapack file path.
-     * @return Normalized {@link ResourceLocation}, or {@code null} if null/blank/{@code "null"}.
-     */
     @Nullable
     public static ResourceLocation resolveScriptId(@Nullable String raw) {
         return resolveScriptId(raw, HnScriptMod.defaultNamespace());
     }
 
-    /**
-     * Resolves a raw script identifier or datapack path into a {@link ResourceLocation},
-     * automatically extracting namespace and simple name from {@code data/<ns>/.../<name>} paths.
-     *
-     * @param raw              Reference string, short ID, or datapack file path.
-     * @param defaultNamespace Default namespace applied when none is specified.
-     * @return Normalized {@link ResourceLocation}, or {@code null} if invalid or blank.
-     */
     @Nullable
     public static ResourceLocation resolveScriptId(@Nullable String raw, @Nullable String defaultNamespace) {
         if (raw == null || raw.isBlank()) {

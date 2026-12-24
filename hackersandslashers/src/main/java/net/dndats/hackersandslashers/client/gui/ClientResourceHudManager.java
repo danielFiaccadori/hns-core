@@ -8,10 +8,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Client-side manager tracking per-resource activity timestamps and smooth fade-in / fade-out
- * alpha transitions for data-driven resource HUD bars.
- */
 @OnlyIn(Dist.CLIENT)
 public final class ClientResourceHudManager {
 
@@ -29,9 +25,6 @@ public final class ClientResourceHudManager {
     private ClientResourceHudManager() {
     }
 
-    /**
-     * Advances and returns the display alpha ({@code 0.0 .. 1.0}) for a resource HUD element.
-     */
     public static float updateAndGetAlpha(
             ResourceLocation id,
             double current,
@@ -67,9 +60,6 @@ public final class ClientResourceHudManager {
         return state.currentAlpha;
     }
 
-    /**
-     * Marks a resource as recently active so its bar fades in cleanly.
-     */
     public static void markActive(ResourceLocation id) {
         if (id != null) {
             STATES.computeIfAbsent(id, k -> new ResourceVisualState()).lastActivityTimeMs = System.currentTimeMillis();

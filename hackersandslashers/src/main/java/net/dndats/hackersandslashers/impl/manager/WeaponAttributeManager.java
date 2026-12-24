@@ -15,19 +15,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 
-/**
- * Manages the dynamic application of weapon preset attribute modifiers.
- * Integrates with NeoForge's ItemAttributeModifierEvent to attach attributes defined in presets or overrides.
- */
 public class WeaponAttributeManager {
 
     private static final ThreadLocal<Boolean> IS_PROCESSING = ThreadLocal.withInitial(() -> false);
 
-    /**
-     * Applies preset-configured attribute modifiers to the item stack.
-     *
-     * @param event the NeoForge ItemAttributeModifierEvent
-     */
     public static void applyPresetAttributes(ItemAttributeModifierEvent event) {
         if (IS_PROCESSING.get()) {
             return;

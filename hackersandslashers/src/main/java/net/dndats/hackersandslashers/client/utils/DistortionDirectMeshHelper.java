@@ -30,12 +30,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Helper utility responsible for capturing distortion trail meshes during level render stages
- * and directly dispatching them via raw Blaze3D BufferUploader at AFTER_LEVEL.
- * This completely bypasses external shaderpack (Iris/Oculus) RenderType overrides,
- * ensuring custom screen-space refraction Core Shaders execute faithfully.
- */
 @OnlyIn(Dist.CLIENT)
 public class DistortionDirectMeshHelper {
 
@@ -46,20 +40,10 @@ public class DistortionDirectMeshHelper {
             int uv1U, int uv1V
     ) {}
 
-    /**
-     * Render pass of a recorded quad. DISTORTION quads are drawn first (refracting the captured scene),
-     * then VFX_DYNAMIC overlay quads are drawn on top, so layers declared after a distortion
-     * layer are not warped by it.
-     */
     public enum Pass {
         DISTORTION, SHOCKWAVE_DISTORTION, CRIT_ABERRATION, VFX_DYNAMIC, AFTERIMAGE_GLOW
     }
 
-    /**
-     * A recorded quad. Vertices are stored in camera (view) space, and {@code projection}
-     * holds the projection matrix that was active when the quad was recorded
-     * (e.g. the custom first-person FOV projection).
-     */
     public record QuadRecord(
             Pass pass,
             ResourceLocation texture,
@@ -95,10 +79,8 @@ public class DistortionDirectMeshHelper {
 
     private static final List<QuadRecord> QUEUED_QUADS = new ArrayList<>();
 
-    /** View (camera rotation) matrix of the current frame, captured at the recording stage. */
     private static final Matrix4f FRAME_MODEL_VIEW = new Matrix4f();
 
-    /** Cached projection snapshot, reused while the active projection does not change. */
     private static Matrix4f cachedProjection = null;
 
     public static void clear() {
@@ -110,49 +92,26 @@ public class DistortionDirectMeshHelper {
         return !QUEUED_QUADS.isEmpty();
     }
 
-    /**
-     * Sets the view matrix for the current frame. Must be called at the recording stage
-     * (AFTER_TRANSLUCENT_BLOCKS) with {@code RenderLevelStageEvent#getModelViewMatrix()},
-     * because in 1.21.1 the event PoseStack does not contain the camera rotation.
-     */
     public static void setFrameModelView(Matrix4f modelView) {
         FRAME_MODEL_VIEW.set(modelView);
     }
 
-    /**
-     * Creates a recorder for a dynamic VFX quad with default transparency.
-     */
     public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity) {
         return createRecordingConsumer(texture, opacity, VfxTransparencyModifier.NONE, false);
     }
 
-    /**
-     * Creates a recorder specifically using the shockwave distortion Core Shader.
-     */
     public static VertexConsumer createShockwaveRecordingConsumer(ResourceLocation texture, float opacity) {
         return new RecordingConsumer(Pass.SHOCKWAVE_DISTORTION, texture, opacity, snapshotProjection(), VfxTransparencyModifier.HAZE, false);
     }
 
-
-    /**
-     * Creates a recorder specifically using the critical hit icon chromatic aberration Core Shader.
-     */
     public static VertexConsumer createCritAberrationRecordingConsumer(ResourceLocation texture, float opacity) {
         return new RecordingConsumer(Pass.CRIT_ABERRATION, texture, opacity, snapshotProjection());
     }
 
-    /**
-     * Creates a recorder specifically using the afterimage incandescent glow Core Shader.
-     */
     public static VertexConsumer createAfterimageRecordingConsumer(ResourceLocation texture, float opacity) {
         return new RecordingConsumer(Pass.AFTERIMAGE_GLOW, texture, opacity, snapshotProjection());
     }
 
-    /**
-     * Determines whether a VFX layer should be recorded into the multi-pass direct mesh queue.
-     * Used when external shaderpacks (Iris/Oculus) override RenderType shaders so distortion,
-     * emissive, and post-distortion layers execute cleanly at AFTER_LEVEL.
-     */
     public static boolean shouldRecordDirect(
             boolean shadersActive,
             boolean hasTransparencyModifier,
@@ -162,29 +121,16 @@ public class DistortionDirectMeshHelper {
         return shadersActive && (hasTransparencyModifier || hasAnyEmissive || afterDistortion);
     }
 
-    /**
-     * Creates a recorder whose pass is resolved from the optional {@link VfxTransparencyModifier}.
-     */
     public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, VfxTransparencyModifier transparencyModifier) {
         return createRecordingConsumer(texture, opacity, transparencyModifier, false);
     }
 
-    /**
-     * Creates a recorder whose pass is resolved from the optional {@link VfxTransparencyModifier} and view-space mode.
-     *
-     * @param viewSpace True only when vertices are already in view space (skipping {@code FRAME_MODEL_VIEW});
-     *                  false for world-relative or camera-relative world coordinates (including {@code THIRD_PERSON_MODEL}).
-     */
     public static VertexConsumer createRecordingConsumer(ResourceLocation texture, float opacity, VfxTransparencyModifier transparencyModifier, boolean viewSpace) {
         VfxTransparencyModifier resolved = transparencyModifier != null ? transparencyModifier : VfxTransparencyModifier.NONE;
         Pass pass = resolved.isActive() ? Pass.DISTORTION : Pass.VFX_DYNAMIC;
         return new RecordingConsumer(pass, texture, opacity, snapshotProjection(), resolved, viewSpace);
     }
 
-    /**
-     * Snapshots the currently active projection matrix, reusing the previous snapshot
-     * when unchanged to avoid allocating a matrix per consumer.
-     */
     private static Matrix4f snapshotProjection() {
         Matrix4f current = RenderSystem.getProjectionMatrix();
         if (cachedProjection == null || !cachedProjection.equals(current)) {
@@ -193,11 +139,6 @@ public class DistortionDirectMeshHelper {
         return cachedProjection;
     }
 
-    /**
-     * Renders all collected quads directly via BufferUploader.
-     * Distortion quads are dispatched first to refract the composited scene,
-     * followed by overlay quads drawn on top to prevent visual warping.
-     */
     public static void renderAll() {
         if (QUEUED_QUADS.isEmpty()) {
             return;
@@ -236,6 +177,7 @@ public class DistortionDirectMeshHelper {
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
 
+        // Dispatch distortion quads before overlay quads so overlays aren't warped
         if (capturedTexId > 0) {
             var window = mc.getWindow();
             if (distortionShader != null && distortionShader.SCREEN_SIZE != null) {
@@ -275,14 +217,6 @@ public class DistortionDirectMeshHelper {
         QUEUED_QUADS.clear();
     }
 
-    /**
-     * Draws a grouped batch of distortion quads using the specified distortion shader and captured screen texture.
-     *
-     * @param key The rendering configuration group key.
-     * @param quads The list of recorded distortion quads to render.
-     * @param shader The active distortion shader instance.
-     * @param capturedTexId The OpenGL texture identifier for the captured scene framebuffer.
-     */
     private static void drawDistortionGroup(GroupKey key, List<QuadRecord> quads, ShaderInstance shader, int capturedTexId) {
         RenderSystem.setProjectionMatrix(key.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
 
@@ -322,15 +256,6 @@ public class DistortionDirectMeshHelper {
         }
     }
 
-    /**
-     * Dispatches an overlay quad group using appropriate Core Shaders or blend pipelines.
-     * Core glow and additive passes utilize the custom core glow shader when available
-     * to preserve incandescent emissive radiance across external shader environments.
-     *
-     * @param mc The Minecraft client instance.
-     * @param key The rendering configuration group key.
-     * @param quads The list of recorded overlay quads to render.
-     */
     private static void drawOverlayGroup(Minecraft mc, GroupKey key, List<QuadRecord> quads) {
         RenderSystem.setProjectionMatrix(key.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
 

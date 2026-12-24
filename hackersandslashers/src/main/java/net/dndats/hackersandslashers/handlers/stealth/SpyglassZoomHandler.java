@@ -30,65 +30,54 @@ public class SpyglassZoomHandler {
 
     @SubscribeEvent
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
-//        Player player = Minecraft.getInstance().player;
-//        boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
-//
-//        if (player != null && player.isScoping() && isFirstPerson) {
-//            double scrollDelta = event.getScrollDeltaY();
-//
-//            if (currentZoomFactor < MAX_ZOOM && currentZoomFactor > MIN_ZOOM) {
-//                player.level().playLocalSound(
-//                        player.getX(), player.getY(), player.getZ(),
-//                        ModSounds.SPYGLASS_ZOOM.get(),
-//                        player.getSoundSource(),
-//                        0.1f,
-//                        1.75f - currentZoomFactor / 20,
-//                        false
-//                );
-//                blurTicksRemaining = 5;
-//            }
-//
-//            currentZoomFactor -= (float) (scrollDelta * ZOOM_SENSITIVITY);
-//            currentZoomFactor = Mth.clamp(currentZoomFactor, MIN_ZOOM, MAX_ZOOM);
-//
-//            event.setCanceled(true);
-//        }
+// Player player = Minecraft.getInstance().player;
+// boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+// if (player != null && player.isScoping() && isFirstPerson) {
+// double scrollDelta = event.getScrollDeltaY();
+// if (currentZoomFactor < MAX_ZOOM && currentZoomFactor > MIN_ZOOM) {
+// player.level().playLocalSound(
+// player.getX(), player.getY(), player.getZ(),
+// ModSounds.SPYGLASS_ZOOM.get(),
+// player.getSoundSource(),
+// 0.1f,
+// 1.75f - currentZoomFactor / 20,
+// false
+// );
+// blurTicksRemaining = 5;
+// }
+// currentZoomFactor -= (float) (scrollDelta * ZOOM_SENSITIVITY);
+// currentZoomFactor = Mth.clamp(currentZoomFactor, MIN_ZOOM, MAX_ZOOM);
+// event.setCanceled(true);
+// }
     }
 
     @SubscribeEvent
     public static void controlShader(RenderLevelStageEvent event) {
-//        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
-//
-//        GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
-//        PostChain blurEffect = gameRenderer.currentEffect();
-//
-//        boolean blurIsActive = blurEffect != null && blurEffect.getName().equals(BLUR_SHADER.toString());
-//
-//        if (blurTicksRemaining > 0) {
-//            if (!blurIsActive) {
-//                gameRenderer.loadEffect(BLUR_SHADER);
-//                blurEffect = gameRenderer.currentEffect();
-//                if (blurEffect == null) return;
-//            }
-//
-//            float finalRadiusValue = getFinalBlurRadiusValue();
-//
-//            PostChainAccessor accessor = (PostChainAccessor) blurEffect;
-//            List<PostPass> passes = accessor.getPasses();
-//
-//            for (PostPass pass : passes) {
-//                Uniform radiusUniform = pass.getEffect().getUniform("Radius");
-//                if (radiusUniform != null) {
-//                    radiusUniform.set(finalRadiusValue);
-//                }
-//            }
-//
-//        }
-//        else {
-//            if (blurIsActive) {
-//                gameRenderer.shutdownEffect();
-//            }
-//        }
+// if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+// GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
+// PostChain blurEffect = gameRenderer.currentEffect();
+// boolean blurIsActive = blurEffect != null && blurEffect.getName().equals(BLUR_SHADER.toString());
+// if (blurTicksRemaining > 0) {
+// if (!blurIsActive) {
+// gameRenderer.loadEffect(BLUR_SHADER);
+// blurEffect = gameRenderer.currentEffect();
+// if (blurEffect == null) return;
+// }
+// float finalRadiusValue = getFinalBlurRadiusValue();
+// PostChainAccessor accessor = (PostChainAccessor) blurEffect;
+// List<PostPass> passes = accessor.getPasses();
+// for (PostPass pass : passes) {
+// Uniform radiusUniform = pass.getEffect().getUniform("Radius");
+// if (radiusUniform != null) {
+// radiusUniform.set(finalRadiusValue);
+// }
+// }
+// }
+// else {
+// if (blurIsActive) {
+// gameRenderer.shutdownEffect();
+// }
+// }
     }
 
     public static float getCurrentZoomFactor() {
@@ -121,37 +110,33 @@ public class SpyglassZoomHandler {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
-//        boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
-//
-//        if (blurTicksRemaining > 0) {
-//            blurTicksRemaining--;
-//        }
-//        if (!isFirstPerson) {
-//            // Don't change this!
-//            currentZoomFactor = 1.0f;
-//        }
+// boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+// if (blurTicksRemaining > 0) {
+// blurTicksRemaining--;
+// }
+// if (!isFirstPerson) {
+// // Don't change this!
+// currentZoomFactor = 1.0f;
+// }
 
     }
 
     @SubscribeEvent
     public static void onComputeFov(ViewportEvent.ComputeFov event) {
-//        Player player = Minecraft.getInstance().player;
-//
-//        if (player != null && player.isScoping()) {
-//            double vanillaZoomedFov = event.getFOV();
-//
-//            event.setFOV(vanillaZoomedFov * currentZoomFactor);
-//        }
+// Player player = Minecraft.getInstance().player;
+// if (player != null && player.isScoping()) {
+// double vanillaZoomedFov = event.getFOV();
+// event.setFOV(vanillaZoomedFov * currentZoomFactor);
+// }
     }
 
     @SubscribeEvent
     public static void onStopUsingItem(LivingEntityUseItemEvent.Stop event) {
-//        Player player = Minecraft.getInstance().player;
-//
-//        if (event.getEntity() == player && player.getUseItem().getItem() instanceof SpyglassItem) {
-//            currentZoomFactor = 1.0f;
-//            blurTicksRemaining = 0;
-//        }
+// Player player = Minecraft.getInstance().player;
+// if (event.getEntity() == player && player.getUseItem().getItem() instanceof SpyglassItem) {
+// currentZoomFactor = 1.0f;
+// blurTicksRemaining = 0;
+// }
     }
 
 }

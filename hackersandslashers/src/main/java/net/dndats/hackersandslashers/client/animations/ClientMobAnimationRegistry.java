@@ -34,7 +34,6 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
 
     public AnimationDefinition getAnimation(String animationName) {
         if (animationName == null) return null;
-        // Permite "hackersandslashers:mob_animations/zombie_attack1" ou apenas "zombie_attack1"
         String cleanName = animationName.replace("hackersandslashers:", "").replace("mob_animations/", "");
         return parsedAnimations.get(cleanName);
     }
@@ -49,7 +48,7 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
         this.configs.clear();
         this.parsedAnimations.clear();
 
-        // 1. Load animations from mob_animations/
+        // Load animations from mob_animations/
         Map<ResourceLocation, Resource> resources = resourceManager.listResources("mob_animations", path -> path.getPath().endsWith(".json"));
 
         for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
@@ -69,7 +68,7 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
 
         HackersAndSlashers.LOGGER.info("Loaded {} mob animations.", this.parsedAnimations.size());
         
-        // 2. Carregar configs de moves/mobs se ainda existirem (fallback)
+        // Load legacy moves/mobs configs if present (fallback)
         Map<ResourceLocation, Resource> configResources = resourceManager.listResources("moves/mobs", path -> path.getPath().endsWith(".json"));
         for (Map.Entry<ResourceLocation, Resource> entry : configResources.entrySet()) {
              try (InputStream is = entry.getValue().open()) {

@@ -15,26 +15,13 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-/**
- * Single unified resource/asset path parser for HnScript.
- * Normalizes direct {@code data/<ns>/...} and {@code assets/<ns>/...} paths, namespaced IDs
- * ({@code modid:path}), and script-relative paths ({@code file.ext}, {@code ./file.ext},
- * {@code ../dir/file.ext}) into canonical {@link ResourceLocation}s.
- * Inline Base64 payloads embedded directly inside script lines are explicitly rejected.
- */
 public final class FancyPathParser {
 
-    /**
-     * Normalized path classification returned by {@link #parse(String, ResourceLocation, ResourceManager)}.
-     */
     public enum PathKind {
         EMPTY,
         RESOURCE_LOCATION
     }
 
-    /**
-     * Immutable result of parsing a raw resource path string.
-     */
     public record ParsedPath(
             PathKind kind,
             @Nullable ResourceLocation location,
@@ -56,10 +43,6 @@ public final class FancyPathParser {
         }
     }
 
-    /**
-     * Strategy interface used to post-process or resolve literal string path parameters inside
-     * script action AST nodes (for example registering audio assets when resolving sound paths).
-     */
     @FunctionalInterface
     public interface ActionPathResolver {
         @Nullable
@@ -106,13 +89,6 @@ public final class FancyPathParser {
     private FancyPathParser() {
     }
 
-    /**
-     * Registers parameter keys whose literal string values should be resolved by
-     * {@link FancyPathParser} for a specific HnScript action name.
-     *
-     * @param actionName Action identifier (e.g. {@code "spawnVfxEntity"}).
-     * @param paramKeys  Parameter names holding asset paths.
-     */
     public static void registerActionPathKeys(String actionName, String... paramKeys) {
         if (actionName == null || actionName.isBlank() || paramKeys == null || paramKeys.length == 0) {
             return;
@@ -126,13 +102,6 @@ public final class FancyPathParser {
         }
     }
 
-    /**
-     * Registers a custom resolver for a specific {@code actionName.paramKey} or standalone
-     * {@code paramKey} (such as {@code "playSound.sound"} or {@code "weaponSounds"}).
-     *
-     * @param compositeOrParamKey Either {@code "<action>.<param>"} or a global {@code "<param>"} key.
-     * @param resolver            Resolver transforming the raw path into a canonical value.
-     */
     public static void registerPathResolver(String compositeOrParamKey, ActionPathResolver resolver) {
         if (compositeOrParamKey == null || compositeOrParamKey.isBlank() || resolver == null) {
             return;
@@ -140,21 +109,12 @@ public final class FancyPathParser {
         ACTION_KEY_RESOLVERS.put(compositeOrParamKey, resolver);
     }
 
-    /**
-     * Registers a parameter key whose value may be a literal, array, or nested object block
-     * containing path expressions (such as {@code weaponSounds}).
-     *
-     * @param paramKey Parameter key name.
-     */
     public static void registerNestedPathParamKey(String paramKey) {
         if (paramKey != null && !paramKey.isBlank()) {
             NESTED_EXPRESSION_PARAM_KEYS.add(paramKey);
         }
     }
 
-    /**
-     * Executes {@code action} with thread-bound script source context and {@link ResourceManager}.
-     */
     public static <T> T withContext(
             @Nullable ResourceLocation scriptSource,
             @Nullable ResourceManager resourceManager,
@@ -171,9 +131,6 @@ public final class FancyPathParser {
         }
     }
 
-    /**
-     * Executes {@code action} with thread-bound script source context and {@link ResourceManager}.
-     */
     public static void withContext(
             @Nullable ResourceLocation scriptSource,
             @Nullable ResourceManager resourceManager,
@@ -185,18 +142,10 @@ public final class FancyPathParser {
         });
     }
 
-    /**
-     * Executes {@code action} with a thread-bound {@link ResourceManager} while preserving the
-     * current script source context.
-     */
     public static <T> T withResourceManager(@Nullable ResourceManager resourceManager, Supplier<T> action) {
         return withContext(CURRENT_SCRIPT_SOURCE.get(), resourceManager, action);
     }
 
-    /**
-     * Executes {@code action} with a thread-bound {@link ResourceManager} while preserving the
-     * current script source context.
-     */
     public static void withResourceManager(@Nullable ResourceManager resourceManager, Runnable action) {
         withContext(CURRENT_SCRIPT_SOURCE.get(), resourceManager, action);
     }
@@ -224,10 +173,6 @@ public final class FancyPathParser {
         return CURRENT_RESOURCE_MANAGER.get();
     }
 
-    /**
-     * Converts a parsed script {@code sourceName} (or fallback ID) into a valid script source
-     * {@link ResourceLocation} carrying directory information when available.
-     */
     @Nullable
     public static ResourceLocation parseSourceLocation(
             @Nullable String sourceName,
@@ -242,23 +187,14 @@ public final class FancyPathParser {
         return fallbackId;
     }
 
-    /**
-     * Parses a resource/file path using the current thread-bound script source and resource manager.
-     */
     public static ParsedPath parse(@Nullable String rawPath) {
         return parse(rawPath, CURRENT_SCRIPT_SOURCE.get(), CURRENT_RESOURCE_MANAGER.get());
     }
 
-    /**
-     * Parses a resource/file path against {@code scriptContext} using the current resource manager.
-     */
     public static ParsedPath parse(@Nullable String rawPath, @Nullable ResourceLocation scriptContext) {
         return parse(rawPath, scriptContext, CURRENT_RESOURCE_MANAGER.get());
     }
 
-    /**
-     * Unified entrypoint that parses any supported HnScript asset/resource path into a {@link ParsedPath}.
-     */
     public static ParsedPath parse(
             @Nullable String rawPath,
             @Nullable ResourceLocation scriptContext,
@@ -279,13 +215,13 @@ public final class FancyPathParser {
         String normalized = trimmed.replace('\\', '/');
         String unprefixedRoot = stripLeadingSlashes(normalized);
 
-        // 1. Direct pack paths: data/<ns>/<rest> or assets/<ns>/<rest>
+        // Direct pack paths: data/<ns>/<rest> or assets/<ns>/<rest>
         ResourceLocation packLocation = tryParsePackRootPath(unprefixedRoot);
         if (packLocation != null) {
             return new ParsedPath(PathKind.RESOURCE_LOCATION, packLocation, rawPath);
         }
 
-        // 2. Explicit namespaced location: <ns>:<path>
+        // Explicit namespaced location: <ns>:<path>
         int colonIdx = normalized.indexOf(':');
         if (colonIdx > 0) {
             int firstSlash = normalized.indexOf('/');
@@ -300,49 +236,33 @@ public final class FancyPathParser {
             }
         }
 
-        // 3. Relative or root-implicit path without namespace
+        // Relative or root-implicit path without namespace
         ResourceLocation resolved = resolveUnnamespacedPath(normalized, scriptContext, resourceManager);
         return resolved != null
                 ? new ParsedPath(PathKind.RESOURCE_LOCATION, resolved, rawPath)
                 : ParsedPath.EMPTY;
     }
 
-    /**
-     * Convenience wrapper returning the parsed {@link ResourceLocation}, or {@code null}.
-     */
     @Nullable
     public static ResourceLocation parseLocation(@Nullable String rawPath) {
         return parse(rawPath).location();
     }
 
-    /**
-     * Convenience wrapper returning the parsed {@link ResourceLocation} against {@code scriptContext}, or {@code null}.
-     */
     @Nullable
     public static ResourceLocation parseLocation(@Nullable String rawPath, @Nullable ResourceLocation scriptContext) {
         return parse(rawPath, scriptContext).location();
     }
 
-    /**
-     * Convenience wrapper returning the parsed canonical string, or {@code null}.
-     */
     @Nullable
     public static String parseString(@Nullable String rawPath) {
         return parse(rawPath).asString();
     }
 
-    /**
-     * Convenience wrapper returning the parsed canonical string against {@code scriptContext}, or {@code null}.
-     */
     @Nullable
     public static String parseString(@Nullable String rawPath, @Nullable ResourceLocation scriptContext) {
         return parse(rawPath, scriptContext).asString();
     }
 
-    /**
-     * Attempts to resolve an existing file by trying the parsed path first, followed by appending
-     * candidate file extensions (e.g. {@code .ogg}, {@code .png}, {@code .geo.json}) when omitted.
-     */
     @Nullable
     public static ResourceLocation findExistingFile(
             @Nullable String rawPath,
@@ -372,10 +292,6 @@ public final class FancyPathParser {
         return null;
     }
 
-    /**
-     * Returns {@code true} if {@code rawValue} looks like an inline Base64 data URI or Base64 asset header
-     * rather than a resource path.
-     */
     public static boolean looksLikeInlineBase64(@Nullable String rawValue) {
         if (rawValue == null || rawValue.isBlank()) {
             return false;
@@ -394,10 +310,6 @@ public final class FancyPathParser {
                 && (trimmed.endsWith("=") || (trimmed.length() >= 48 && trimmed.contains("+")));
     }
 
-    /**
-     * Normalizes all registered asset path parameters inside every event block of {@code parsed}
-     * against {@code scriptSource}.
-     */
     public static void resolveEventBlockPaths(
             @Nullable ParsedHnsScript parsed,
             @Nullable ResourceLocation scriptSource,
@@ -617,10 +529,6 @@ public final class FancyPathParser {
         return lastSlash > 0 ? path.substring(0, lastSlash) : "";
     }
 
-    /**
-     * Collapses {@code .} and {@code ..} segments cleanly. When {@code rejectEscapingRoot} is true,
-     * a {@code ..} that attempts to pop past the root directory returns {@code null}.
-     */
     @Nullable
     public static String normalizePathSegments(@Nullable String rawPath, boolean rejectEscapingRoot) {
         if (rawPath == null) {

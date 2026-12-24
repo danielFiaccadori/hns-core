@@ -8,9 +8,6 @@ import net.dndats.hnscript.scripting.events.ScriptEventRegistry;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * Registers all Hackers 'n Slashers combat event domains into HnScript's {@link ScriptEventRegistry}.
- */
 public class CombatEventRegistry {
 
     public static void ensureRegistered() {

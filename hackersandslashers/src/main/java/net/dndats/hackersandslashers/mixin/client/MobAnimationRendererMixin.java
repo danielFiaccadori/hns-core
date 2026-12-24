@@ -41,25 +41,16 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
     @Shadow
     public abstract M getModel();
 
-    /**
-     * Captures the currently rendering entity at the start of LivingEntityRenderer.render.
-     */
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"))
     private void hns$preRenderToBuffer(T entity, float f, float g, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         ActiveRenderEntity.set(entity);
     }
 
-    /**
-     * Clears the active rendering entity reference at the end of LivingEntityRenderer.render.
-     */
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("RETURN"))
     private void hns$postRenderToBuffer(T entity, float f, float g, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
         ActiveRenderEntity.clear();
     }
 
-    /**
-     * Applies data-driven mob animations and root_motion pitch/roll transforms after vanilla model setup.
-     */
     @Inject(
             method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER)

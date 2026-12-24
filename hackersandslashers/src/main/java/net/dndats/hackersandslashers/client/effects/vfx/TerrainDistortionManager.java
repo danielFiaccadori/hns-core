@@ -31,12 +31,6 @@ public final class TerrainDistortionManager {
     private TerrainDistortionManager() {
     }
 
-    /**
-     * Spawns a terrain distortion VFX instance driven by parsed script action parameters.
-     *
-     * @param anchor Optional anchor entity used as fallback position when {@code position} is omitted.
-     * @param params Action parameter payload serialized from HnScript.
-     */
     public static void trigger(@Nullable Entity anchor, JsonObject params) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -93,9 +87,6 @@ public final class TerrainDistortionManager {
         VisualEffectsManager.spawn(new TerrainDistortionVfx(entries, phaseTicks[0], phaseTicks[1], phaseTicks[2]));
     }
 
-    /**
-     * Computes normalized [0, 1] interpolation factor between {@code minDistance} and {@code maxDistance}.
-     */
     private static float computeDistanceFactor(double distance, double minDistance, double maxDistance) {
         double span = Math.max(0.05, maxDistance - minDistance);
         return (float) Mth.clamp((distance - minDistance) / span, 0.0, 1.0);
@@ -106,10 +97,6 @@ public final class TerrainDistortionManager {
         return t * t * (3.0f - 2.0f * t);
     }
 
-    /**
-     * Resolves an overall intensity multiplier from the Euclidean distance between the acting
-     * entity and the terrain impact position when {@code scaleByActorDistance} is enabled.
-     */
     private static float resolveActorDistanceScale(@Nullable Entity anchor, Vec3 origin, JsonObject params) {
         if (anchor == null || !getBoolean(params, "scaleByActorDistance", false)) {
             return 1.0f;
@@ -124,11 +111,6 @@ public final class TerrainDistortionManager {
         return Mth.lerp(factor, minScale, maxScale);
     }
 
-    /**
-     * Samples valid surface blocks within {@code radius} around a point or capsule segment
-     * {@code [startOrigin -> endOrigin]}, computing organic block-center capsule distances,
-     * distance-scaled distortion offsets, inward/outward tilt with random jitter, and lighting.
-     */
     private static List<DistortedBlockEntry> sampleDistortedBlocks(
             ClientLevel level,
             Vec3 startOrigin,
@@ -265,10 +247,6 @@ public final class TerrainDistortionManager {
                 && !state.is(Blocks.END_GATEWAY);
     }
 
-    /**
-     * Samples lighting from the open space immediately above the block surface so solid blocks
-     * do not read internal zero light and render pitch black.
-     */
     private static int sampleSurfaceLight(ClientLevel level, BlockPos surfacePos) {
         BlockPos abovePos = surfacePos.above();
         int packed = LevelRenderer.getLightColor(level, abovePos);

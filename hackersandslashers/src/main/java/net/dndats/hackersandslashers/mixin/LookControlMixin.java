@@ -23,9 +23,6 @@ import java.util.List;
 @Mixin(LookControl.class)
 public abstract class LookControlMixin {
 
-    /**
-     * Prevents default look control tick updates when the mob is locked by root rotation or active animation timelines.
-     */
     @Inject(method = "tick()V", at = @At("HEAD"), cancellable = true)
     private void HnS$onTick(CallbackInfo ci) {
         if (ServerMobCombatManager.isMobUsingRootRotation(mob)) {

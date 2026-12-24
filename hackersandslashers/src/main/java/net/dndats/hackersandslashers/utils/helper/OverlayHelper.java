@@ -26,22 +26,8 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.minecraft.tags.FluidTags;
 import java.util.Random;
 
-
 @OnlyIn(Dist.CLIENT)
 public class OverlayHelper {
-
-    /**
-     * Renders an overlay texture with specific blending and shader settings.
-     *
-     * @param event      The GUI render event.
-     * @param filepath   The texture file path.
-     * @param player     The player instance.
-     * @param posX       X position on screen.
-     * @param posY       Y position on screen.
-     * @param textureSize The size of the texture.
-     * @param alpha      Transparency (0.0f - 1.0f).
-     * @param blendFunc  A functional interface for setting the blending function.
-     */
 
     private static void renderOverlay(RenderGuiEvent.Pre event, String filepath, Player player, int posX, int posY, int textureSize, float alpha, float[] color, Runnable blendFunc) {
         if (player == null) return;
@@ -68,11 +54,6 @@ public class OverlayHelper {
         RenderSystem.disableBlend();
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
-
-
-    /**
-     * Renders the Stealth'o Meter(that stealth eye <3) overlay on screen
-     */
 
     public static void renderStealthOMeterOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
         Window window = Minecraft.getInstance().getWindow();
@@ -228,18 +209,6 @@ public class OverlayHelper {
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
-    /**
-     * Renders the Upper parry cooldown layer overlay on screen.
-     */
-
-    /**
-     * Renders a dynamic crosshair with background silhouette and filled cooldown progress.
-     *
-     * @param event           The GUI render event.
-     * @param filepath        The texture resource location.
-     * @param player          The client player.
-     * @param cooldownPercent Current cooldown progress from 0.0 to 100.0.
-     */
     public static void renderDynamicCrosshair(RenderGuiEvent.Pre event, String filepath, Player player, double cooldownPercent) {
         if (player == null || filepath == null || filepath.isEmpty()) return;
 
@@ -317,9 +286,6 @@ public class OverlayHelper {
         );
     }
 
-    /**
-     * Renders the base parry cooldown layer overlay on screen.
-     */
     public static void renderBaseCooldownOverlay(RenderGuiEvent.Pre event, String filepath, Player player) {
         Window window = Minecraft.getInstance().getWindow();
         double scale = window.getGuiScale();
@@ -342,21 +308,13 @@ public class OverlayHelper {
     }
 
     public static void renderParryVignette(RenderGuiEvent.Pre event) {
-        // Disabled: white screen flash removed for cleaner AAA visual feedback
+        // Disabled: white screen flash removed for cleaner visual feedback
     }
 
     public static void renderDamageVignette(RenderGuiEvent.Pre event) {
         CameraEffects.renderDamageVignette(event);
     }
 
-    /**
-     * Renders a preview of the Energy Bar for the HUD editor screen.
-     *
-     * @param graphics The GUI graphics context.
-     * @param startX   The X position on screen.
-     * @param posY     The Y position on screen.
-     * @param alpha    The opacity of the preview.
-     */
     public static void renderEnergyPreview(GuiGraphics graphics, int startX, int posY, float alpha) {
         int textureWidth = 17;
         int textureHeight = 7;

@@ -22,10 +22,6 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
-/**
- * Helper responsible for capturing the active framebuffer once per frame and rendering
- * a frosted-glass backdrop blur behind FancyLogger 9-slice toast cards.
- */
 @OnlyIn(Dist.CLIENT)
 public final class FancyToastBlurHelper {
 
@@ -35,17 +31,10 @@ public final class FancyToastBlurHelper {
     private FancyToastBlurHelper() {
     }
 
-    /**
-     * Stores the registered backdrop blur core shader.
-     */
     public static void setBackdropBlurShader(@Nullable ShaderInstance shader) {
         backdropBlurShader = shader;
     }
 
-    /**
-     * Captures the currently rendered color framebuffer into a dedicated secondary target
-     * so toast cards can sample a blurred backdrop without OpenGL feedback loops.
-     */
     public static void captureBackdrop(GuiGraphics guiGraphics) {
         if (backdropBlurShader == null || guiGraphics == null) {
             return;
@@ -100,9 +89,6 @@ public final class FancyToastBlurHelper {
         }
     }
 
-    /**
-     * Renders a frosted blurred backdrop rectangle using the active {@link GuiGraphics} pose transform.
-     */
     public static void drawBlurredBackdrop(
             GuiGraphics guiGraphics,
             int x,
@@ -165,9 +151,6 @@ public final class FancyToastBlurHelper {
         RenderSystem.disableBlend();
     }
 
-    /**
-     * Releases any allocated backdrop capture framebuffer resources.
-     */
     public static void destroy() {
         if (blurCaptureTarget != null) {
             blurCaptureTarget.destroyBuffers();

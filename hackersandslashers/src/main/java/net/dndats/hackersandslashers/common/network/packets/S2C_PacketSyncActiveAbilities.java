@@ -13,10 +13,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Server-to-client packet synchronizing the ordered list of currently active timed abilities
- * so client-side input hooks (such as {@code onAttackInput}) resolve active ability state in multiplayer.
- */
 public record S2C_PacketSyncActiveAbilities(List<ResourceLocation> activeAbilityIds) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncActiveAbilities> TYPE =

@@ -123,110 +123,50 @@ public class RuneDefinition extends ItemScriptableObject {
         this(id, AugmentType.RUNE, name, colorModifier, null, null, new ArrayList<>(), new ArrayList<>(), new HashMap<>());
     }
 
-    /**
-     * Gets the augment type (RUNE, FRAGMENT, SOUL_GEM).
-     *
-     * @return The augment type.
-     */
     public AugmentType getAugmentType() {
         return this.augmentType;
     }
 
-    /**
-     * Record-style getter for augment type.
-     *
-     * @return The augment type.
-     */
     public AugmentType augmentType() {
         return this.augmentType;
     }
 
-    /**
-     * Sets the augment type.
-     *
-     * @param augmentType The augment type.
-     */
     public void setAugmentType(AugmentType augmentType) {
         this.augmentType = augmentType;
     }
 
-    /**
-     * Gets the display name of this augment.
-     *
-     * @return The name string.
-     */
     public String getName() {
         return this.name;
     }
 
-    /**
-     * Record-style getter for display name.
-     *
-     * @return The name string.
-     */
     public String name() {
         return this.name;
     }
 
-    /**
-     * Sets the display name.
-     *
-     * @param name The name string.
-     */
     public void setName(String name) {
         this.name = name;
     }
 
-    /**
-     * Gets the ARGB color modifier integer.
-     *
-     * @return ARGB integer color.
-     */
     public int getColorModifier() {
         return this.colorModifier;
     }
 
-    /**
-     * Record-style getter for color modifier.
-     *
-     * @return ARGB integer color.
-     */
     public int colorModifier() {
         return this.colorModifier;
     }
 
-    /**
-     * Sets the ARGB color modifier.
-     *
-     * @param colorModifier ARGB integer color.
-     */
     public void setColorModifier(int colorModifier) {
         this.colorModifier = colorModifier;
     }
 
-    /**
-     * Gets the custom item texture path override.
-     *
-     * @return Texture resource path, or null if default.
-     */
     public String getItemTexture() {
         return this.itemTexture;
     }
 
-    /**
-     * Record-style getter for item texture.
-     *
-     * @return Texture resource path, or null if default.
-     */
     public String itemTexture() {
         return this.itemTexture;
     }
 
-    /**
-     * Sets the custom item texture path.
-     *
-     * @param itemTexture Texture resource path.
-     */
     public void setItemTexture(String itemTexture) {
         this.itemTexture = itemTexture;
     }
@@ -243,39 +183,18 @@ public class RuneDefinition extends ItemScriptableObject {
         this.itemTextureAnimation = itemTextureAnimation;
     }
 
-    /**
-     * Gets the tooltip flourish/decorator icon path.
-     *
-     * @return Decorator texture path, or null if default.
-     */
     public String getRuneTooltipNameDecorator() {
         return this.runeTooltipNameDecorator;
     }
 
-    /**
-     * Record-style getter for tooltip decorator icon path.
-     *
-     * @return Decorator texture path, or null if default.
-     */
     public String runeTooltipNameDecorator() {
         return this.runeTooltipNameDecorator;
     }
 
-    /**
-     * Sets the tooltip decorator icon path.
-     *
-     * @param runeTooltipNameDecorator Decorator texture path.
-     */
     public void setRuneTooltipNameDecorator(String runeTooltipNameDecorator) {
         this.runeTooltipNameDecorator = runeTooltipNameDecorator;
     }
 
-    /**
-     * Parses a hexadecimal color string into an ARGB integer.
-     *
-     * @param hex The hex color string.
-     * @return The parsed ARGB integer color, or opaque white if invalid.
-     */
     public static int parseColor(String hex) {
         if (hex == null || hex.isEmpty()) {
             return 0xFFFFFFFF;
@@ -322,11 +241,6 @@ public class RuneDefinition extends ItemScriptableObject {
         }
     }
 
-    /**
-     * Serializes this definition to a JsonObject.
-     *
-     * @return The serialized JsonObject.
-     */
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
         JsonObject setup = new JsonObject();

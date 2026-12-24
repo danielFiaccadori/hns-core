@@ -6,10 +6,6 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * This data component holds the identifier for the creation of the runes on the creative tabs
- * Here, for now, we only store its id.
- */
 public record RuneData(ResourceLocation runeId) {
 
         // TODO: add a way for reading low quality pixel art images to replace the icons

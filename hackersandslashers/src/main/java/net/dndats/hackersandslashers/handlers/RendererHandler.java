@@ -38,9 +38,9 @@ public class RendererHandler {
                 continue;
             }
 
-//            if (entityType.getCategory() == MobCategory.MISC) {
-//                continue;
-//            }
+// if (entityType.getCategory() == MobCategory.MISC) {
+// continue;
+// }
 
             var renderer = event.getRenderer((EntityType<LivingEntity>) entityType);
 

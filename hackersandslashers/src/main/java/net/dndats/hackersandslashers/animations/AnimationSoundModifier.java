@@ -19,12 +19,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
 
-
-/**
- * A reusable modifier that reads sound events from an animation's timeline
- * (parsed by AnimationTimelineCache) and sends them to the server via packet.
- * Attach this to any PlayerAnimationController to enable animation-driven sounds.
- */
 public class AnimationSoundModifier extends AbstractModifier {
 
     private final Supplier<ResourceLocation> currentAnimSupplier;
@@ -35,10 +29,6 @@ public class AnimationSoundModifier extends AbstractModifier {
     private final Set<String> firedSounds = new HashSet<>();
     private int lastTickCount = -1;
 
-    /**
-     * @param currentAnimSupplier supplies the currently playing animation ResourceLocation
-     * @param speedSupplier       supplies the current playback speed (e.g. from DynamicAttackSpeedModifier)
-     */
     public AnimationSoundModifier(Supplier<ResourceLocation> currentAnimSupplier, Supplier<Float> speedSupplier) {
         this.currentAnimSupplier = currentAnimSupplier;
         this.speedSupplier = speedSupplier;
@@ -66,7 +56,7 @@ public class AnimationSoundModifier extends AbstractModifier {
             return;
         }
 
-        // Detect animation change — reset tracking
+        // Detect animation change - reset tracking
         if (!currentAnim.equals(trackedAnim)) {
             trackedAnim = currentAnim;
             elapsedTime = 0f;

@@ -15,10 +15,6 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/**
- * Intercepts player jump, tick, knockback, and external impact events and delegates
- * jump-origin lifecycle transitions cleanly to {@link JumpStateManager}.
- */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class JumpStateHandler {
 

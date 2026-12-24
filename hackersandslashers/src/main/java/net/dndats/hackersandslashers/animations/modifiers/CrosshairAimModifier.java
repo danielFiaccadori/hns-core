@@ -6,13 +6,6 @@ import net.dndats.hackersandslashers.animations.HnSPlayerBaseController;
 import net.dndats.hackersandslashers.animations.VerticalAimHelper;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Applies vertical camera aim onto individual arm bones when required:
- * <ul>
- *     <li>Single-arm {@code THRUST} mode: applies legacy parent-space quaternion pitch onto {@code "right_arm"} within {@code ±35°}.</li>
- *     <li>Fallback {@code "arms"}-pivot mode: applies parent-space pitch to any arm not driven by the active layer's {@code "arms"} pivot.</li>
- * </ul>
- */
 public class CrosshairAimModifier extends AbstractModifier {
 
     @Override

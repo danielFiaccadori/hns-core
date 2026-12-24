@@ -27,11 +27,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Tests for Phase 2 HnScript Universality features:
- * {@code optional} calls/expressions, {@code ??} null-coalescing, {@code |} ability fallback chains,
- * and runtime introspection built-ins ({@code modLoaded}, {@code hasLibrary}, {@code hasFunction}, {@code hasAbility}, {@code hasResource}).
- */
 public class CrossModSoftReferenceTest {
 
     private Map<ResourceLocation, ScriptLibrary> savedLibraries;

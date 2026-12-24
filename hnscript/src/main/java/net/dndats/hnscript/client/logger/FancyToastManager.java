@@ -22,10 +22,6 @@ import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * Client-side manager that orchestrates the lifecycle, animations, dynamic 9-slice expansion,
- * and interactive clipboard actions of FancyLogger top-left diagnostic toasts.
- */
 @OnlyIn(Dist.CLIENT)
 public final class FancyToastManager {
 
@@ -55,9 +51,6 @@ public final class FancyToastManager {
     private FancyToastManager() {
     }
 
-    /**
-     * Enqueues or deduplicates an incoming diagnostic toast packet on the client thread.
-     */
     public static void enqueueToast(S2C_PacketFancyLoggerToast packet) {
         if (packet == null) {
             return;
@@ -79,9 +72,6 @@ public final class FancyToastManager {
         }
     }
 
-    /**
-     * Renders and advances all active toasts.
-     */
     public static void render(GuiGraphics guiGraphics, double mouseX, double mouseY) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) {
@@ -122,9 +112,6 @@ public final class FancyToastManager {
         }
     }
 
-    /**
-     * Handles mouse clicks when the chat screen is open, allowing operators to copy locations/issues or dismiss toasts.
-     */
     public static boolean onMouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0 || ACTIVE_TOASTS.isEmpty()) {
             return false;
@@ -142,9 +129,6 @@ public final class FancyToastManager {
         return false;
     }
 
-    /**
-     * Handles mouse wheel scrolling inside expanded toasts when many datapack issues are present.
-     */
     public static boolean onMouseScrolled(double mouseX, double mouseY, double scrollDeltaY) {
         if (ACTIVE_TOASTS.isEmpty() || scrollDeltaY == 0.0) {
             return false;
@@ -441,7 +425,7 @@ public final class FancyToastManager {
                 pose.translate(-cx, -cy, 0.0f);
             }
 
-            // 1. Frosted glass backdrop blur behind the 9-slice card
+            // Frosted glass backdrop blur behind the 9-slice card
             FancyToastBlurHelper.drawBlurredBackdrop(
                     guiGraphics,
                     x + 1,
@@ -474,7 +458,7 @@ public final class FancyToastManager {
                 guiGraphics.fill(x + 4, y + 4, x + w - 4, y + h - 4, flashAlphaColor);
             }
 
-            // 2. Bottom lifetime progress bar neatly inset above bottom border
+            // Bottom lifetime progress bar neatly inset above bottom border
             float lifeRatio = Mth.clamp(this.remainingSec / Math.max(0.1f, this.totalDurationSec), 0.0f, 1.0f);
             int barFullW = Math.max(0, w - 12);
             int barCurW = Math.round(barFullW * lifeRatio);
@@ -488,7 +472,7 @@ public final class FancyToastManager {
             // Clip inner content to the current animated 9-slice rectangle
             guiGraphics.enableScissor(x + 4, y + 4, x + w - 4, y + h - 4);
 
-            // 3. Header row
+            // Header row
             Component headerComp = FancyToastRenderHelper.styled("! " + this.headerTitle, FancyToastRenderHelper.FONT_HEADER);
             FancyToastRenderHelper.drawScaledComponent(
                     guiGraphics, font, headerComp,
@@ -536,7 +520,7 @@ public final class FancyToastManager {
                 );
             }
 
-            // 5. Compact summary line (always visible below header)
+            // Compact summary line (always visible below header)
             Component summaryComp = FancyToastRenderHelper.styled(this.compactSummary, FancyToastRenderHelper.FONT_MONO);
             FancyToastRenderHelper.drawScaledComponent(
                     guiGraphics, font, summaryComp,
@@ -546,7 +530,7 @@ public final class FancyToastManager {
                     false
             );
 
-            // 6. Compact bottom hint: "Press [ChatKey] to expand" (fades out cleanly as toast expands)
+            // Compact bottom hint: "Press [ChatKey] to expand" (fades out cleanly as toast expands)
             if (this.expandProgress < 0.95f) {
                 float compactHintAlpha = alpha * (1.0f - this.expandProgress);
                 float pulseGlow = 0.78f + 0.22f * Mth.sin(this.liveTimeSec * 3.0f);
@@ -587,7 +571,7 @@ public final class FancyToastManager {
                 );
             }
 
-            // 7. Expanded inspection section (fades and slides in smoothly as expandProgress -> 1)
+            // Expanded inspection section (fades and slides in smoothly as expandProgress -> 1)
             if (this.expandProgress > 0.04f) {
                 float expAlpha = alpha * FancyToastRenderHelper.easeOutCubic(this.expandProgress);
                 float contentY = y + 24.0f;

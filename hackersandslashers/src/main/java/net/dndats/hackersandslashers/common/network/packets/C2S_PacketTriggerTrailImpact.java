@@ -27,11 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Client-to-server packet reporting a discrete weapon blade terrain impact so the server can
- * dispatch {@code onImpact} ({@code impactType = "terrain"}) across active scripts and broadcast
- * {@code audience = "all"} visual actions.
- */
 public record C2S_PacketTriggerTrailImpact(
         double hitX,
         double hitY,

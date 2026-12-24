@@ -3,45 +3,20 @@ package net.dndats.hnscript.scripting.events;
 import net.dndats.hnscript.scripting.registry.ScriptDomainRegistry;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Capability badge declaring whether a Scriptable Object
- * can declare and receive event blocks, and which event/action categories are permitted.
- */
 public enum ScriptEventCapability {
 
-    /**
-     * Pure data, channel, or reusable library definitions that cannot declare or receive event blocks.
-     */
     NONE,
-    /**
-     * Visual-only definitions (such as weapon vfxes) limited to visual events and audiovisual actions.
-     */
     CLIENT_SIDE,
-    /**
-     * Full combat and visual scriptable objects supporting gameplay and audiovisual events/actions.
-     */
     BIDIRECTIONAL;
 
-    /**
-     * Resolves the event capability badge associated with a canonical HnScript root object type.
-     *
-     * @param canonicalRootType Canonical root type string from {@code HnsExtensionParser}.
-     * @return The corresponding {@link ScriptEventCapability}.
-     */
     public static ScriptEventCapability forRootType(@Nullable String canonicalRootType) {
         return ScriptDomainRegistry.getCapability(canonicalRootType);
     }
 
-    /**
-     * Returns whether this capability allows any event blocks at all.
-     */
     public boolean supportsEvents() {
         return this != NONE;
     }
 
-    /**
-     * Returns whether the given event domain is permitted under this capability.
-     */
     public boolean allowsDomain(@Nullable EventDomain domain) {
         return switch (this) {
             case NONE -> false;

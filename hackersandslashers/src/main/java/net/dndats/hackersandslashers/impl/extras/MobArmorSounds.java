@@ -7,38 +7,31 @@ public class MobArmorSounds {
     private static boolean isPlayingArmorSound = false;
 
     public static void playArmorSounds(PlayLevelSoundEvent.AtPosition event) {
-//        if (event.getLevel().isClientSide() || event.getSound() == null) {
-//            return;
-//        }
-//
-//        if (isPlayingArmorSound) {
-//            return;
-//        }
-//
-//        if (event.getSound().toString().contains("step")) {
-//            AABB soundPosition = new AABB(event.getPosition(), event.getPosition()).inflate(0.5);
-//            List<Mob> mobsNearSound = event.getLevel().getEntitiesOfClass(Mob.class, soundPosition);
-//            if (mobsNearSound.isEmpty()) {
-//                return;
-//            }
-//            Mob mob = mobsNearSound.getFirst();
-//
-//            Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(mob);
-//
-//            if (armorSoundHolder.isPresent()) {
-//                try {
-//                    isPlayingArmorSound = true;
-//
-//                    float fixedVolume = 0.25f;
-//                    float pitch = 1.0f + (mob.getRandom().nextFloat() - 0.5f) * 0.2f;
-//
-//                    mob.playSound(armorSoundHolder.getModifier().value(), fixedVolume, pitch);
-//
-//                } finally {
-//                    isPlayingArmorSound = false;
-//                }
-//            }
-//        }
+// if (event.getLevel().isClientSide() || event.getSound() == null) {
+// return;
+// }
+// if (isPlayingArmorSound) {
+// return;
+// }
+// if (event.getSound().toString().contains("step")) {
+// AABB soundPosition = new AABB(event.getPosition(), event.getPosition()).inflate(0.5);
+// List<Mob> mobsNearSound = event.getLevel().getEntitiesOfClass(Mob.class, soundPosition);
+// if (mobsNearSound.isEmpty()) {
+// return;
+// }
+// Mob mob = mobsNearSound.getFirst();
+// Optional<Holder<SoundEvent>> armorSoundHolder = StealthHelper.getProminentArmorSound(mob);
+// if (armorSoundHolder.isPresent()) {
+// try {
+// isPlayingArmorSound = true;
+// float fixedVolume = 0.25f;
+// float pitch = 1.0f + (mob.getRandom().nextFloat() - 0.5f) * 0.2f;
+// mob.playSound(armorSoundHolder.getModifier().value(), fixedVolume, pitch);
+// } finally {
+// isPlayingArmorSound = false;
+// }
+// }
+// }
     }
 
 }

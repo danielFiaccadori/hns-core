@@ -33,15 +33,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Stateless Cold-Path reflection helper for discovering and binding {@link HnsProperty},
- * {@link HnsComponent}, and {@link HnsPostLoad} members on {@link ScriptableObject} and component classes.
- */
 public final class HnsPropertyBinder {
 
-    /**
-     * Pre-resolved reflection metadata for a single {@link HnsProperty}-annotated field.
-     */
     public record PropertyBinding(
             Field field,
             HnsProperty annotation,
@@ -51,9 +44,6 @@ public final class HnsPropertyBinder {
     ) {
     }
 
-    /**
-     * Pre-resolved reflection metadata for a single {@link HnsComponent}-annotated field.
-     */
     public record ComponentFieldBinding(
             Field field,
             HnsComponent annotation,
@@ -65,10 +55,6 @@ public final class HnsPropertyBinder {
     private HnsPropertyBinder() {
     }
 
-    /**
-     * Collects all non-static {@link HnsProperty} fields across the class hierarchy of {@code targetClass}
-     * in parent-first declaration order.
-     */
     public static List<PropertyBinding> collectPropertyBindings(Class<?> targetClass) {
         List<Class<?>> lineage = collectLineage(targetClass);
         List<PropertyBinding> bindings = new ArrayList<>();
@@ -89,10 +75,6 @@ public final class HnsPropertyBinder {
         return List.copyOf(bindings);
     }
 
-    /**
-     * Collects all non-static {@link HnsComponent} fields across the class hierarchy of {@code targetClass}
-     * in parent-first declaration order.
-     */
     public static List<ComponentFieldBinding> collectComponentFieldBindings(Class<?> targetClass) {
         List<Class<?>> lineage = collectLineage(targetClass);
         List<ComponentFieldBinding> bindings = new ArrayList<>();
@@ -114,10 +96,6 @@ public final class HnsPropertyBinder {
         return List.copyOf(bindings);
     }
 
-    /**
-     * Collects all non-static {@link HnsPostLoad} methods across the class hierarchy of {@code targetClass}
-     * in parent-first declaration order.
-     */
     public static List<Method> collectPostLoadMethods(Class<?> targetClass) {
         List<Class<?>> lineage = collectLineage(targetClass);
         List<Method> methods = new ArrayList<>();
@@ -133,9 +111,6 @@ public final class HnsPropertyBinder {
         return List.copyOf(methods);
     }
 
-    /**
-     * Applies a single {@link PropertyBinding} onto {@code instance} from {@code setupObj} and/or {@code rootObj}.
-     */
     public static void bindProperty(
             Object instance,
             PropertyBinding binding,
@@ -147,10 +122,6 @@ public final class HnsPropertyBinder {
         bindProperty(instance, binding, null, setupObj, rootObj, ownerName, defaultNamespace);
     }
 
-    /**
-     * Applies a single {@link PropertyBinding} onto {@code instance} searching an optional dedicated sub-block
-     * first (when present), then {@code setupObj} and/or {@code rootObj} according to scope.
-     */
     public static void bindProperty(
             Object instance,
             PropertyBinding binding,
@@ -193,10 +164,6 @@ public final class HnsPropertyBinder {
         }
     }
 
-    /**
-     * Finds the non-null {@link JsonElement} for {@code key} in {@code setupObj} or {@code rootObj}
-     * according strictly to {@code scope}.
-     */
     @Nullable
     public static JsonElement findElement(
             String key,
@@ -210,9 +177,6 @@ public final class HnsPropertyBinder {
         };
     }
 
-    /**
-     * Assigns {@code value} to {@code field} on {@code instance}, wrapping reflection errors cleanly.
-     */
     public static void setFieldValue(Object instance, Field field, @Nullable Object value, String ownerName) {
         try {
             field.set(instance, value);
@@ -223,10 +187,6 @@ public final class HnsPropertyBinder {
         }
     }
 
-    /**
-     * Invokes all cached {@link HnsPostLoad} methods on {@code instance}, injecting {@link JsonObject},
-     * {@link JsonElement}, {@link ParsedHnsScript}, or owning {@link ScriptableObject} parameters when requested.
-     */
     public static void invokePostLoadMethods(
             Object instance,
             List<Method> methods,
@@ -237,10 +197,6 @@ public final class HnsPropertyBinder {
         invokePostLoadMethods(instance, methods, rootJson, rootJson, null, parsed, ownerName);
     }
 
-    /**
-     * Invokes all cached {@link HnsPostLoad} methods on {@code instance}, injecting {@link JsonElement},
-     * {@link JsonObject}, {@link ParsedHnsScript}, and/or owning {@link ScriptableObject} when requested.
-     */
     public static void invokePostLoadMethods(
             Object instance,
             List<Method> methods,
@@ -286,11 +242,6 @@ public final class HnsPropertyBinder {
         }
     }
 
-    /**
-     * Converts a {@link JsonElement} into an instance of {@code targetType} (supporting primitives,
-     * strings, enums, {@link ResourceLocation}, {@link Vec3}, {@link List}, {@link Set}, {@link Map},
-     * raw Gson types, and nested component classes).
-     */
     @Nullable
     public static Object coerceJsonElement(
             @Nullable JsonElement element,
@@ -303,10 +254,6 @@ public final class HnsPropertyBinder {
         return coerceJsonElement(element, targetType, genericType, scriptRef, false, defaultNamespace, diagnosticPath);
     }
 
-    /**
-     * Converts a {@link JsonElement} into an instance of {@code targetType} with optional
-     * {@code scriptRef} (logical script ID) or {@code assetRef} ({@link FancyPathParser}) coercion.
-     */
     @Nullable
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object coerceJsonElement(
@@ -589,10 +536,6 @@ public final class HnsPropertyBinder {
         return null;
     }
 
-    /**
-     * Parses a hexadecimal color literal ({@code #RRGGBB}, {@code #AARRGGBB}, {@code 0xRRGGBB}, or {@code 0xAARRGGBB})
-     * into an ARGB 32-bit integer, returning {@code null} when {@code raw} is not a hex color prefix.
-     */
     @Nullable
     public static Integer tryParseHexColor(@Nullable String raw) {
         if (raw == null) {

@@ -23,17 +23,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = Camera.class, priority = 2000)
 public class CameraMixin {
 
-    /**
-     * Applies dynamic vertical, forward, and lateral camera offsets from animations and lean peeking.
-     * Checks all displacements against block colliders to prevent clipping through terrain.
-     *
-     * @param level the block getter level
-     * @param entity the camera entity
-     * @param thirdPerson whether camera is in third person
-     * @param thirdPersonReverse whether camera is in third person reverse
-     * @param partialTick partial tick time
-     * @param ci callback info
-     */
     @Inject(method = "setup", at = @At("TAIL"))
     private void hackersandslashers$applyAnimationHeight(BlockGetter level, Entity entity, boolean thirdPerson, boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
         if (!thirdPerson) {

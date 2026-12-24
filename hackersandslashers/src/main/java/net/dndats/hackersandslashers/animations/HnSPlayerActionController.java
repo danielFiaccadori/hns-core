@@ -15,10 +15,6 @@ import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraM
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 
-/**
- * Animation controller managing charged power-attack holds, bashes, vault tilts, and action gestures
- * on {@link PlayerAnimator#ACTION_LAYER}.
- */
 public class HnSPlayerActionController extends HnSPlayerBaseController {
 
     public final DynamicAttackSpeedModifier speedModifier;

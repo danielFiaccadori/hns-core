@@ -26,11 +26,6 @@ import org.junit.jupiter.api.Test;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Tests covering Phase A tripartite VFX architecture:
- * unified {@code weapon_vfx} (trails + envelopments), {@code player_vfx}, {@code world_vfx},
- * {@code param var} overrides, and strict {@code CLIENT_SIDE} safety enforcement.
- */
 public class PhaseAVisualUnificationTest {
 
     private Map<ResourceLocation, TrailDefinition> savedWeaponVfx;

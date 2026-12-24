@@ -29,9 +29,6 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Verifies the standalone HnScript engine in {@code :hnscript} works without any host combat mod.
- */
 public class HnScriptStandaloneEngineTest {
 
     @HnsLibrary("standalone_math")

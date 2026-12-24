@@ -12,13 +12,6 @@ public record CombatEventTrigger(EventDomain domain, EventPhase phase, int every
         this(domain, phase, everyCount, 1.0f);
     }
 
-    /**
-     * Checks if this trigger matches a specified domain and phase.
-     *
-     * @param targetDomain The target event domain.
-     * @param targetPhase  The target event phase.
-     * @return True if matching, false otherwise.
-     */
     public boolean matches(EventDomain targetDomain, EventPhase targetPhase) {
         if (targetDomain == null || targetPhase == null) {
             return false;
@@ -26,11 +19,6 @@ public record CombatEventTrigger(EventDomain domain, EventPhase phase, int every
         return this.domain.getName().equalsIgnoreCase(targetDomain.getName()) && this.phase == targetPhase;
     }
 
-    /**
-     * Formats this trigger into a standardized canonical string representation (e.g. "onAttackPost", "on3AttackHit").
-     *
-     * @return Formatted trigger string.
-     */
     public String toCanonicalString() {
         String phaseStr = this.phase.name().substring(0, 1).toUpperCase() + this.phase.name().substring(1).toLowerCase();
         StringBuilder sb = new StringBuilder("on");

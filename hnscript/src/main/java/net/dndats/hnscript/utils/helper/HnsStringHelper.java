@@ -8,46 +8,15 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Stateless helper centralizing quoted string scanning, escape sequence decoding,
- * string interpolation segmentation, and numeric interpolation formatting for HnScript parsers and AST.
- */
 public final class HnsStringHelper {
 
-    /**
-     * Result of reading a quoted or triple-quoted string literal along with updated cursor coordinates.
-     *
-     * @param value    Decoded string content without outer quotes.
-     * @param nextPos  Index immediately after the closing quote sequence.
-     * @param nextLine 1-based line number immediately after the closing quote sequence.
-     * @param nextCol  1-based column number immediately after the closing quote sequence.
-     */
     public record QuotedStringResult(String value, int nextPos, int nextLine, int nextCol) {}
 
-    /**
-     * Segment produced when splitting a string with {@code ${...}} interpolation blocks.
-     *
-     * @param isExpression {@code true} when {@code content} is an embedded expression inside {@code ${...}}.
-     * @param content      Literal text or raw expression text.
-     * @param lineOffset   0-based line offset relative to the start of the enclosing string.
-     * @param colOffset    0-based column offset when on {@code lineOffset == 0}, or 1-based column on subsequent lines.
-     */
     public record InterpolationSegment(boolean isExpression, String content, int lineOffset, int colOffset) {}
 
     private HnsStringHelper() {
     }
 
-    /**
-     * Reads a quoted ({@code "..."} or {@code '...'}) or triple-quoted ({@code """..."""}) string literal
-     * starting at {@code startPos}, decoding escape sequences and preserving accurate line/column positions.
-     *
-     * @param input     Full source buffer.
-     * @param startPos  Index of the opening quote character.
-     * @param startLine 1-based line number at {@code startPos}.
-     * @param startCol  1-based column number at {@code startPos}.
-     * @return Decoded string and updated cursor position.
-     * @throws HnsParseException If the string literal or an escape sequence is malformed.
-     */
     public static QuotedStringResult readQuotedString(
             String input,
             int startPos,
@@ -146,24 +115,10 @@ public final class HnsStringHelper {
         throw new HnsParseException("Unclosed string literal", ErrorCodeEnum.UNCLOSED_STRING, startLine, startCol);
     }
 
-    /**
-     * Checks whether the string contains at least one {@code ${...}} interpolation token.
-     *
-     * @param text The raw decoded string value.
-     * @return {@code true} if an interpolation sequence may be present.
-     */
     public static boolean containsInterpolation(@Nullable String text) {
         return text != null && text.contains("${");
     }
 
-    /**
-     * Splits a string into alternating literal text and {@code ${expression}} segments.
-     * Respects nested braces and string literals inside embedded expressions.
-     *
-     * @param text The string to segment.
-     * @return Ordered list of literal and expression segments.
-     * @throws HnsParseException If an interpolation block is unclosed or empty.
-     */
     public static List<InterpolationSegment> splitInterpolation(String text) throws HnsParseException {
         List<InterpolationSegment> segments = new ArrayList<>();
         if (text == null || text.isEmpty()) {
@@ -269,12 +224,6 @@ public final class HnsStringHelper {
         return segments;
     }
 
-    /**
-     * Formats an evaluated expression value into a clean string suitable for interpolation output.
-     *
-     * @param val Evaluated runtime or static value.
-     * @return Formatted representation (empty string for {@code null}, clean integers for whole numbers).
-     */
     public static String formatInterpolatedValue(@Nullable Object val) {
         if (val == null) {
             return "";
@@ -295,14 +244,6 @@ public final class HnsStringHelper {
         return String.valueOf(val);
     }
 
-    /**
-     * Preserves 32-bit integer representation for whole-number constants whose source expression
-     * contains no decimal point, while keeping decimal-point literals and fractional values as {@link Double}.
-     *
-     * @param value      Evaluated value from an expression.
-     * @param exprSource Raw expression source text.
-     * @return Normalized constant value.
-     */
     @Nullable
     public static Object normalizeConstantValue(@Nullable Object value, @Nullable String exprSource) {
         if ((exprSource == null || !exprSource.contains("."))

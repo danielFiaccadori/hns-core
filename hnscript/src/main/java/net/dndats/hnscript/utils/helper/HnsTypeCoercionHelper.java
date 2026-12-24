@@ -8,10 +8,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Stateless utility helper coercing dynamic HnScript runtime values into strongly-typed
- * Java parameters for {@code @HnsFunction} and {@code @HnsAction} method bindings.
- */
 public final class HnsTypeCoercionHelper {
 
     public static final String UNSET_STRING_SENTINEL = "\0";
@@ -19,15 +15,6 @@ public final class HnsTypeCoercionHelper {
     private HnsTypeCoercionHelper() {
     }
 
-    /**
-     * Converts a raw script value into {@code targetType}, falling back to {@code param} defaults
-     * or safe primitive defaults when {@code raw} is {@code null} or incompatible.
-     *
-     * @param raw        Evaluated script argument (may be {@code null}).
-     * @param targetType Target Java parameter class.
-     * @param param      Optional {@link HnsParam} metadata providing explicit defaults.
-     * @return Coerced value compatible with {@code targetType}.
-     */
     @Nullable
     public static Object coerce(@Nullable Object raw, Class<?> targetType, @Nullable HnsParam param) {
         if (raw == null) {
@@ -78,9 +65,6 @@ public final class HnsTypeCoercionHelper {
         return targetType.isPrimitive() ? resolveDefault(param, targetType) : null;
     }
 
-    /**
-     * Resolves the fallback default value for {@code targetType} using {@link HnsParam} metadata if present.
-     */
     @Nullable
     public static Object resolveDefault(@Nullable HnsParam param, Class<?> targetType) {
         if (targetType == double.class || targetType == Double.class) {
@@ -133,9 +117,6 @@ public final class HnsTypeCoercionHelper {
         return null;
     }
 
-    /**
-     * Converts a dynamic value into a finite {@code double}, returning {@code fallback} if invalid.
-     */
     public static double toDouble(@Nullable Object value, double fallback) {
         if (value instanceof Number n) {
             double d = n.doubleValue();
@@ -155,9 +136,6 @@ public final class HnsTypeCoercionHelper {
         return fallback;
     }
 
-    /**
-     * Converts a dynamic value into a {@code boolean} following HnScript truthiness rules.
-     */
     public static boolean toBoolean(@Nullable Object value, boolean fallback) {
         if (value == null) {
             return fallback;
@@ -181,9 +159,6 @@ public final class HnsTypeCoercionHelper {
         return true;
     }
 
-    /**
-     * Converts a 3-element numeric list into a {@link Vec3}, or returns {@code null} if invalid.
-     */
     @Nullable
     public static Vec3 toVec3(@Nullable Object raw) {
         if (raw instanceof Vec3 vec) {

@@ -19,7 +19,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Map;
 
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientAbilityHandler {
 

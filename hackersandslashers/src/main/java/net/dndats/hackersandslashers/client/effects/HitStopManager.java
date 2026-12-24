@@ -14,54 +14,21 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Client-Side Hit Stop (Frame Freeze) Manager.
- *
- * Builds visceral action game feel by momentarily freezing animations of both the local player
- * and the struck target for a configurable duration in game ticks, creating the classic
- * impact freeze characteristic of AAA action combat titles.
- *
- * RULES:
- * - Only triggered when the attacker is the local player (Minecraft.getInstance().player).
- * - Local player is frozen via Player Animator (setDynamicSpeed(0) on active animation controllers).
- * - Target entity is frozen by locking its WalkAnimationState in RenderLivingEvent.Pre.
- * - The render event is NEVER canceled — only the model pose becomes static.
- */
 @OnlyIn(Dist.CLIENT)
 public class HitStopManager {
 
-    // ─── State ───────────────────────────────────────────────────────────────────
-
-    /** Target entity whose model pose should be frozen during hit stop. */
     @Nullable
     private static Entity frozenTarget = null;
 
-    /** Remaining ticks of the active hit stop freeze. */
     private static int freezeTicks = 0;
 
-    /**
-     * Original animation speeds before freeze was applied.
-     * Restored when hit stop expires to maintain smooth combat cadence.
-     */
     private static float savedAttackSpeed = 1.0f;
     private static float savedActionSpeed = 1.0f;
     private static float savedDefenseSpeed = 1.0f;
 
-    /**
-     * Snapshot of the target's walk animation state at trigger time.
-     * Used to freeze limb swings in RenderLivingEvent.Pre.
-     */
     private static float savedTargetWalkPos = 0.0f;
     private static float savedTargetWalkSpeed = 0.0f;
 
-    // ─── Public API ──────────────────────────────────────────────────────────────
-
-    /**
-     * Triggers hit stop for the local player.
-     *
-     * @param target The entity that was struck (mob or player). Can be null for dry hit stops.
-     * @param ticks  Freeze duration in game ticks (typically 2-5 for light hits, 6-10 for heavy impact).
-     */
     public static void trigger(@Nullable Entity target, int ticks) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
@@ -84,47 +51,27 @@ public class HitStopManager {
         VisualEffectsManager.triggerHitStopBlur(mc.player, target, freezeTicks);
     }
 
-    /**
-     * @return True if hit stop is currently active.
-     */
     public static boolean isActive() {
         return freezeTicks > 0;
     }
 
-    /**
-     * @return The frozen target entity, or null if none.
-     */
     @Nullable
     public static Entity getFrozenTarget() {
         return frozenTarget;
     }
 
-    /**
-     * @return Remaining ticks of the current hit stop.
-     */
     public static int getRemainingTicks() {
         return freezeTicks;
     }
 
-    /**
-     * @return Target walk animation position captured at trigger time.
-     */
     public static float getSavedTargetWalkPos() {
         return savedTargetWalkPos;
     }
 
-    /**
-     * @return Target walk animation speed captured at trigger time.
-     */
     public static float getSavedTargetWalkSpeed() {
         return savedTargetWalkSpeed;
     }
 
-    // ─── Tick Logic (Invoked by ClientHandler on ClientTickEvent.Pre) ────────────
-
-    /**
-     * Decrements the hit stop timer. Restores animation speeds and clears target reference on completion.
-     */
     public static void tick() {
         if (freezeTicks <= 0) return;
 
@@ -139,9 +86,6 @@ public class HitStopManager {
         }
     }
 
-    /**
-     * Immediately cancels and resets the hit stop state.
-     */
     public static void forceCancel() {
         VisualEffectsManager.clearById("motion_blur");
 
@@ -155,11 +99,6 @@ public class HitStopManager {
         }
     }
 
-    // ─── Internals ────────────────────────────────────────────────────────────────
-
-    /**
-     * Freezes all Player Animator layers by setting dynamic speed to 0.
-     */
     private static void freezePlayerAnimation(AbstractClientPlayer player, boolean wasAlreadyActive) {
         var attackLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
         if (attackLayer instanceof HnSPlayerAttackController attackCtrl) {
@@ -180,9 +119,6 @@ public class HitStopManager {
         }
     }
 
-    /**
-     * Restores previously saved animation speeds.
-     */
     private static void unfreezePlayerAnimation(AbstractClientPlayer player) {
         var attackLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.ATTACK_LAYER);
         if (attackLayer instanceof HnSPlayerAttackController attackCtrl) {

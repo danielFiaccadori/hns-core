@@ -16,10 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/**
- * Server-to-client packet synchronizing {@link PlayerScriptData} variables ({@code local var} and
- * {@code persistent var}) automatically on login/respawn snapshots and post-event delta flushes.
- */
 public record S2C_PacketSyncScriptVars(
         boolean fullSnapshot,
         List<VarEntry> entries
@@ -31,13 +27,6 @@ public record S2C_PacketSyncScriptVars(
     private static final byte TYPE_STRING = 3;
     private static final byte TYPE_LONG = 4;
 
-    /**
-     * Typed variable update entry carried across the network.
-     *
-     * @param key        Scoped or unscoped variable key.
-     * @param persistent {@code true} for {@code persistent var}, {@code false} for transient {@code local var}.
-     * @param value      Updated value, or {@code null} to remove the variable on the client.
-     */
     public record VarEntry(String key, boolean persistent, @Nullable Object value) {
     }
 
@@ -72,9 +61,6 @@ public record S2C_PacketSyncScriptVars(
                     }
             );
 
-    /**
-     * Builds a full-state snapshot packet from the player's current {@link PlayerScriptData}.
-     */
     public static S2C_PacketSyncScriptVars snapshotFrom(@Nullable PlayerScriptData data) {
         if (data == null) {
             return new S2C_PacketSyncScriptVars(true, List.of());
@@ -91,9 +77,6 @@ public record S2C_PacketSyncScriptVars(
         return new S2C_PacketSyncScriptVars(true, List.copyOf(entries));
     }
 
-    /**
-     * Builds an incremental delta packet containing only variables changed during an event execution.
-     */
     public static S2C_PacketSyncScriptVars delta(@Nullable Collection<VarEntry> changes) {
         if (changes == null || changes.isEmpty()) {
             return new S2C_PacketSyncScriptVars(false, List.of());
@@ -143,9 +126,6 @@ public record S2C_PacketSyncScriptVars(
         return TYPE;
     }
 
-    /**
-     * Holder populated on {@code Dist.CLIENT} so server-side classloading never touches client classes.
-     */
     public static final class HnsClientVarSyncBridge {
         private static volatile Consumer<S2C_PacketSyncScriptVars> handler;
 

@@ -1,0 +1,45 @@
+﻿combat_item {
+    setup {
+        fightstyle = pickaxe
+        weaponCategory = "MELEE"
+        weaponStyle = "PICKAXE"
+        applyTo {
+            byKeywords = ["pickaxe", "pick_axe"]
+        }
+        handedness = "ONE_HANDED"
+        itemCategory = "TOOL"
+    }
+
+    abilities = [
+        parry,
+        jump_attack
+    ]
+
+    attributes {
+        "hackersandslashers:critical_multiplier" = 1.4
+
+        "generic.attack_speed" {
+            amount = 1.2
+            operation = "set"
+        }
+    }
+
+    handling {
+        weight = 0.5
+        weaponInertiaTilt = 2
+        handInertiaTilt = 0.1
+        momentumSpeed = 0.5
+        swayAmplitude = 0.2
+        swaySpeed = 1
+        crouchDrop = -2.0
+    }
+
+    hitboxData {
+        hitboxStart = [0.0, 0.0, 0.0]
+        hitboxEnd = [0.0, 1.2, 0.0]
+        visuals {
+            trailStart = [0.0, 0.0, 0.0]
+            trailEnd = [0.0, 0.9, 0.0]
+        }
+    }
+}

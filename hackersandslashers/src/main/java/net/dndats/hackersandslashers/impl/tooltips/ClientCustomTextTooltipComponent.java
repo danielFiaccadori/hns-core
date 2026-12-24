@@ -6,10 +6,6 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Client-side tooltip component that renders text with matching horizontal margins
- * so it aligns perfectly with custom stat rows, weapon headers, and handedness badges.
- */
 public class ClientCustomTextTooltipComponent implements ClientTooltipComponent {
 
     private static final int HORIZONTAL_MARGIN = 4;

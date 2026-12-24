@@ -61,7 +61,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-
 public class DamageManager {
 
     private static final float CRITICAL_MULTIPLIER_CAP = 100;
@@ -157,12 +156,6 @@ public class DamageManager {
         }
     }
 
-    /**
-     * Handles post-mitigation damage processing, sending true floating damage numbers,
-     * player damage vignettes, and damage flash effects reflecting actual health loss after armor and mitigations.
-     *
-     * @param event the post-damage event containing the final mitigated damage amount
-     */
     public static void handlePostDamage(LivingDamageEvent.Post event) {
         LivingEntity target = event.getEntity();
         DamageSource source = event.getSource();
@@ -224,10 +217,6 @@ public class DamageManager {
             }
         }
     }
-
-    // =====================================
-    // 🔹 Damage Application Entry Point 🔹
-    // =====================================
 
     public static boolean applyDamageModifiers(LivingIncomingDamageEvent event) {
         try {
@@ -378,18 +367,6 @@ public class DamageManager {
         return false;
     }
 
-    /**
-     * Calculates the independent damage value for the offhand weapon during a simultaneous dual-hit attack.
-     * Evaluates base attack damage, 1.21.1 dynamic enchantments, combo and power attack multipliers,
-     * weapon-specific critical multipliers, triggers post-attack enchantment effects, and reduces durability.
-     *
-     * @param player the attacking player
-     * @param target the target entity receiving the attack
-     * @param event the incoming damage event
-     * @param isCritical whether the attack triggered a critical hit
-     * @param comboMultiplier the active combo damage multiplier
-     * @return the calculated final offhand damage amount
-     */
     private static float calculateOffhandDamage(
             Player player,
             LivingEntity target,
@@ -474,10 +451,6 @@ public class DamageManager {
         }
     }
 
-    // =======================================
-    // 🔹 Stat Calculations (Weapon-Based) 🔹
-    // =======================================
-
     public static PiercingStats calculatePiercingStats(ItemStack itemStack, Player player) {
         PiercingStats stats = new PiercingStats();
         if (itemStack == null || itemStack.isEmpty()) return stats;
@@ -546,10 +519,6 @@ public class DamageManager {
         }
         return calculateCriticalStats(itemStack, player).getFinalRounded();
     }
-
-    // ==============================
-    // 🔹 Attack Phase Event Dispatch 🔹
-    // ==============================
 
     private static void dispatchAttackPhaseEvents(
             Player player,

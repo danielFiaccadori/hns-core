@@ -19,15 +19,8 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Manages active weapon texture envelopments (overlays/coatings) on entities.
- * Follows the Manager pattern: pure state management and logic, without direct event subscriptions.
- */
 public class EnvelopmentManager {
 
-    /**
-     * Represents an active envelopment instance running on a specific entity and hand.
-     */
     public static class EnvelopmentInstance {
         public final String envelopmentId;
         public final TrailLayer layer;
@@ -49,31 +42,14 @@ public class EnvelopmentManager {
             return ageTicks >= durationTicks;
         }
 
-        /**
-         * Computes the normalized animation progress from 0.0 to 1.0.
-         *
-         * @param partialTicks Current frame partial tick.
-         * @return Normalized progress in range [0.0, 1.0).
-         */
         public float getProgress(float partialTicks) {
             float current = ageTicks + partialTicks;
             return Mth.clamp(current / (float) durationTicks, 0.0f, 0.9999f);
         }
     }
 
-    /**
-     * Map of entity ID -> (isLeftHand -> EnvelopmentInstance)
-     */
     private static final Map<Integer, Map<Boolean, EnvelopmentInstance>> ACTIVE_ENVELOPMENTS = new ConcurrentHashMap<>();
 
-    /**
-     * Triggers a weapon envelopment from an action callback (e.g. from attackEvents).
-     * Ensures non-stacking behavior: if an envelopment is already active and playing on this hand,
-     * the new trigger is ignored so the full animation executes cleanly.
-     *
-     * @param player The player executing the attack.
-     * @param params JSON parameters containing the envelopment ID and optional duration.
-     */
     public static void triggerEnvelopment(Player player, JsonObject params) {
         if (player == null || params == null) {
             return;
@@ -151,9 +127,6 @@ public class EnvelopmentManager {
         return null;
     }
 
-    /**
-     * Updates active envelopment lifetimes. Called on client tick by ClientHandler.
-     */
     public static void tickClient() {
         if (ACTIVE_ENVELOPMENTS.isEmpty()) {
             return;
@@ -175,13 +148,6 @@ public class EnvelopmentManager {
         }
     }
 
-    /**
-     * Retrieves the active envelopment instance for an entity and hand if one is playing.
-     *
-     * @param entity The living entity holding the weapon.
-     * @param isLeftHand True for offhand, false for main hand.
-     * @return The active instance, or null if finished or none exists.
-     */
     public static EnvelopmentInstance getActiveEnvelopment(LivingEntity entity, boolean isLeftHand) {
         if (entity == null) {
             return null;
@@ -200,9 +166,6 @@ public class EnvelopmentManager {
         return null;
     }
 
-    /**
-     * Clears the active envelopment for a specific entity and hand.
-     */
     public static void clearEnvelopment(LivingEntity entity, boolean isLeftHand) {
         if (entity == null) return;
         Map<Boolean, EnvelopmentInstance> handMap = ACTIVE_ENVELOPMENTS.get(entity.getId());
@@ -214,17 +177,11 @@ public class EnvelopmentManager {
         }
     }
 
-    /**
-     * Clears all active envelopments for a specific entity.
-     */
     public static void clearAllEnvelopments(LivingEntity entity) {
         if (entity == null) return;
         ACTIVE_ENVELOPMENTS.remove(entity.getId());
     }
 
-    /**
-     * Clears all active envelopments globally.
-     */
     public static void clearAll() {
         ACTIVE_ENVELOPMENTS.clear();
     }

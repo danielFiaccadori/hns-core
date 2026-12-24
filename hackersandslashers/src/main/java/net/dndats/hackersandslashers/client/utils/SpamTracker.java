@@ -12,9 +12,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/**
- * Tracks combat inputs and animation cancellations to detect glitch abuse or macro spam.
- */
 @OnlyIn(Dist.CLIENT)
 public class SpamTracker {
     private static final int RAPID_CONFLICT_THRESHOLD = 8;
@@ -34,11 +31,6 @@ public class SpamTracker {
 
     private static final List<Long> feintTimestamps = new ArrayList<>();
 
-    /**
-     * Tracks a combat mechanic action (e.g., ATTACK, PARRY, ROLL, DASH) and checks for micro-cancel glitch chains.
-     *
-     * @param action The identifier of the combat mechanic being executed.
-     */
     public static void trackAction(String action) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
@@ -73,9 +65,6 @@ public class SpamTracker {
         lastAction = action;
     }
 
-    /**
-     * Tracks an attack animation cancellation (feint) to detect excessive animation cancel spamming.
-     */
     public static void trackFeint() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
@@ -100,27 +89,16 @@ public class SpamTracker {
         }
     }
 
-    /**
-     * Dispatches the achievement packet to the server and marks the advancement as awarded for the current session.
-     */
     private static void awardGlitchAchievement() {
         awarded = true;
         PacketDistributor.sendToServer(new C2S_PacketAwardGlitchAchievement());
     }
 
-    /**
-     * Resets input tracking counters.
-     */
     private static void resetCounters() {
         rapidConflictStreak = 0;
         distinctMechanicsInStreak.clear();
     }
 
-    /**
-     * Resets all trackers and session state when changing levels.
-     *
-     * @param newLevel The current client level.
-     */
     private static void resetSession(ClientLevel newLevel) {
         lastLevel = newLevel;
         awarded = false;

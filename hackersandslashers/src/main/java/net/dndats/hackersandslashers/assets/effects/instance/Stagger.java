@@ -10,10 +10,6 @@ import org.jetbrains.annotations.NotNull;
 
 public class Stagger extends MobEffect {
 
-    /**
-    * This class represents the stun effect and it's basic logic
-    */
-
     public Stagger() {
         super(MobEffectCategory.HARMFUL, -1);
     }

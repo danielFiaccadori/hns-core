@@ -1,0 +1,55 @@
+ability {
+    setup {
+        id = "hackersandslashers:jump_attack"
+        type = "PASSIVE"
+
+        param var attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+        param var dualAttack = ""
+        param var hitType = "SLAM"
+        param var damageMultiplier = 1.5
+        param var haste = 1.0
+        param var usedHand = "RIGHT"
+        param var weaponVfx = trail_slash
+        param var weaponSounds {
+            swing = [
+                "hackersandslashers:base_whoosh",
+                "hackersandslashers:metal_medium_swing"
+            ]
+            impact = ["hackersandslashers:impact"]
+        }
+        param var knockback = [0.0, -0.65, 0.05]
+    }
+
+    events {
+        onAttackInput {
+            if event.isJumping && !event.isMounted && !event.isGuarding && !event.isGrappling {
+                local var resolvedAttack = attack
+                if event.isDualWielding && dualAttack != "" {
+                    resolvedAttack = dualAttack
+                }
+
+                performAttack {
+                    attack = resolvedAttack
+                    hitType = hitType
+                    damageMultiplier = damageMultiplier
+                    haste = haste
+                    usedHand = usedHand
+                    weaponVfx = weaponVfx
+                    weaponSounds = weaponSounds
+                    tag = "jump_attack"
+                }
+            }
+        }
+
+        onAttackHit {
+            if event.attackTag == "jump_attack" && event.target {
+                at target {
+                    knockback {
+                        strength = knockback
+                    }
+                }
+            }
+        }
+    }
+}
+

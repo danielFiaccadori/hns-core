@@ -71,9 +71,6 @@ public class SoundEffectDefinition extends ScriptableObject {
         return this.pitch;
     }
 
-    /**
-     * Returns declared {@code param var} parameter defaults configured in this sound effect's {@code setup} block.
-     */
     public Map<String, Object> getDeclaredParameters() {
         return Collections.unmodifiableMap(this.declaredParameters);
     }
@@ -109,12 +106,6 @@ public class SoundEffectDefinition extends ScriptableObject {
         return this.payloadJson.deepCopy();
     }
 
-    /**
-     * Resolves a registered {@link SoundEffectDefinition} by resource identifier or short script name.
-     *
-     * @param rawId Qualified ({@code namespace:id}) or short sound effect identifier.
-     * @return Matching {@link SoundEffectDefinition}, or {@code null} if none is registered.
-     */
     @Nullable
     public static SoundEffectDefinition resolve(@Nullable String rawId) {
         if (rawId == null || rawId.isBlank()) {

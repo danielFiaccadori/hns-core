@@ -31,12 +31,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Tests covering Phase C architecture generalizations:
- * {@link ScriptDomainRegistry} unified domain/sync descriptors, {@link MoveDefinition} as a full
- * {@link ScriptableObject} with {@link WeaponComboStep#withMoveDefaults(MoveDefinition)} inheritance,
- * and entity-agnostic action/manager registrations.
- */
 public class PhaseCArchitectureGeneralizationTest {
 
     private Map<ResourceLocation, MoveDefinition> savedMoves;

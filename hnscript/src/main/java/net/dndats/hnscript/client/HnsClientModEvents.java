@@ -20,10 +20,6 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 import java.io.IOException;
 
-/**
- * Client-side MOD-bus lifecycle subscriber for HnScript: registers the virtual dynamic resource pack,
- * client {@link ResourceHelper} cache fallback, and dynamic texture cache invalidation on resource reload.
- */
 @EventBusSubscriber(modid = HnScriptMod.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class HnsClientModEvents {
 

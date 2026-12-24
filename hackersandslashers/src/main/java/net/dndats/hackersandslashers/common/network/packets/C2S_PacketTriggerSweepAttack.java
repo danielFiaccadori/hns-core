@@ -14,7 +14,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.enchantment.Enchantments;
 
-
 public record C2S_PacketTriggerSweepAttack(float damage, float targetYaw) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketTriggerSweepAttack> TYPE =

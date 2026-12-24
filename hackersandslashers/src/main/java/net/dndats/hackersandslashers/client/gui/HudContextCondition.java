@@ -13,10 +13,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
 
-/**
- * Polymorphic client-side predicate registry evaluating contextual visibility conditions
- * for Combat HUD slots and contextual ability replacements.
- */
 @OnlyIn(Dist.CLIENT)
 public enum HudContextCondition {
 
@@ -47,23 +43,10 @@ public enum HudContextCondition {
         this.aliases = aliases;
     }
 
-    /**
-     * Evaluates whether this contextual condition currently holds for {@code player}.
-     *
-     * @param player The local client player.
-     * @return {@code true} if active.
-     */
     public boolean matches(@Nullable Player player) {
         return player != null && this.predicate.test(player);
     }
 
-    /**
-     * Resolves a condition expression string into its matching {@link HudContextCondition}.
-     * Unrecognized or blank values default to {@link #ALWAYS}.
-     *
-     * @param raw Condition identifier string.
-     * @return Resolved {@link HudContextCondition}.
-     */
     public static HudContextCondition fromString(@Nullable String raw) {
         if (raw == null || raw.isBlank()) {
             return ALWAYS;

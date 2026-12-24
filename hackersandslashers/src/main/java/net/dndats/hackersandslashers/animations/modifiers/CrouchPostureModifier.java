@@ -35,11 +35,6 @@ public class CrouchPostureModifier extends AbstractModifier {
         this.crouchYOffset = crouchYOffset;
     }
 
-    /**
-     * Updates the smooth crouch progress on each animation tick.
-     *
-     * @param state the animation data state
-     */
     @Override
     public void setupAnim(AnimationData state) {
         super.setupAnim(state);
@@ -51,12 +46,6 @@ public class CrouchPostureModifier extends AbstractModifier {
         }
     }
 
-    /**
-     * Applies procedural crouch offsets to the upper body bones while keeping hips and legs intact.
-     *
-     * @param bone the player animation bone being transformed
-     * @return the transformed bone
-     */
     @Override
     public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
         super.get3DTransform(bone);

@@ -56,18 +56,6 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * Central client-side trail and VFX rendering system.
- * Manages melee weapon trails, projectile ribbons, parry flashes,
- * screen-aligned impact billboards, and terrain surface slicing trails.
- * 
- * Some utilities from this class have been moved to:
- * @link TrailRenderingHelper.java
- * 
- * Also, you can find the trail points at:
- * @link TrailPoint.java
- */
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class TrailSystem {
 
@@ -124,7 +112,6 @@ public class TrailSystem {
     private static final List<ImpactParticleInstance> impactParticles = new CopyOnWriteArrayList<>();
     private static final List<SparkInstance> sparkInstances = new CopyOnWriteArrayList<>();
 
-
     public record LayerState(
             ResourceLocation texture,
             VfxRenderParameters renderParameters,
@@ -137,9 +124,6 @@ public class TrailSystem {
             TrailSparkConfig sparks,
             boolean forwardMomentum
     ) {
-        /**
-         * Creates a resolved {@link LayerState} from a {@link TrailLayer} with color and opacity overrides.
-         */
         public static LayerState fromLayer(
                 ResourceLocation texture,
                 TrailLayer layer,
@@ -165,9 +149,6 @@ public class TrailSystem {
             );
         }
 
-        /**
-         * Creates a {@link LayerState} for secondary emitted trail particles.
-         */
         public static LayerState fromParticle(TrailLayer.TrailParticleConfig particleConfig) {
             return new LayerState(
                     particleConfig.texture,
@@ -212,29 +193,10 @@ public class TrailSystem {
         }
     }
 
-    /**
-     * Samples a color from a gradient list at the specified coordinate g (0.0 to 1.0) with uniform distribution.
-     *
-     * @param colors The evaluated color list.
-     * @param g The gradient coordinate along the rotation angle (clamped 0.0 to 1.0).
-     * @param weaponColor Fallback color.
-     * @return The interpolated ARGB color integer.
-     */
     public static int sampleColor(List<Integer> colors, float g, int weaponColor) {
         return sampleColor(colors, g, weaponColor, null);
     }
 
-    /**
-     * Samples a color from a gradient list at the specified coordinate g (0.0 to 1.0).
-     * If positions/stops are provided, interpolates according to their distribution;
-     * otherwise distributes the colors uniformly across [0.0, 1.0].
-     *
-     * @param colors The evaluated color list.
-     * @param g The gradient coordinate along the rotation angle (clamped 0.0 to 1.0).
-     * @param weaponColor Fallback color.
-     * @param positions Optional explicit stops for each color, matching colors.size().
-     * @return The interpolated ARGB color integer.
-     */
     public static int sampleColor(List<Integer> colors, float g, int weaponColor, List<Float> positions) {
         if (colors == null || colors.isEmpty()) {
             return weaponColor;
@@ -285,15 +247,6 @@ public class TrailSystem {
         return interpolateColor(c1, c2, t);
     }
 
-    /**
-     * Samples an animated gradient color with support for multi-stop gradients and keyframe transitions.
-     *
-     * @param root The root gradient definition.
-     * @param agePercent Normalized age progression from 0.0 to 1.0.
-     * @param gradientCoord Gradient coordinate along rotation vector from 0.0 to 1.0.
-     * @param weaponColor Weapon tint color fallback.
-     * @return The interpolated ARGB color integer.
-     */
     public static int sampleAnimatedColor(TrailColor root, float agePercent, float gradientCoord, int weaponColor) {
         return sampleAnimatedColor(root, agePercent, gradientCoord, weaponColor, null, 0.5f);
     }
@@ -302,18 +255,6 @@ public class TrailSystem {
         return sampleAnimatedColor(root, agePercent, gradientCoord, weaponColor, colorProfile, 0.5f);
     }
 
-    /**
-     * Samples an animated gradient color with support for multi-stop gradients, weapon color profiles,
-     * position along blade width (bladeV), and HSL color modifiers.
-     *
-     * @param root The root gradient definition.
-     * @param agePercent Normalized age progression from 0.0 to 1.0.
-     * @param gradientCoord Gradient coordinate along rotation vector from 0.0 to 1.0.
-     * @param weaponColor Weapon tint color fallback.
-     * @param colorProfile Auto-detected weapon blade color gradient profile.
-     * @param bladeV Ribbon V coordinate across blade width (1.0 = base, 0.0 = tip).
-     * @return The interpolated ARGB color integer.
-     */
     public static int sampleAnimatedColor(TrailColor root, float agePercent, float gradientCoord, int weaponColor, WeaponAnalyzerCache.BladeColorProfile colorProfile, float bladeV) {
         if (root == null) {
             float bladePos = Mth.clamp(1.0f - bladeV, 0.0f, 1.0f);
@@ -753,13 +694,6 @@ public class TrailSystem {
         }
     }
 
-    /**
-     * Retrieves the most recent active thrust trail instance for the given entity.
-     *
-     * @param entityId The ID of the attacking entity.
-     * @param isLeftHand Whether the offhand weapon was used.
-     * @return The active {@link ThrustTrailInstance}, or null if none is active.
-     */
     public static ThrustTrailInstance getActiveThrustTrail(int entityId, boolean isLeftHand) {
         long now = Util.getMillis();
         for (int i = thrustTrails.size() - 1; i >= 0; i--) {
@@ -836,15 +770,6 @@ public class TrailSystem {
         }
     }
 
-    /**
-     * Spawns physics-based directional sparks at the specified position.
-     *
-     * @param config The spark emitter configuration.
-     * @param entity The living entity source, or null.
-     * @param origin World position where sparks spawn.
-     * @param baseDir Base eject direction vector.
-     * @param weaponColor Weapon RGB color for tinting.
-     */
     public static void spawnSparks(TrailSparkConfig config, LivingEntity entity, Vector3f origin, Vector3f baseDir, int weaponColor) {
         if (config == null || config.count <= 0) return;
         RandomSource rnd = entity != null ? entity.getRandom() : RandomSource.create();
@@ -948,10 +873,6 @@ public class TrailSystem {
     private static final List<SurfaceTrailInstance> surfaceTrailInstances = new CopyOnWriteArrayList<>();
     private static final List<SurfaceTrailInstance> activeSurfaceTrails = new CopyOnWriteArrayList<>();
 
-    /**
-     * Appends segments to the current surface trail.
-     * If there is no active trail, a new one is created.
-     */
     public static void appendSurfaceTrailSegments(LivingEntity player, ItemStack attackItem, List<SurfaceTrailSegment> newSegments, float sliceThickness, WeaponTrailOverride trailOverride) {
         if (trailOverride == null || trailOverride.base_vfx == null || newSegments.isEmpty()) return;
 
@@ -1052,9 +973,6 @@ public class TrailSystem {
         }
     }
 
-    /**
-     * Seals the active surface trail so it starts fading out all at once.
-     */
     public static void sealSurfaceTrail() {
         for (SurfaceTrailInstance trail : activeSurfaceTrails) {
             if (trail.sealTime == -1) {
@@ -1064,19 +982,11 @@ public class TrailSystem {
         activeSurfaceTrails.clear();
     }
 
-    /**
-     * Clears the current surface trail immediately without fading.
-     */
     public static void clearSurfaceTrail() {
         surfaceTrailInstances.removeAll(activeSurfaceTrails);
         activeSurfaceTrails.clear();
     }
 
-    /**
-     * Seals all active trail instances for a given entity.
-     * Sealed trails continue to render and fade out, but no new points are added.
-     * This ensures each attack window produces its own independent trail.
-     */
     public static void sealCurrentTrails(int entityId) {
         for (var entry : entityTrails.entrySet()) {
             if (entry.getKey().startsWith(entityId + "_")) {
@@ -1087,13 +997,6 @@ public class TrailSystem {
         }
     }
 
-    /**
-     * Seals all active trails for a specific entity hand, allowing existing ribbon segments
-     * to naturally fade out without receiving further points.
-     *
-     * @param entityId ID of the entity.
-     * @param isLeftHand Whether the hand is offhand.
-     */
     public static void sealCurrentTrails(int entityId, boolean isLeftHand) {
         String key = entityId + "_" + isLeftHand;
         List<TrailInstance> list = entityTrails.get(key);
@@ -1104,17 +1007,6 @@ public class TrailSystem {
         }
     }
 
-    /**
-     * Builds layer states for a given trail definition and override.
-     *
-     * @param def The trail definition.
-     * @param trailOverride The weapon trail override.
-     * @param living The living entity wielding the weapon.
-     * @param attackItem The weapon item stack.
-     * @param isLeftHand Whether the offhand weapon was used.
-     * @param isThickness Whether to extract thickness layers instead of main ribbon layers.
-     * @return List of constructed layer states.
-     */
     public static List<LayerState> buildLayerStates(
             TrailDefinition def,
             WeaponTrailOverride trailOverride,
@@ -1170,22 +1062,6 @@ public class TrailSystem {
         return states;
     }
 
-    /**
-     * Spawns a high-speed combat flurry trail arc for an afterimage ghost.
-     * Starts from the ghost's spatial state and genuine weapon geometry, applying
-     * a subtle cosmetic angular and positional variance to prevent z-fighting while
-     * perfectly tracking the natural movement of the weapon.
-     *
-     * @param player The attacking player.
-     * @param ghostPos The world-space origin of the ghost afterimage.
-     * @param ghostYaw The horizontal yaw rotation of the ghost.
-     * @param ghostPitch The vertical pitch rotation of the ghost.
-     * @param weapon The weapon item stack.
-     * @param isLeftHand Whether the attack was performed with the offhand.
-     * @param ghostIndex The sequential index of this flurry ghost (0, 1, 2) to vary angles.
-     * @param intensity The flurry intensity (0.0 to 1.0).
-     * @return The generated TrailInstance, or null if requirements are not met.
-     */
     public static TrailInstance spawnFlurryTrailArc(
             Player player,
             Vec3 ghostPos,
@@ -1337,92 +1213,30 @@ public class TrailSystem {
         return trailInstance;
     }
 
-    /**
-     * Backward-compatible overload defaulting to current player spatial state.
-     */
     public static TrailInstance spawnFlurryTrailArc(Player player, ItemStack weapon, boolean isLeftHand, int ghostIndex, float intensity) {
         return spawnFlurryTrailArc(player, player.position(), player.getYRot(), player.getXRot(), weapon, isLeftHand, ghostIndex, intensity);
     }
 
-    /**
-     * Records a weapon trail segment between the blade base and tip in world space.
-     * Positions are tracked relative to the entity origin so that dashing, walking,
-     * or camera movements interpolate smoothly without jitter in both 1st and 3rd person.
-     *
-     * @param entityId ID of the entity swinging the weapon.
-     * @param baseWorldPos Blade base position in world space.
-     * @param tipWorldPos Blade tip position in world space.
-     * @param weaponColor Hexadecimal tint color for the weapon trail.
-     * @param isMirrored Whether the animation or texture orientation is mirrored.
-     * @param isLeftHand Whether the weapon is held in the offhand.
-     * @param lifetimeMs Trail lifespan duration in milliseconds.
-     * @param trailOverride Visual configuration and particle override.
-     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
-     */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness) {
         recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, HitType.SLASH);
     }
 
-    /**
-     * Records a weapon trail segment between the blade base and tip in world space.
-     * Positions are tracked relative to the entity origin so that dashing, walking,
-     * or camera movements interpolate smoothly without jitter in both 1st and 3rd person.
-     *
-     * @param entityId ID of the entity swinging the weapon.
-     * @param baseWorldPos Blade base position in world space.
-     * @param tipWorldPos Blade tip position in world space.
-     * @param weaponColor Hexadecimal tint color for the weapon trail.
-     * @param isMirrored Whether the animation or texture orientation is mirrored.
-     * @param isLeftHand Whether the weapon is held in the offhand.
-     * @param lifetimeMs Trail lifespan duration in milliseconds.
-     * @param trailOverride Visual configuration and particle override.
-     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
-     * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
-     */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType) {
         recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, false);
     }
 
-    /**
-     * Records a weapon trail segment between the blade base and tip, with optional camera-space locking.
-     */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, boolean isCameraSpace) {
         recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, isCameraSpace, null);
     }
 
-    /**
-     * Records a weapon trail segment between the blade base and tip, with color profile and optional camera-space locking.
-     */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, boolean isCameraSpace, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
         recordPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, isCameraSpace, false, colorProfile);
     }
 
-    /**
-     * Records a weapon trail segment between the blade base and tip, with color profile, camera-space, and view-space flags.
-     */
     public static void recordPoint(int entityId, Vector3f baseWorldPos, Vector3f tipWorldPos, int weaponColor, boolean isMirrored, boolean isLeftHand, long lifetimeMs, WeaponTrailOverride trailOverride, Float thickness, HitType hitType, boolean isCameraSpace, boolean isViewSpace, WeaponAnalyzerCache.BladeColorProfile colorProfile) {
         recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, null, 0.0f, -1.0f, null, null, 1.0f, false, isCameraSpace, isViewSpace, colorProfile);
     }
 
-    /**
-     * Records a weapon trail segment between the blade base and tip in world space with explicit entity transform.
-     * Positions are tracked relative to the entity origin so that dashing, walking,
-     * or camera movements interpolate smoothly without jitter in both 1st and 3rd person.
-     *
-     * @param entityId ID of the entity swinging the weapon.
-     * @param baseWorldPos Blade base position in world space.
-     * @param tipWorldPos Blade tip position in world space.
-     * @param weaponColor Hexadecimal tint color for the weapon trail.
-     * @param isMirrored Whether the animation or texture orientation is mirrored.
-     * @param isLeftHand Whether the weapon is held in the offhand.
-     * @param lifetimeMs Trail lifespan duration in milliseconds.
-     * @param trailOverride Visual configuration and particle override.
-     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
-     * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
-     * @param customOrigin Explicit entity world-space origin (e.g. for virtual flurry afterimage clones), or null to lookup.
-     * @param customYaw Explicit entity yaw in degrees, or 0.0f to lookup.
-     * @param customEyeHeight Explicit entity eye height for the rotation pivot, or -1.0f to lookup.
-     */
     public static void recordPoint(
             int entityId,
             Vector3f baseWorldPos,
@@ -1458,27 +1272,6 @@ public class TrailSystem {
         );
     }
 
-    /**
-     * Records a generic weapon trail segment with customizable rotation pivot,
-     * adaptive spin/linear interpolation blending, and dynamic point opacity.
-     *
-     * @param entityId ID of the entity swinging or flourishing the weapon.
-     * @param baseWorldPos Blade base position in world space.
-     * @param tipWorldPos Blade tip position in world space.
-     * @param weaponColor Hexadecimal tint color for the weapon trail.
-     * @param isMirrored Whether the animation or texture orientation is mirrored.
-     * @param isLeftHand Whether the weapon is held in the offhand.
-     * @param lifetimeMs Trail lifespan duration in milliseconds.
-     * @param trailOverride Visual configuration and particle override.
-     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
-     * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
-     * @param customOrigin Explicit entity world-space origin, or null to lookup.
-     * @param customYaw Explicit entity yaw in degrees, or 0.0f to lookup.
-     * @param customEyeHeight Explicit entity eye height for the rotation pivot, or -1.0f to lookup.
-     * @param customPivot Explicit rotation pivot in entity-relative space, or null to use eye/center.
-     * @param spinBlend Blend ratio between LERP (0.0) and SLERP (1.0), or null for standard 1.0 SLERP.
-     * @param pointAlpha Opacity multiplier [0.0, 1.0] for velocity-driven motion trails.
-     */
     public static void recordGenericPoint(
             int entityId,
             Vector3f baseWorldPos,
@@ -1500,28 +1293,6 @@ public class TrailSystem {
         recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, customOrigin, customYaw, customEyeHeight, customPivot, spinBlend, pointAlpha, false);
     }
 
-    /**
-     * Records a generic weapon trail segment with customizable rotation pivot,
-     * adaptive spin/linear interpolation blending, dynamic point opacity, and motion trail separation.
-     *
-     * @param entityId ID of the entity swinging or flourishing the weapon.
-     * @param baseWorldPos Blade base position in world space.
-     * @param tipWorldPos Blade tip position in world space.
-     * @param weaponColor Hexadecimal tint color for the weapon trail.
-     * @param isMirrored Whether the animation or texture orientation is mirrored.
-     * @param isLeftHand Whether the weapon is held in the offhand.
-     * @param lifetimeMs Trail lifespan duration in milliseconds.
-     * @param trailOverride Visual configuration and particle override.
-     * @param thickness Ribbon thickness in blocks, or null for default 2D flat ribbon.
-     * @param hitType The attack classification (SLASH enables horizontal sweep expansion on yaw turn; others lock yaw).
-     * @param customOrigin Explicit entity world-space origin, or null to lookup.
-     * @param customYaw Explicit entity yaw in degrees, or 0.0f to lookup.
-     * @param customEyeHeight Explicit entity eye height for the rotation pivot, or -1.0f to lookup.
-     * @param customPivot Explicit rotation pivot in entity-relative space, or null to use eye/center.
-     * @param spinBlend Blend ratio between LERP (0.0) and SLERP (1.0), or null for standard 1.0 SLERP.
-     * @param pointAlpha Opacity multiplier [0.0, 1.0] for velocity-driven motion trails.
-     * @param isMotionTrail True if this trail represents a non-attack dynamic flourish/spin motion trail.
-     */
     public static void recordGenericPoint(
             int entityId,
             Vector3f baseWorldPos,
@@ -1544,11 +1315,6 @@ public class TrailSystem {
         recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, customOrigin, customYaw, customEyeHeight, customPivot, spinBlend, pointAlpha, isMotionTrail, false);
     }
 
-    /**
-     * Records a generic weapon trail segment with customizable rotation pivot,
-     * adaptive spin/linear interpolation blending, dynamic point opacity, motion trail separation,
-     * and optional camera-space locking.
-     */
     public static void recordGenericPoint(
             int entityId,
             Vector3f baseWorldPos,
@@ -1572,11 +1338,6 @@ public class TrailSystem {
         recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, customOrigin, customYaw, customEyeHeight, customPivot, spinBlend, pointAlpha, isMotionTrail, isCameraSpace, null);
     }
 
-    /**
-     * Records a generic weapon trail segment with customizable rotation pivot,
-     * adaptive spin/linear interpolation blending, dynamic point opacity, motion trail separation,
-     * color profile, and optional camera-space locking.
-     */
     public static void recordGenericPoint(
             int entityId,
             Vector3f baseWorldPos,
@@ -1601,11 +1362,6 @@ public class TrailSystem {
         recordGenericPoint(entityId, baseWorldPos, tipWorldPos, weaponColor, isMirrored, isLeftHand, lifetimeMs, trailOverride, thickness, hitType, customOrigin, customYaw, customEyeHeight, customPivot, spinBlend, pointAlpha, isMotionTrail, isCameraSpace, false, colorProfile);
     }
 
-    /**
-     * Records a generic weapon trail segment with customizable rotation pivot,
-     * adaptive spin/linear interpolation blending, dynamic point opacity, motion trail separation,
-     * color profile, camera-space locking, and view-space tagging.
-     */
     public static void recordGenericPoint(
             int entityId,
             Vector3f baseWorldPos,
@@ -1637,7 +1393,7 @@ public class TrailSystem {
 
         HitType resolvedHitType = hitType != null ? hitType : HitType.SLASH;
 
-        // Defensive copies — prevents external mutation from corrupting stored trail points
+        // Defensive copies - prevents external mutation from corrupting stored trail points
         Vector3f baseCopy = new Vector3f(baseWorldPos);
         Vector3f tipCopy = new Vector3f(tipWorldPos);
 
@@ -1679,9 +1435,9 @@ public class TrailSystem {
             }
         }
 
-        // Only invalidate on actual weapon/trail change — NOT on lifetime or mirror flip.
+        // Only invalidate on actual weapon/trail change - NOT on lifetime or mirror flip.
         // Lifetime controls per-point fade in the renderer, not instance validity.
-        // Mirror can flip in the first frames (SwingDirection ANY → actual) causing false restarts.
+        // Mirror can flip in the first frames (SwingDirection ANY -> actual) causing false restarts.
         if (currentInstance != null && (currentInstance.color != weaponColor ||
                 currentInstance.hitType != resolvedHitType ||
                 currentInstance.isMotionTrail != isMotionTrail ||
@@ -1714,7 +1470,7 @@ public class TrailSystem {
         if (currentInstance == null) {
             shouldStartNewTrail = true;
         } else {
-            // isMirrored is cosmetic only — do not restart trail on mirror flip
+            // isMirrored is cosmetic only - do not restart trail on mirror flip
             if (currentInstance.isLeftHand != isLeftHand) shouldStartNewTrail = true;
             if (currentInstance.color != weaponColor) shouldStartNewTrail = true;
             if (currentInstance.points.isEmpty()) shouldStartNewTrail = true;
@@ -2037,7 +1793,7 @@ public class TrailSystem {
                 List<TrailPoint> smoothedRawPoints = TrailRenderingHelper.smoothTrailPoints(rawPoints, 2);
 
                 // Build the extended point list with virtual control points at both ends.
-                // Catmull-Rom interpolates between p1→p2, using p0 and p3 only as control points.
+                // Catmull-Rom interpolates between p1->p2, using p0 and p3 only as control points.
                 // Without virtual endpoints, the FIRST and LAST real points are never rendered,
                 // causing the trail to start/end AWAY from the weapon instead of AT the weapon.
                 var pointList = new ArrayList<TrailPoint>();
@@ -2805,12 +2561,6 @@ public class TrailSystem {
         poseStack.popPose();
     }
 
-
-    /**
-     * Centripetal Catmull-Rom spline interpolation (alpha = 0.5).
-     * Mathematically eliminates cusps, self-intersections, and overshoot kinks across non-uniform point spacing,
-     * maintaining smooth circular curvature without collapsing into linear segments.
-     */
     private static Vector3f safeCatmullRom(Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3, float t) {
         return TrailRenderingHelper.centripetalCatmullRom(p0, p1, p2, p3, t);
     }

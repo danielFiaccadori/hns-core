@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 
-
 public class TargetSelectorHelper {
 
     public static boolean canTarget(Mob mob, LivingEntity other) {
@@ -57,7 +56,7 @@ public class TargetSelectorHelper {
         TargetSelectorHelper.removeTarget(player, mob);
         if (TargetSelectorHelper.getTargets(mob).isEmpty()) EntityHelper.setAlertState(mob, AlertState.IDLING);
 
-        //TODO: testar se isso tá funcionando contra mobs com IA de tipo brain
+        // TODO: verify this works against brain-based AI mobs
         if (mob.getBrain().checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED)) {
             Optional<LivingEntity> currentBrainTarget = mob.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET);
 

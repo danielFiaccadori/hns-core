@@ -39,9 +39,6 @@ public class TrailColor implements ScriptComponent {
         @HnsProperty("modifiers")
         public List<float[]> modifiers;
 
-        /**
-         * Required for reflective {@code HnsComponentSchema} instantiation and schema export.
-         */
         public ColorModifier() {
             this("HSL", List.of());
         }
@@ -52,29 +49,10 @@ public class TrailColor implements ScriptComponent {
         }
     }
 
-    /**
-     * Constructs a TrailColor with uniform color distribution.
-     *
-     * @param colors The list of RGB color integers.
-     * @param gradientRotation Rotation angle for gradient evaluation in degrees.
-     * @param time Keyframe timestamp.
-     * @param next Next color keyframe.
-     * @param colorModifier Color modifier descriptor.
-     */
     public TrailColor(List<Integer> colors, float gradientRotation, Float time, TrailColor next, ColorModifier colorModifier) {
         this(colors, gradientRotation, time, next, colorModifier, null);
     }
 
-    /**
-     * Constructs a TrailColor with explicit gradient stop positions.
-     *
-     * @param colors The list of RGB color integers.
-     * @param gradientRotation Rotation angle for gradient evaluation in degrees.
-     * @param time Keyframe timestamp.
-     * @param next Next color keyframe.
-     * @param colorModifier Color modifier descriptor.
-     * @param positions Explicit stop positions between 0.0 and 1.0 for each color.
-     */
     public TrailColor(List<Integer> colors, float gradientRotation, Float time, TrailColor next, ColorModifier colorModifier, List<Float> positions) {
         this.colors = colors;
         this.gradientRotation = gradientRotation;
@@ -84,11 +62,6 @@ public class TrailColor implements ScriptComponent {
         this.positions = positions != null ? positions : List.of();
     }
 
-    /**
-     * Serializes this color descriptor to JSON.
-     *
-     * @return The serialized JsonElement.
-     */
     public JsonElement toJson() {
         JsonObject obj = new JsonObject();
         JsonArray colorsArray = new JsonArray();
@@ -221,53 +194,30 @@ public class TrailColor implements ScriptComponent {
         return p;
     }
 
-    /**
-     * @return Gradient rotation angle in degrees.
-     */
     public float getGradientRotation() {
         return gradientRotation;
     }
 
-    /**
-     * @return Normalized time keyframe.
-     */
     public Float getTime() {
         return time;
     }
 
-    /**
-     * @param time The keyframe timestamp.
-     */
     public void setTime(Float time) {
         this.time = time;
     }
 
-    /**
-     * @return The next color keyframe.
-     */
     public TrailColor getNext() {
         return next;
     }
 
-    /**
-     * @param next The next color keyframe.
-     */
     public void setNext(TrailColor next) {
         this.next = next;
     }
 
-    /**
-     * @return The explicit stop positions between 0.0 and 1.0.
-     */
     public List<Float> getPositions() {
         return positions;
     }
 
-    /**
-     * Populates this {@link TrailColor} tree from a primitive, array, or keyframe JSON element.
-     *
-     * @param element The source JSON element.
-     */
     @HnsPostLoad
     private void populateFromElement(JsonElement element) {
         if (element == null || element.isJsonNull()) {
@@ -286,9 +236,6 @@ public class TrailColor implements ScriptComponent {
         normalizeKeyframeTimes(this);
     }
 
-    /**
-     * Normalizes keyframe timestamps across the linked {@link TrailColor} chain when omitted.
-     */
     public static void normalizeKeyframeTimes(TrailColor root) {
         int totalNodes = 0;
         TrailColor current = root;
@@ -312,12 +259,6 @@ public class TrailColor implements ScriptComponent {
         }
     }
 
-    /**
-     * Parses a single color node in the keyframe chain.
-     *
-     * @param element Source JSON element.
-     * @return The parsed TrailColor node.
-     */
     private static TrailColor parseNode(JsonElement element) {
         List<Integer> parsedColors = new ArrayList<>();
         List<Float> positions = new ArrayList<>();
@@ -462,12 +403,6 @@ public class TrailColor implements ScriptComponent {
         return new TrailColor(parsedColors, rotation, time, next, colorModifier, positions);
     }
 
-    /**
-     * Parses a hex color string or "base" indicator.
-     *
-     * @param hex The hex string (e.g. "#FF0000", "FF0000", or "base").
-     * @return The parsed RGB integer, or -1 for weapon base color.
-     */
     private static int parseColor(String hex) {
         if (hex == null || "base".equalsIgnoreCase(hex)) return -1;
         if (hex.startsWith("#")) hex = hex.substring(1);

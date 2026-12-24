@@ -41,32 +41,23 @@ public class CameraAimModifier extends AbstractModifier {
         if (name.equals("body")) {
             bone.rotY += vanillaYawRad * 0.25f;
         } else if (name.equals("torso")) {
-            // Rotação horizontal (Yaw) sutil para acompanhar a câmera
-            float maxTorsoYaw = (float) Math.toRadians(25.0f); // Limite de 25 graus
+            float maxTorsoYaw = (float) Math.toRadians(25.0f);
             float torsoYaw = Mth.clamp(vanillaYawRad * 0.35f, -maxTorsoYaw, maxTorsoYaw);
             bone.rotY += torsoYaw;
         } else if (name.equals("right_arm")) {
             bone.rotX += vanillaPitchRad;
             bone.rotY += vanillaYawRad;
 
-            // Esquerda (yaw < 0): move para frente (-Z)
-            // Direita (yaw > 0): move para trás (+Z)
             bone.setPosZ(bone.getPosZ() + vanillaYawRad * 3.0f);
 
-            // Cima (pitch < 0): rotaciona para dentro no eixo Z (roll)
-            // Ajustado: Invertido o sinal para fechar os braços em vez de abrir
+            // Inverted roll sign keeps the arms closing inward instead of flaring out when aiming up
             bone.rotZ -= vanillaPitchRad * 0.4f;
         } else if (name.equals("left_arm")) {
             bone.rotX += vanillaPitchRad;
-            // Um pouco mais de rotação Y no braço esquerdo para acompanhar a puxada
             bone.rotY += vanillaYawRad * 1.2f;
 
-            // Esquerda (yaw < 0): move para trás (+Z)
-            // Direita (yaw > 0): move para frente (-Z)
             bone.setPosZ(bone.getPosZ() - vanillaYawRad * 3.0f);
 
-            // Cima (pitch < 0): rotaciona para dentro no eixo Z (roll inverso do direito)
-            // Ajustado: Invertido o sinal para fechar os braços em vez de abrir
             bone.rotZ += vanillaPitchRad * 0.4f;
         }
 

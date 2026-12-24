@@ -22,10 +22,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
-/**
- * Tests for unified Defense events, extensible EventDomain schemas, {@code at <param>} target scoping,
- * and {@code for self}/{@code for all} action audience parsing and execution.
- */
 public class EventParametersAndScopingTest {
 
     @Test

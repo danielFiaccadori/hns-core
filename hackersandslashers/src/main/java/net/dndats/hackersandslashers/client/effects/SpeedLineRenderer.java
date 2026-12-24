@@ -19,47 +19,27 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.dndats.hackersandslashers.config.ClientConfig;
 
-
 @OnlyIn(Dist.CLIENT)
 public class SpeedLineRenderer {
 
-    // ─── Tuning Constants ───────────────────────────────────────────────────────
-
-    /** How many new lines spawn per tick while dodging */
     private static final int SPAWN_RATE = 4;
 
-    /** Minimum / maximum lifetime of a single line (ticks) */
     private static final int MIN_LIFETIME = 4;
     private static final int MAX_LIFETIME = 7;
 
-    /**
-     * Outer radius as a fraction of the half-diagonal of the screen.
-     * Values > 1.0 mean the line starts slightly off-screen (nice bleed effect).
-     */
     private static final float OUTER_RADIUS_MIN = 1.05f;
     private static final float OUTER_RADIUS_MAX = 1.05f;
 
-    /**
-     * The line length is 20% of the screen half-diagonal measured inward
-     * from the outer radius. So inner = outer - 0.20.
-     */
     private static final float LINE_LENGTH_FRACTION = 0.20f;
 
-    /** Angular half-width of each triangle (radians). Smaller = thinner lines. */
     private static final float ANGULAR_WIDTH_MIN = 0.006f;
     private static final float ANGULAR_WIDTH_MAX = 0.022f;
 
-    /** Peak alpha for speed lines */
     private static final float BASE_ALPHA = 0.45f;
 
-    /** How fast lines contract inward per tick (fraction of half-diagonal) */
     private static final float RADIAL_SPEED = 0.025f;
 
-    // ─── State ──────────────────────────────────────────────────────────────────
-
     private static final List<SpeedLine> activeLines = new ArrayList<>();
-
-    // ─── Inner Data Class ───────────────────────────────────────────────────────
 
     private static class SpeedLine {
         final float angle; // radians, position around the screen center
@@ -80,7 +60,6 @@ public class SpeedLineRenderer {
             this.age = 0;
         }
 
-        /** Returns 0..1 alpha envelope: quick fade-in, smooth fade-out */
         float getAlpha(float partialAge) {
             float progress = partialAge / maxAge;
             // Fast attack (first 20% of life), smooth release
@@ -96,8 +75,6 @@ public class SpeedLineRenderer {
             return age >= maxAge;
         }
     }
-
-    // ─── Tick Logic ─────────────────────────────────────────────────────────────
 
     public static int activeSpeedLineTicks = 0;
     private static double smoothedSpeed = 0.0;
@@ -209,8 +186,6 @@ public class SpeedLineRenderer {
             smoothedSpeed = Mth.lerp(0.1, smoothedSpeed, 0);
         }
     }
-
-    // ─── Render Logic ───────────────────────────────────────────────────────────
 
     public static void render(GuiGraphics guiGraphics, float partialTick) {
         if (activeLines.isEmpty() || !Minecraft.getInstance().options.getCameraType().isFirstPerson())

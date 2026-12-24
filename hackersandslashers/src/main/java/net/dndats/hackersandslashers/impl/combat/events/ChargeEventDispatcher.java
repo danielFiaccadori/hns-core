@@ -26,18 +26,11 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Specialized dispatcher for {@link CombatEventRegistry#CHARGE} hold lifecycle events
- * ({@code onChargeStart}, {@code onCharging}, {@code onChargeRelease}) and listener detection.
- */
 public final class ChargeEventDispatcher {
 
     private ChargeEventDispatcher() {
     }
 
-    /**
-     * Checks whether any registered combat source or global emitter declares {@code Charge} event listeners.
-     */
     public static boolean hasHoldListeners(@Nullable Player player, @Nullable ItemStack weapon) {
         if (player == null) {
             return false;
@@ -56,9 +49,6 @@ public final class ChargeEventDispatcher {
         return false;
     }
 
-    /**
-     * Dispatches {@code Charge.PRE} ({@code onChargeStart} / {@code onAttackHoldStart}).
-     */
     public static boolean dispatchHoldStart(
             @Nullable Player player,
             @Nullable ItemStack weapon,
@@ -68,9 +58,6 @@ public final class ChargeEventDispatcher {
         return dispatchHoldLifecycle(player, weapon, step, EventPhase.PRE, extraParams);
     }
 
-    /**
-     * Dispatches {@code Charge.POST} ({@code onChargeRelease} / {@code onAttackHoldRelease}).
-     */
     public static boolean dispatchHoldRelease(
             @Nullable Player player,
             @Nullable ItemStack weapon,
@@ -80,10 +67,6 @@ public final class ChargeEventDispatcher {
         return dispatchHoldLifecycle(player, weapon, step, EventPhase.POST, extraParams);
     }
 
-    /**
-     * Dispatches continuous {@code Charge.DURING} ({@code onCharging} / {@code onAttackHolding})
-     * across legacy steps, registered event sources, and global emitters.
-     */
     public static void dispatchHoldTick(
             @Nullable Player player,
             @Nullable ItemStack weapon,

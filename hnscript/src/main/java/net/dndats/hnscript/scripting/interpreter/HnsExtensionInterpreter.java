@@ -16,23 +16,12 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 
-/**
- * Diagnostic and execution gateway for interpreting HnS script resources.
- * Validates root object declaration integrity and routes parsing errors to FancyLogger.
- */
 public final class HnsExtensionInterpreter {
 
     private HnsExtensionInterpreter() {
         // Utility class with static interpreter methods
     }
 
-    /**
-     * Interprets a script stream from a Reader into a structured ParsedHnsScript.
-     *
-     * @param reader     Reader delivering script text.
-     * @param sourceName Descriptive file or resource identifier for diagnostics.
-     * @return The ParsedHnsScript, or null if parsing failed.
-     */
     @Nullable
     public static ParsedHnsScript interpretScript(Reader reader, String sourceName) {
         if (reader == null) {
@@ -60,13 +49,6 @@ public final class HnsExtensionInterpreter {
         }
     }
 
-    /**
-     * Interprets a script stream from an InputStream into a structured ParsedHnsScript.
-     *
-     * @param stream     InputStream containing UTF-8 script content.
-     * @param sourceName Descriptive file or resource identifier for diagnostics.
-     * @return The ParsedHnsScript, or null if parsing failed.
-     */
     @Nullable
     public static ParsedHnsScript interpretScript(InputStream stream, String sourceName) {
         if (stream == null) {
@@ -86,14 +68,6 @@ public final class HnsExtensionInterpreter {
         }
     }
 
-    /**
-     * Interprets raw script text into a structured ParsedHnsScript.
-     * Enforces single root object declaration rules and records granular diagnostics.
-     *
-     * @param rawContent Raw script string.
-     * @param sourceName Descriptive file or resource identifier for diagnostics.
-     * @return The ParsedHnsScript, or null if parsing failed.
-     */
     @Nullable
     public static ParsedHnsScript interpretScript(String rawContent, String sourceName) {
         if (rawContent == null || rawContent.isBlank()) {
@@ -119,39 +93,18 @@ public final class HnsExtensionInterpreter {
         }
     }
 
-    /**
-     * Interprets a script stream into a JsonObject for backwards compatibility.
-     *
-     * @param reader     Reader delivering script text.
-     * @param sourceName Descriptive file or resource identifier for diagnostics.
-     * @return Parsed JsonObject, or null if parsing failed.
-     */
     @Nullable
     public static JsonObject interpret(Reader reader, String sourceName) {
         ParsedHnsScript script = interpretScript(reader, sourceName);
         return script != null ? script.rootObject() : null;
     }
 
-    /**
-     * Interprets an InputStream into a JsonObject for backwards compatibility.
-     *
-     * @param stream     InputStream containing UTF-8 script content.
-     * @param sourceName Descriptive file or resource identifier for diagnostics.
-     * @return Parsed JsonObject, or null if parsing failed.
-     */
     @Nullable
     public static JsonObject interpret(InputStream stream, String sourceName) {
         ParsedHnsScript script = interpretScript(stream, sourceName);
         return script != null ? script.rootObject() : null;
     }
 
-    /**
-     * Interprets raw script text into a JsonObject for backwards compatibility.
-     *
-     * @param rawContent Raw script string.
-     * @param sourceName Descriptive file or resource identifier for diagnostics.
-     * @return Parsed JsonObject, or null if parsing failed.
-     */
     @Nullable
     public static JsonObject interpret(String rawContent, String sourceName) {
         ParsedHnsScript script = interpretScript(rawContent, sourceName);

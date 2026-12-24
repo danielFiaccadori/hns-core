@@ -17,10 +17,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Builds unified {@link CombatContext} instances and event parameter maps for script execution,
- * enriching expensive spatial parameters only for domains that declare them.
- */
 public final class CombatEventContextBuilder {
 
     private static final double DEFAULT_GROUND_SCAN_DISTANCE = 32.0;
@@ -28,9 +24,6 @@ public final class CombatEventContextBuilder {
     private CombatEventContextBuilder() {
     }
 
-    /**
-     * Resolves the active weapon stack, falling back to the player's main hand item when empty.
-     */
     @Nullable
     public static ItemStack resolveActiveWeapon(@Nullable Player player, @Nullable ItemStack weapon) {
         if (weapon != null && !weapon.isEmpty()) {
@@ -39,9 +32,6 @@ public final class CombatEventContextBuilder {
         return player != null ? player.getMainHandItem() : null;
     }
 
-    /**
-     * Builds a {@link CombatContext} with standard player, target, step, and domain parameters.
-     */
     public static CombatContext buildContext(
             @Nullable Player player,
             @Nullable Entity target,
@@ -55,10 +45,6 @@ public final class CombatEventContextBuilder {
         return new CombatContext(player, target, null, activeWeapon, step, params);
     }
 
-    /**
-     * Builds the read-only parameter map exposed via {@code event.*} in HnScript blocks.
-     * Caller-provided {@code extraParams} take precedence over default bindings.
-     */
     public static Map<String, Object> buildParameters(
             @Nullable Player player,
             @Nullable Entity target,

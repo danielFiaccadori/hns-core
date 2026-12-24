@@ -7,7 +7,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.world.phys.Vec3;
 
-
 public class OnHitEffectManager {
 
     private static final Map<UUID, Integer> SUSPENDED_ENTITIES = new ConcurrentHashMap<>();

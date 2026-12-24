@@ -1,0 +1,188 @@
+ability {
+    setup {
+        id = "hackersandslashers:power_attack"
+        type = "PASSIVE"
+
+        description {
+            icon = "sword_power_attack_icon.png"
+            showInTooltip = false
+        }
+
+        param var attack = "hackersandslashers:hnsattack_one_handed_thrust"
+        param var dualAttack = ""
+        param var hitType = "THRUST"
+        param var dualHitType = ""
+        param var chargeAnimation = ""
+        param var chargeAnimationFp = ""
+        param var dualChargeAnimation = ""
+        param var dualChargeAnimationFp = ""
+        param var chargeEnvelopment = "charge_glint"
+        param var releaseEnvelopment = ""
+        param var releaseEnvelopmentDuration = 7
+        param var usedHand = "RIGHT"
+        param var dualUsedHand = ""
+        param var mirror = false
+        param var energy_cost = 2.0
+        param var damageMultiplier = 2.0
+        param var dualDamageMultiplier = 0.0
+        param var haste = 1.0
+        param var weaponVfx = trail_thrust
+        param var dualWeaponVfx = ""
+        param var weaponSounds {
+            swing = ["hackersandslashers:thrust1"]
+            impact = ["hackersandslashers:impact"]
+        }
+        param var movespeedPre = 0.0
+        param var movespeedDuring = 0.9
+        param var movespeedPost = 0.0
+        param var hasImpulse = false
+        param var impulse = [0.0, 0.0, 0.0]
+        param var followCursorDirection = false
+        param var canPassThroughTargets = false
+        param var dualHasImpulse = false
+        param var dualImpulse = [0.0, 0.0, 0.0]
+        param var dualFollowCursorDirection = false
+        param var hasKnockback = true
+        param var knockback = [0.0, 0.05, 0.45]
+        param var knockbackMultiplier = 1.0
+        param var attackRange = 0.0
+    }
+
+    hud {
+        when = "isHoldingAttack"
+        activeAttackTag = "power_attack"
+        replaces = "basic_attack"
+        showKeybind = true
+    }
+
+    local var hasChargeEnergy = false
+
+    events {
+        onChargeStart {
+            if energy_cost <= 0.0 || event.energy >= energy_cost {
+                hasChargeEnergy = true
+                local var resolvedChargeAnim = chargeAnimation
+                local var resolvedChargeAnimFp = chargeAnimationFp
+                if event.isDualWielding && dualAttack != "" {
+                    if dualChargeAnimation != "" {
+                        resolvedChargeAnim = dualChargeAnimation
+                    }
+                    if dualChargeAnimationFp != "" {
+                        resolvedChargeAnimFp = dualChargeAnimationFp
+                    }
+                }
+                if movespeedDuring > 0.0 {
+                    setHoldSlowdown {
+                        reduction = movespeedDuring
+                    }
+                }
+                if resolvedChargeAnim != "" {
+                    playAnimation for all {
+                        animation = resolvedChargeAnim
+                        firstPersonAnimation = resolvedChargeAnimFp
+                        layer = "ACTION"
+                    }
+                }
+            } else {
+                hasChargeEnergy = false
+            }
+        }
+
+        onCharging {
+            if hasChargeEnergy && chargeEnvelopment != null && chargeEnvelopment != "" {
+                applyEnvelopment {
+                    envelopment = chargeEnvelopment
+                    durationTicks = 19
+                    intervalTicks = 19
+                }
+            }
+        }
+
+        onChargeRelease {
+            if hasChargeEnergy {
+                hasChargeEnergy = false
+                local var useDual = event.isDualWielding && dualAttack != ""
+                local var resolvedAttack = attack
+                local var resolvedHitType = hitType
+                local var resolvedUsedHand = usedHand
+                local var resolvedDamageMultiplier = damageMultiplier
+                local var resolvedWeaponVfx = weaponVfx
+
+                if useDual {
+                    resolvedAttack = dualAttack
+                    if dualHitType != "" {
+                        resolvedHitType = dualHitType
+                    }
+                    if dualUsedHand != "" {
+                        resolvedUsedHand = dualUsedHand
+                    }
+                    if dualDamageMultiplier > 0.0 {
+                        resolvedDamageMultiplier = dualDamageMultiplier
+                    }
+                    if dualWeaponVfx != null && dualWeaponVfx != "" {
+                        resolvedWeaponVfx = dualWeaponVfx
+                    }
+                }
+
+                performAttack {
+                    attack = resolvedAttack
+                    hitType = resolvedHitType
+                    usedHand = resolvedUsedHand
+                    mirror = mirror
+                    cost {
+                        energy = energy_cost
+                    }
+                    damageMultiplier = resolvedDamageMultiplier
+                    knockbackMultiplier = knockbackMultiplier
+                    haste = haste
+                    attackRange = attackRange
+                    weaponVfx = resolvedWeaponVfx
+                    weaponSounds = weaponSounds
+                    attackMovespeedReduction {
+                        preAttack = movespeedPre
+                        duringAttack = movespeedDuring
+                        postAttack = movespeedPost
+                    }
+                    isPowerAttack = true
+                    tag = "power_attack"
+                }
+            }
+        }
+
+        onAttackRelease {
+            if event.attackTag == "power_attack" {
+                if releaseEnvelopment != "" {
+                    applyEnvelopment {
+                        envelopment = releaseEnvelopment
+                        durationTicks = releaseEnvelopmentDuration
+                    }
+                }
+
+                local var useDualImpulse = event.isDualWielding && dualHasImpulse
+                if useDualImpulse {
+                    applyImpulse {
+                        xyz = dualImpulse
+                        followCursorDirection = dualFollowCursorDirection
+                        canPassThroughTargets = canPassThroughTargets
+                    }
+                } else if hasImpulse {
+                    applyImpulse {
+                        xyz = impulse
+                        followCursorDirection = followCursorDirection
+                        canPassThroughTargets = canPassThroughTargets
+                    }
+                }
+            }
+        }
+
+        onAttackHit {
+            if event.attackTag == "power_attack" && hasKnockback && event.target {
+                at target {
+                    knockback {
+                        strength = knockback
+                    }
+                }
+            }
+        }
+    }
+}

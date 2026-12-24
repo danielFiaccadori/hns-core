@@ -64,14 +64,6 @@ public class BladeTracker {
     public static final Vector3f currentOffhandWeaponBasePosition = new Vector3f(0, 0, 0);
     public static final Vector3f currentOffhandWeaponActualTipPosition = new Vector3f(0, 0, 0);
 
-    /**
-     * Calculates the contact position for parry effects on the player's weapon.
-     * If an attack trail/hitbox is active, returns the center of the trail on the weapon model.
-     * If no trail is active, returns the position 25% below the weapon tip towards the base.
-     *
-     * @param isLeftHand Whether the offhand weapon was used.
-     * @return The 3D world position for the parry particle, or null if untracked.
-     */
     public static Vector3f getParryContactPosition(boolean isLeftHand) {
         Vector3f base = isLeftHand ? currentOffhandWeaponBasePosition : currentMainHandWeaponBasePosition;
         Vector3f tip = isLeftHand ? currentOffhandWeaponActualTipPosition : currentMainHandWeaponActualTipPosition;
@@ -154,11 +146,6 @@ public class BladeTracker {
         Vec3 lockedLookVec = player.getViewVector(1.0f);
     }
 
-    /**
-     * Ticks combat mechanics such as hitstop slowdown decay.
-     *
-     * @param player The local client player.
-     */
     public static void tick(Player player) {
         if (cobwebSlowdownTicks > 0) {
             cobwebSlowdownTicks--;
@@ -228,9 +215,6 @@ public class BladeTracker {
         }
     }
 
-    /**
-     * Starts an attack window, activating the hitbox and visual trails.
-     */
     public static List<SoundLayer> currentImpactSounds = null;
 
     public static void startAttackWindow(Player player, HitType hitType, float rangeMultiplier, boolean isPowerAttack, float damageMultiplier, List<SoundLayer> impactSounds) {
@@ -277,9 +261,6 @@ public class BladeTracker {
         captureRotation(player);
     }
 
-    /**
-     * Stops the current attack window, deactivating the hitbox and visual trails.
-     */
     public static void stopAttackWindow() {
         if (!isHitboxActive) return;
         isHitboxActive = false;
@@ -336,9 +317,6 @@ public class BladeTracker {
         PacketDistributor.sendToServer(new C2S_PacketBroadcastAttackTrail(false, false, currentDirection, currentShape));
     }
 
-    /**
-     * Forces the attack to stop immediately (used when the player gets staggered or cancelled).
-     */
     public static void forceStopAttack() {
         stopAttackWindow();
         isCurrentAttackPower = false;
@@ -358,12 +336,6 @@ public class BladeTracker {
         ANY
     }
 
-    /**
-     * Updates swept blade collision for all active hands during the current render frame.
-     *
-     * @param player The local attacking player.
-     * @param partialTick Frame delta partial tick.
-     */
     public static void update(Player player, float partialTick) {
         if (!isHitboxActive) return;
 
@@ -380,17 +352,6 @@ public class BladeTracker {
         processFrameHits(player, mainHits, offHits);
     }
 
-    /**
-     * Detects blade capsule collisions for a specific hand against blocks and living entities.
-     *
-     * @param player The local attacking player.
-     * @param lastBase Weapon base in the previous frame.
-     * @param lastTip Weapon tip in the previous frame.
-     * @param currentBase Weapon base in the current frame.
-     * @param currentTip Weapon tip in the current frame.
-     * @param isLeftHand Whether the offhand weapon is being evaluated.
-     * @return Map of target entity IDs to their contact information.
-     */
     private static Map<Integer, BladeHitContact> processBladeCollision(
             Player player,
             Vector3f lastBase,
@@ -453,14 +414,6 @@ public class BladeTracker {
         return hits;
     }
 
-    /**
-     * Resolves detected hits across both hands, merging simultaneous dual contacts into a single packet
-     * and dispatching independent packets for sequential or single-handed contacts.
-     *
-     * @param player The local attacking player.
-     * @param mainHits Contacts detected by the main-hand weapon in this frame.
-     * @param offHits Contacts detected by the offhand weapon in this frame.
-     */
     private static void processFrameHits(
             Player player,
             Map<Integer, BladeHitContact> mainHits,
@@ -537,20 +490,6 @@ public class BladeTracker {
         PacketDistributor.sendToServer(new C2S_PacketTriggerSweepAttack(sweepDamage, player.getYRot()));
     }
 
-    /**
-     * Performs an independent spatial sweep check for a flurry ghost attack.
-     * Deals scaled flurry multi-hit damage to living entities within the ghost's slash area.
-     * If no entities are in range, the strike misses cleanly ("o errar faz parte").
-     *
-     * @param player The attacking player.
-     * @param ghostPos The world-space origin of the ghost afterimage.
-     * @param ghostYaw The yaw rotation of the ghost.
-     * @param ghostPitch The pitch rotation of the ghost.
-     * @param weapon The weapon item stack.
-     * @param isLeftHand Whether the offhand weapon was used.
-     * @param ghostIndex The sequential ghost index.
-     * @param intensity The flurry intensity (0.0 to 1.0).
-     */
     public static void checkFlurryGhostHits(
             Player player,
             Vec3 ghostPos,
@@ -657,28 +596,10 @@ public class BladeTracker {
         }
     }
 
-    /**
-     * Backward-compatible overload defaulting to current player spatial state.
-     */
     public static void checkFlurryGhostHits(Player player, ItemStack weapon, boolean isLeftHand, int ghostIndex, float intensity) {
         checkFlurryGhostHits(player, player.position(), player.getYRot(), player.getXRot(), weapon, isLeftHand, ghostIndex, intensity);
     }
 
-    /**
-     * Checks swept-capsule collision for an animated flurry ghost blade between two consecutive render frames.
-     * Hits living entities in the swept volume, dispatches the attack packet, and marks entities to avoid duplicate hits.
-     *
-     * @param player the local attacking player
-     * @param ghostPos the world position of the ghost
-     * @param lastBase blade base position in previous frame
-     * @param lastTip blade tip position in previous frame
-     * @param currentBase blade base position in current frame
-     * @param currentTip blade tip position in current frame
-     * @param weapon the weapon item stack
-     * @param isLeftHand whether the strike was made with the offhand weapon
-     * @param alreadyHitEntities set of entity IDs already struck by this ghost instance
-     * @param intensity the flurry intensity factor (0.0 to 1.0)
-     */
     public static void checkFlurryBladeCollision(
             Player player,
             Vec3 ghostPos,
@@ -782,10 +703,6 @@ public class BladeTracker {
         }
     }
 
-    /**
-     * Checks swept blade collision against terrain blocks, playing impact sounds,
-     * triggering ground slams / shockwaves, and dispatching terrain slice visuals.
-     */
     private static void checkBlockCollisions(
             Player player,
             boolean isLeftHand,
@@ -1017,32 +934,18 @@ public class BladeTracker {
         return dir.normalize();
     }
 
-    /**
-     * @return True if the blade has collided with the ground during the current attack.
-     */
     public static boolean hasHitGround() {
         return hasHitGround;
     }
 
-    /**
-     * @return True if the current attack is configured as a power attack.
-     */
     public static boolean isCurrentAttackPower() {
         return isCurrentAttackPower;
     }
 
-    /**
-     * @return True if an attack hitbox window is currently active.
-     */
     public static boolean isEffectivelyAttacking() {
         return isHitboxActive;
     }
 
-    /**
-     * Determines the swing direction of the blade relative to player view angle.
-     *
-     * @return The evaluated {@link SwingDirection}.
-     */
     public static SwingDirection getCurrentSwingDirection() {
         if (lockedDirection != SwingDirection.ANY) return lockedDirection;
 
@@ -1073,24 +976,14 @@ public class BladeTracker {
         return lockedDirection;
     }
 
-    /**
-     * @return Current weapon reach multiplier.
-     */
     public static double getCurrentRangeMultiplier() {
         return currentRangeMultiplier;
     }
 
-    /**
-     * @return Current attack shape definition.
-     */
     public static HitType getCurrentAttackShape() {
         return currentShape;
     }
 
-    /**
-     * Spherical linear interpolation between two points around a central pivot.
-     * Delegates to {@link CollisionCapsuleMathHelper#slerp}.
-     */
     public static Vector3f slerp(Vector3f start, Vector3f end, Vector3f pivot, float t) {
         return CollisionCapsuleMathHelper.slerp(start, end, pivot, t);
     }

@@ -11,7 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 
-
 public record C2S_PacketGrappleState(int targetId, boolean isGrappling, boolean isGrappledToBack) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketGrappleState> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("hackersandslashers", "c2s_grapple_state"));

@@ -7,10 +7,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Base abstract class for weapon-attached visual effects (trails, envelopments, blade coatings).
- * Extends {@link VisualEffectDefinition} to share visual effect capabilities, variables, and layer structures.
- */
 public abstract class WeaponVisualEffect extends VisualEffectDefinition {
 
     protected List<TrailLayer> layers = new ArrayList<>();

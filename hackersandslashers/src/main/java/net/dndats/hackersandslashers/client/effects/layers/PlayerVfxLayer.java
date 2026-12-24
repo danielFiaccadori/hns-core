@@ -10,10 +10,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Render layer attached to player renderers that draws Blockbench {@code .geo.json} VFX
- * bound to the player root or inherited from an animated {@link PlayerModel} bone.
- */
 public class PlayerVfxLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
 
     public PlayerVfxLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> renderer) {

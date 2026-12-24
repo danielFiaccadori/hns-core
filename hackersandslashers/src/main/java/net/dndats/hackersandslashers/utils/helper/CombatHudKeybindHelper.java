@@ -22,10 +22,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * Stateless utility helper for rendering compact keybind badges (mouse icons or 3-slice keyboard keycaps
- * with centered pixel text) anchored slightly overlapping the bottom edge of Combat HUD slots.
- */
 @OnlyIn(Dist.CLIENT)
 public final class CombatHudKeybindHelper {
 
@@ -102,13 +98,6 @@ public final class CombatHudKeybindHelper {
     private CombatHudKeybindHelper() {
     }
 
-    /**
-     * Resolves a logical keybind identifier (such as {@code "ultimate"} or {@code "ability_1"})
-     * into its live client {@link KeyMapping}.
-     *
-     * @param logicalKeybind Logical binding identifier, or null.
-     * @return Resolved {@link KeyMapping}, or null if unrecognized.
-     */
     @Nullable
     public static KeyMapping resolveKeyMapping(@Nullable String logicalKeybind) {
         if (logicalKeybind == null || logicalKeybind.isBlank()) {
@@ -118,16 +107,6 @@ public final class CombatHudKeybindHelper {
         return supplier != null ? supplier.get() : null;
     }
 
-    /**
-     * Renders the keybind badge associated with an active or ultimate {@link Ability}
-     * underneath its HUD slot, overlapping the bottom rim slightly.
-     *
-     * @param guiGraphics Target {@link GuiGraphics} instance.
-     * @param slotX       Slot top-left X coordinate.
-     * @param slotY       Slot top-left Y coordinate.
-     * @param slotSize    Slot square size in GUI pixels.
-     * @param ability     Target ability (ignored if null or passive).
-     */
     public static void renderAbilityKeybindBadge(GuiGraphics guiGraphics, int slotX, int slotY, int slotSize,
                                                  @Nullable Ability ability) {
         if (ability == null || !ability.isActiveTriggerable()) {
@@ -136,16 +115,6 @@ public final class CombatHudKeybindHelper {
         renderKeybindBadge(guiGraphics, slotX, slotY, slotSize, ability.getKeybind());
     }
 
-    /**
-     * Renders the keybind badge associated with an active or ultimate {@link Ability}
-     * aligned to a shared horizontal row center Y coordinate.
-     *
-     * @param guiGraphics  Target {@link GuiGraphics} instance.
-     * @param slotX        Slot top-left X coordinate.
-     * @param slotSize     Slot square size in GUI pixels.
-     * @param badgeCenterY Shared vertical center Y coordinate for the badge row.
-     * @param ability      Target ability (ignored if null or passive).
-     */
     public static void renderAbilityKeybindBadge(GuiGraphics guiGraphics, int slotX, int slotSize, float badgeCenterY,
                                                  @Nullable Ability ability) {
         if (ability == null || !ability.isActiveTriggerable()) {
@@ -154,60 +123,22 @@ public final class CombatHudKeybindHelper {
         renderKeybindBadge(guiGraphics, slotX, slotSize, badgeCenterY, ability.getKeybind());
     }
 
-    /**
-     * Renders the keybind badge for a logical keybind identifier underneath a HUD slot.
-     *
-     * @param guiGraphics    Target {@link GuiGraphics} instance.
-     * @param slotX          Slot top-left X coordinate.
-     * @param slotY          Slot top-left Y coordinate.
-     * @param slotSize       Slot square size in GUI pixels.
-     * @param logicalKeybind Logical keybind identifier.
-     */
     public static void renderKeybindBadge(GuiGraphics guiGraphics, int slotX, int slotY, int slotSize,
                                           @Nullable String logicalKeybind) {
         renderKeybindBadge(guiGraphics, slotX, slotY, slotSize, resolveKeyMapping(logicalKeybind));
     }
 
-    /**
-     * Renders the keybind badge for a logical keybind identifier aligned to a shared row center Y coordinate.
-     *
-     * @param guiGraphics    Target {@link GuiGraphics} instance.
-     * @param slotX          Slot top-left X coordinate.
-     * @param slotSize       Slot square size in GUI pixels.
-     * @param badgeCenterY   Shared vertical center Y coordinate for the badge row.
-     * @param logicalKeybind Logical keybind identifier.
-     */
     public static void renderKeybindBadge(GuiGraphics guiGraphics, int slotX, int slotSize, float badgeCenterY,
                                           @Nullable String logicalKeybind) {
         renderKeybindBadge(guiGraphics, slotX, slotSize, badgeCenterY, resolveKeyMapping(logicalKeybind));
     }
 
-    /**
-     * Renders a compact mouse icon or scaled 3-slice keyboard keycap badge for a {@link KeyMapping},
-     * centered horizontally beneath the slot and overlapping its bottom edge by 2-3 pixels.
-     *
-     * @param guiGraphics Target {@link GuiGraphics} instance.
-     * @param slotX       Slot top-left X coordinate.
-     * @param slotY       Slot top-left Y coordinate.
-     * @param slotSize    Slot square size in GUI pixels.
-     * @param keyMapping  Bound {@link KeyMapping} to display.
-     */
     public static void renderKeybindBadge(GuiGraphics guiGraphics, int slotX, int slotY, int slotSize,
                                           @Nullable KeyMapping keyMapping) {
         float defaultCenterY = slotY + slotSize - resolveOverlapPixels(slotSize) + (TARGET_MOUSE_SIZE / 2.0f);
         renderKeybindBadge(guiGraphics, slotX, slotSize, defaultCenterY, keyMapping);
     }
 
-    /**
-     * Renders a compact mouse icon or scaled 3-slice keyboard keycap badge for a {@link KeyMapping},
-     * centered horizontally beneath the slot and aligned vertically to {@code badgeCenterY}.
-     *
-     * @param guiGraphics  Target {@link GuiGraphics} instance.
-     * @param slotX        Slot top-left X coordinate.
-     * @param slotSize     Slot square size in GUI pixels.
-     * @param badgeCenterY Shared vertical center Y coordinate for the badge row.
-     * @param keyMapping   Bound {@link KeyMapping} to display.
-     */
     public static void renderKeybindBadge(GuiGraphics guiGraphics, int slotX, int slotSize, float badgeCenterY,
                                           @Nullable KeyMapping keyMapping) {
         if (guiGraphics == null || keyMapping == null || keyMapping.isUnbound()) {
@@ -229,15 +160,6 @@ public final class CombatHudKeybindHelper {
         renderKeyboardBadge(guiGraphics, slotX, slotSize, badgeCenterY, formatKeyLabel(keyMapping));
     }
 
-    /**
-     * Renders a compact left or right mouse button sprite centered underneath the slot.
-     *
-     * @param guiGraphics  Target {@link GuiGraphics} instance.
-     * @param texture      Mouse button icon texture.
-     * @param slotX        Slot top-left X coordinate.
-     * @param slotSize     Slot square size in GUI pixels.
-     * @param badgeCenterY Vertical center Y coordinate of the badge.
-     */
     private static void renderMouseBadge(GuiGraphics guiGraphics, ResourceLocation texture,
                                          int slotX, int slotSize, float badgeCenterY) {
         DynamicIconTexture resolved = UiIconHelper.resolveIconTexture(texture);
@@ -264,15 +186,6 @@ public final class CombatHudKeybindHelper {
         pose.popPose();
     }
 
-    /**
-     * Renders a compact 3-slice keyboard keycap frame with the key label centered inside its inner face.
-     *
-     * @param guiGraphics  Target {@link GuiGraphics} instance.
-     * @param slotX        Slot top-left X coordinate.
-     * @param slotSize     Slot square size in GUI pixels.
-     * @param badgeCenterY Vertical center Y coordinate of the badge.
-     * @param label        Formatted short key label.
-     */
     private static void renderKeyboardBadge(GuiGraphics guiGraphics, int slotX, int slotSize, float badgeCenterY, String label) {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
@@ -320,22 +233,10 @@ public final class CombatHudKeybindHelper {
         pose.popPose();
     }
 
-    /**
-     * Computes vertical slot overlap in pixels (capped at 2-3 pixels depending on slot diameter).
-     *
-     * @param slotSize Diameter of the parent HUD slot.
-     * @return Overlap amount in GUI pixels.
-     */
     private static int resolveOverlapPixels(int slotSize) {
         return slotSize >= 20 ? 3 : 2;
     }
 
-    /**
-     * Produces a concise uppercase display label for any keybind or extra mouse button.
-     *
-     * @param keyMapping Bound {@link KeyMapping}.
-     * @return Concise uppercase label suitable for a compact keycap badge.
-     */
     private static String formatKeyLabel(KeyMapping keyMapping) {
         InputConstants.Key key = keyMapping.getKey();
         String keyName = key.getName();
@@ -354,12 +255,6 @@ public final class CombatHudKeybindHelper {
         return modifierPrefix + baseLabel;
     }
 
-    /**
-     * Resolves a single-character modifier prefix for modified keybindings.
-     *
-     * @param modifier NeoForge {@link KeyModifier}.
-     * @return Prefix string (e.g. {@code "S+"}), or empty string if {@link KeyModifier#NONE}.
-     */
     private static String resolveModifierPrefix(KeyModifier modifier) {
         if (modifier == KeyModifier.SHIFT) {
             return "S+";

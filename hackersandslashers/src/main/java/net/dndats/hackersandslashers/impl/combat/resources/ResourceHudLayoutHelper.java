@@ -2,10 +2,6 @@ package net.dndats.hackersandslashers.impl.combat.resources;
 
 import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
 
-/**
- * Pure stateless layout calculator for Phase 5 polymorphic resource HUD elements ({@code BAR} and {@code PILLS}).
- * Computes exact pixel positions, 3-slice widths, segment overlaps, inter-pill spacing, and fill ratios.
- */
 public final class ResourceHudLayoutHelper {
 
     public static final int FIXED_BAR_WIDTH = 81;
@@ -13,21 +9,15 @@ public final class ResourceHudLayoutHelper {
     public static final int BAR_TEX_WIDTH = 7;
     public static final int BAR_LEFT_CAP = 3;
     public static final int BAR_RIGHT_CAP = 3;
-    /** Interlocking chevron overlap on 7x5 bar segments (leaves a single 1px divider line). */
     public static final int BAR_OVERLAP = 2;
     public static final int BAR_MAX_DIRECT_SEGMENTS = 10;
 
     public static final int PILL_HEIGHT = 7;
     public static final int PILL_TEX_WIDTH = 10;
-    /** Step between consecutive segments inside the same pill (3px chevron interlock -> 1px divider). */
     public static final int PILL_SEGMENT_STEP = 7;
-    /** Horizontal step offset between separate pills so adjacent diagonal outlines preserve a 1px gap. */
     public static final int PILL_GAP_OFFSET = -1;
     public static final int HUD_ROW_GAP = 2;
 
-    /**
-     * Precomputed pixel layout for a {@link ResourceHudType#BAR} element.
-     */
     public record BarLayout(
             int totalWidth,
             int segmentCount,
@@ -37,9 +27,6 @@ public final class ResourceHudLayoutHelper {
     ) {
     }
 
-    /**
-     * Precomputed pixel layout for a {@link ResourceHudType#PILLS} element.
-     */
     public record PillsLayout(
             int pillCount,
             int segmentsPerPill,
@@ -53,11 +40,6 @@ public final class ResourceHudLayoutHelper {
     private ResourceHudLayoutHelper() {
     }
 
-    /**
-     * Computes exact segment geometry and fill width for a fixed-width horizontal {@code BAR}.
-     * For {@code max <= 10}, renders {@code ceil(max)} stretched segments spanning {@link #FIXED_BAR_WIDTH};
-     * for {@code max > 10}, locks to 10 fixed segments with proportional continuous fill.
-     */
     public static BarLayout computeBarLayout(double current, double max) {
         int segments = (max > 0.0 && max <= BAR_MAX_DIRECT_SEGMENTS)
                 ? Math.clamp((int) Math.ceil(max), 1, BAR_MAX_DIRECT_SEGMENTS)
@@ -83,9 +65,6 @@ public final class ResourceHudLayoutHelper {
         return new BarLayout(FIXED_BAR_WIDTH, segments, segX, segW, filledPixels);
     }
 
-    /**
-     * Computes exact segment positions and right-to-left fill ratios for a modular {@code PILLS} bar.
-     */
     public static PillsLayout computePillsLayout(double current, double max, int pills, int segmentsPerPill) {
         int safePills = Math.clamp(pills, 1, 20);
         int safeSegs = Math.clamp(segmentsPerPill, 1, 10);
@@ -120,9 +99,6 @@ public final class ResourceHudLayoutHelper {
         return new PillsLayout(safePills, safeSegs, pillWidth, totalWidth, segX, segFills);
     }
 
-    /**
-     * Returns the base pixel height for a HUD archetype.
-     */
     public static int getHeightForType(ResourceHudType type) {
         if (type == null) {
             return 0;
@@ -134,9 +110,6 @@ public final class ResourceHudLayoutHelper {
         };
     }
 
-    /**
-     * Returns the vertical advance (element height + inter-row spacing) when stacking bars upward.
-     */
     public static int getStackStepForType(ResourceHudType type) {
         int h = getHeightForType(type);
         return h > 0 ? h + HUD_ROW_GAP : 0;

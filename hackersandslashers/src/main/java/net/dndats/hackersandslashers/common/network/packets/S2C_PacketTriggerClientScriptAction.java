@@ -9,10 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Server-to-client packet forwarding client-side script actions (such as weapon envelopments or
- * crosshair profile changes) when a script event executes authoritatively on the dedicated/integrated server.
- */
 public record S2C_PacketTriggerClientScriptAction(String actionName, String paramsJson) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketTriggerClientScriptAction> TYPE =

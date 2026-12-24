@@ -14,10 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 
-/**
- * Centralizes visual transformations (offsets, first-person inertia tilt, scale overrides)
- * applied to weapons across all rendering pipelines (PAL first-person pass and Vanilla).
- */
 public class WeaponRenderTransformHelper {
 
     private static final float MAX_SCALE = 3.0f;
@@ -28,7 +24,7 @@ public class WeaponRenderTransformHelper {
         CombatItem override = SynergyHelper.resolveEffectivePairedStats(stack, ItemHelper.resolveScriptStats(stack));
         if (override == null) return;
 
-        // 1. Positional Offsets
+        // Positional Offsets
         if (override.offset != null && !override.offset.isEmpty()) {
             float offsetX = override.offset.get(0);
             float offsetY = override.offset.size() > 1 ? override.offset.get(1) : 0.0f;
@@ -38,7 +34,7 @@ public class WeaponRenderTransformHelper {
             }
         }
 
-        // 2. Weapon Inertia Tilt (First-Person, Local Player)
+        // Weapon Inertia Tilt (First-Person, Local Player)
         if (isFirstPerson && entity == Minecraft.getInstance().player) {
             CombatItem.WeaponHandlingData handling = override.handling != null ? override.handling : new CombatItem.WeaponHandlingData();
             float wepInertia = handling.weapon_inertia_tilt > 0.0f ? handling.weapon_inertia_tilt : handling.inertia_tilt;
@@ -78,7 +74,7 @@ public class WeaponRenderTransformHelper {
             }
         }
 
-        // 3. Scale Override
+        // Scale Override
         if (override.scale != null) {
             var analysis = WeaponAnalyzerCache.getAnalysis(stack);
             if (analysis != null) {

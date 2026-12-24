@@ -11,11 +11,6 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Central registry for polymorphic {@link CombatEventSourceProvider} contributors.
- * External systems and addons can register additional event source providers at bootstrap time
- * without modifying any dispatcher logic.
- */
 public final class CombatEventSourceRegistry {
 
     private static final List<CombatEventSourceProvider> PROVIDERS = new CopyOnWriteArrayList<>();
@@ -24,18 +19,12 @@ public final class CombatEventSourceRegistry {
     private CombatEventSourceRegistry() {
     }
 
-    /**
-     * Registers all built-in HnS combat event source providers once in an idempotent manner.
-     */
     public static void ensureDefaultsRegistered() {
         if (DEFAULTS_INITIALIZED.compareAndSet(false, true)) {
             DefaultCombatEventSources.registerAll();
         }
     }
 
-    /**
-     * Registers a {@link CombatEventSourceProvider} into the dispatch pipeline, sorted by priority.
-     */
     public static void register(CombatEventSourceProvider provider) {
         if (provider == null) {
             return;
@@ -53,18 +42,12 @@ public final class CombatEventSourceRegistry {
         PROVIDERS.addAll(updated);
     }
 
-    /**
-     * Unregisters a provider instance (primarily useful for isolated unit testing).
-     */
     public static void unregister(CombatEventSourceProvider provider) {
         if (provider != null) {
             PROVIDERS.remove(provider);
         }
     }
 
-    /**
-     * Collects all active {@link ResolvedEventSource} instances across registered providers.
-     */
     public static List<ResolvedEventSource> collectAllSources(@Nullable Player player, @Nullable ItemStack weapon) {
         ensureDefaultsRegistered();
         if (player == null) {
@@ -77,9 +60,6 @@ public final class CombatEventSourceRegistry {
         return out;
     }
 
-    /**
-     * Collects only weapon-bound {@link ResolvedEventSource} instances (used for secondary/off-hand dispatches).
-     */
     public static List<ResolvedEventSource> collectWeaponBoundSources(@Nullable Player player, @Nullable ItemStack weapon) {
         ensureDefaultsRegistered();
         if (player == null || weapon == null || weapon.isEmpty()) {

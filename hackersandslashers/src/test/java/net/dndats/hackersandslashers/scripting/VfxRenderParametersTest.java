@@ -27,11 +27,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * Unit tests covering {@link EasingHelper}, {@link VfxTransparencyModifier},
- * {@link AnimatableChannelProfile}, {@link AnimatableChannelLoader}, {@link VfxRenderParameters},
- * nested {@code renderParameters { ... }} parsing, and migrated {@code .hns} VFX scripts.
- */
 public class VfxRenderParametersTest {
 
     @Test
@@ -218,7 +213,7 @@ public class VfxRenderParametersTest {
 
         ScriptExecutionContext ctx = new ScriptExecutionContext(null, null, null, null);
 
-        // 1. attachPlayerVfx with renderParameters { ... }
+        // attachPlayerVfx with renderParameters { ... }
         ScriptStatement.ActionStatement attach = actions.get(0);
         Assertions.assertInstanceOf(ScriptExpression.ObjectExpression.class, attach.parameters().get("renderParameters"));
         JsonElement attachJsonEl = ScriptStatement.ActionStatement.toJsonElement(
@@ -233,7 +228,7 @@ public class VfxRenderParametersTest {
         Assertions.assertEquals(2.0f, attachParams.getFadeOut(), 0.0001f);
         Assertions.assertEquals(2, attachParams.getEffectiveColor().getColors().size());
 
-        // 2. spawnVfxEntity with inline channels block and numeric [1.0, 0.5, 0.0] color
+        // spawnVfxEntity with inline channels block and numeric [1.0, 0.5, 0.0] color
         ScriptStatement.ActionStatement spawn = actions.get(1);
         JsonElement spawnJsonEl = ScriptStatement.ActionStatement.toJsonElement(
                 spawn.parameters().get("renderParameters").evaluate(ctx)

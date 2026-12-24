@@ -19,12 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Verifies Phase 2 compiler/parser solidification:
- * global line/column error tracking, compile-time symbol table and action checks,
- * expression evaluation on variable declarations, unified escapes and runtime interpolation,
- * right-associative exponentiation, and strict frame-local vs object-local scoping.
- */
 public class Phase2CompilerTest {
 
     @Test

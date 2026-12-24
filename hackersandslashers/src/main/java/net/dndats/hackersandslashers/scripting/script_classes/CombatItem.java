@@ -63,51 +63,25 @@ public class CombatItem extends ItemScriptableObject implements ItemTargetHelper
     @HnsProperty(value = "weaponStyle", scope = PropertyScope.SETUP_ONLY)
     public String weaponStyle = null;
 
-    /**
-     * Item targeting block inside {@code setup { ... }} ({@code byIdentifier} and {@code byKeywords}).
-     */
     @HnsComponent(value = "applyTo", scope = PropertyScope.SETUP_ONLY)
     public ApplyToConfig applyTo = null;
 
-    /**
-     * Explicit item identifiers or item tags (starting with '#') that this combat item applies to.
-     */
     public List<String> byIdentifier = null;
 
-    /**
-     * Auto-detection keywords used to match against item registry names.
-     */
     public List<String> byKeywords = null;
 
-    /**
-     * Handedness requirement: {@code ONE_HANDED} or {@code TWO_HANDED}.
-     */
     @HnsProperty(value = "handedness", scope = PropertyScope.SETUP_ONLY, required = true)
     public WeaponHandedness handedness = null;
 
-    /**
-     * Whether this item can execute independent attacks/actions while held in the offhand
-     * (even when the main hand is empty or holds a non-weapon item).
-     */
     @HnsProperty(value = "canOffhandAttack", scope = PropertyScope.SETUP_ONLY)
     public boolean canOffhandAttack = false;
 
-    /**
-     * Camera handling parameters (momentum, sway, tilt) for first-person view.
-     */
     public WeaponHandlingData handling = new WeaponHandlingData();
 
-    /** Hitbox and visual trail override configuration. */
     public WeaponHitboxData hitboxData = null;
 
-    /**
-     * Runtime moveset resolved from the referenced {@link FightStyle}.
-     */
     public MovesetData moveset = new MovesetData();
 
-    /**
-     * Runtime stance animations resolved from the referenced {@link FightStyle}.
-     */
     public StancesData stances = null;
 
     public Map<String, SynergyData> synergies = new LinkedHashMap<>();
@@ -120,12 +94,6 @@ public class CombatItem extends ItemScriptableObject implements ItemTargetHelper
         super(id);
     }
 
-    /**
-     * Merges this combat item configuration with a base fallback configuration, filling in unset properties.
-     *
-     * @param fallback the default configuration to supply missing fields
-     * @return a new merged {@link CombatItem} instance
-     */
     public CombatItem mergeWith(CombatItem fallback) {
         CombatItem merged = new CombatItem();
         merged.itemCategory = this.itemCategory != null ? this.itemCategory : fallback.itemCategory;
@@ -239,10 +207,6 @@ public class CombatItem extends ItemScriptableObject implements ItemTargetHelper
         return merged;
     }
 
-    /**
-     * Reconstructs transient {@link net.dndats.hackersandslashers.scripting.components.ScriptComponent}
-     * attachments from populated fields (e.g., after Gson network deserialization).
-     */
     public void rebuildComponents() {
         if (this.attributes != null && !this.attributes.isEmpty()) {
             addComponent(new AttributesComponent(this.attributes));
@@ -267,9 +231,6 @@ public class CombatItem extends ItemScriptableObject implements ItemTargetHelper
         }
     }
 
-    /**
-     * Data object defining camera handling parameters (momentum, sway, tilt).
-     */
     public static class WeaponHandlingData {
         @HnsProperty("weight")
         public float weight = 1.0f;
@@ -288,7 +249,6 @@ public class CombatItem extends ItemScriptableObject implements ItemTargetHelper
         @HnsProperty("crouchDrop")
         public float crouch_drop = -1.5f;
 
-        /** Optional weapon motion VFX override configured for movement/handling flourishes. */
         @HnsProperty("weaponVfx")
         public WeaponTrailOverride weaponVfx = null;
 

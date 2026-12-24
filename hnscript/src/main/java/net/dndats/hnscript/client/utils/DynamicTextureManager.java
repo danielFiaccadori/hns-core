@@ -19,36 +19,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Client-side manager responsible for loading, decoding, caching, and uploading dynamic OpenGL
- * textures originating from Base64 payloads or datapack raw bytes into GPU VRAM.
- */
 public class DynamicTextureManager {
 
-    /**
-     * Metadata record describing a registered dynamic GPU texture and its native dimensions.
-     *
-     * @param location Registered GPU texture resource location.
-     * @param width    Native image width in pixels.
-     * @param height   Native image height in pixels.
-     */
     public record DynamicIconTexture(ResourceLocation location, int width, int height) {}
 
     private static final Map<String, ResourceLocation> CACHE = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, DynamicIconTexture> LOCATION_METADATA = new ConcurrentHashMap<>();
     private static final Set<ResourceLocation> REGISTERED_TEXTURES = ConcurrentHashMap.newKeySet();
 
-    /**
-     * Resolves a texture string (Base64 payload or ResourceLocation string) to a valid ResourceLocation
-     * with gradual mipmap minification enabled for UI rendering.
-     */
     public static ResourceLocation resolveOrRegister(String identifier, String rawSource) {
         return resolveOrRegister(identifier, rawSource, true);
     }
 
-    /**
-     * Resolves a texture string (Base64 payload or ResourceLocation string) to a valid ResourceLocation.
-     */
     public static ResourceLocation resolveOrRegister(String identifier, String rawSource, boolean smoothMinification) {
         if (rawSource == null || rawSource.isBlank()) {
             return null;
@@ -73,10 +55,6 @@ public class DynamicTextureManager {
         return null;
     }
 
-    /**
-     * Resolves a static asset {@link ResourceLocation} into a cached {@link DynamicIconTexture}
-     * with optional gradual mipmap minification.
-     */
     public static DynamicIconTexture resolveStaticResourceIcon(ResourceLocation sourceLocation, boolean smoothMinification) {
         if (sourceLocation == null) {
             return null;
@@ -102,23 +80,14 @@ public class DynamicTextureManager {
         return registered != null ? LOCATION_METADATA.get(registered) : null;
     }
 
-    /**
-     * Retrieves cached dimension metadata for a registered dynamic texture location.
-     */
     public static DynamicIconTexture getMetadataByLocation(ResourceLocation location) {
         return location != null ? LOCATION_METADATA.get(location) : null;
     }
 
-    /**
-     * Decodes Base64 data and registers it as a dynamic OpenGL texture.
-     */
     public static ResourceLocation registerFromBase64(String identifier, String base64) {
         return registerFromBase64(identifier, base64, false);
     }
 
-    /**
-     * Decodes Base64 data and registers it as a dynamic OpenGL texture with configurable minification.
-     */
     public static ResourceLocation registerFromBase64(String identifier, String base64, boolean smoothMinification) {
         if (identifier == null || base64 == null || base64.isBlank()) {
             return null;
@@ -139,16 +108,10 @@ public class DynamicTextureManager {
         }
     }
 
-    /**
-     * Reads image bytes and registers them as a dynamic OpenGL texture with the TextureManager.
-     */
     public static ResourceLocation registerFromBytes(String identifier, byte[] bytes) {
         return registerFromBytes(identifier, bytes, false);
     }
 
-    /**
-     * Reads image bytes and registers them as a dynamic OpenGL texture with configurable minification.
-     */
     public static ResourceLocation registerFromBytes(String identifier, byte[] bytes, boolean smoothMinification) {
         if (identifier == null || bytes == null || bytes.length == 0) {
             return null;
@@ -168,17 +131,10 @@ public class DynamicTextureManager {
         }
     }
 
-    /**
-     * Registers a pre-built NativeImage as a dynamic OpenGL texture in GPU VRAM.
-     */
     public static ResourceLocation registerFromNativeImage(String identifier, NativeImage image) {
         return registerFromNativeImage(identifier, image, false);
     }
 
-    /**
-     * Registers a pre-built NativeImage as a dynamic OpenGL texture in GPU VRAM,
-     * optionally configuring continuous trilinear mipmap minification with crisp nearest magnification.
-     */
     public static ResourceLocation registerFromNativeImage(String identifier, NativeImage image, boolean smoothMinification) {
         if (identifier == null || image == null) {
             return null;
@@ -309,9 +265,6 @@ public class DynamicTextureManager {
         return CACHE.get(identifier);
     }
 
-    /**
-     * Releases all registered dynamic textures from GPU VRAM and clears memory caches.
-     */
     public static void clearCache() {
         Minecraft mc = Minecraft.getInstance();
         if (mc != null && mc.getTextureManager() != null) {

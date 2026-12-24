@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.handlers;
 
-
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.compat.events.HealingDoneEvent;
 import net.minecraft.world.effect.MobEffects;
@@ -23,7 +22,6 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
-
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class VanillaEventHandler {

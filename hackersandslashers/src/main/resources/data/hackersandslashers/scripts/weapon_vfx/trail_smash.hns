@@ -1,0 +1,74 @@
+weapon_vfx {
+    setup {
+        layers = [
+            {
+                id = "base"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_smash_base.png"
+                ]
+                durationMultiplier = 0.75
+                renderParameters {
+                    textureSmoothing = true
+                    channels = fade_out
+                    transparencyModifier = "haze"
+                    opacity = 0.25
+                    color {
+                        colorModifier {
+                            type = "HSL"
+                            modifiers = [
+                                [1.0, 1.0, 1.0],
+                                [1.0, 0.8, 0.2]
+                            ]
+                        }
+                        gradientRotation = 0.0
+                    }
+                }
+            }
+        ]
+    }
+
+    impactParticles {
+        id = "impact"
+        renderParameters {
+            textureSmoothing = true
+            channels = additive_steady
+            opacity = 1.0
+        }
+        variants = [
+            {
+                condition = "minecraft:sharpness"
+                textures = [
+                    "hackersandslashers:textures/vfx/sharpness_slice.png"
+                ]
+                durationMultiplier = 0.25
+                scaleMultiplier = 1.0
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    color = [
+                        "#ffffff",
+                        "#8fb0ff",
+                        "#004bff"
+                    ]
+                }
+            },
+            {
+                textures = [
+                    "hackersandslashers:textures/vfx/slash_impact1.png"
+                ]
+                durationMultiplier = 0.35
+                scaleMultiplier = 1.25
+                animation {
+                    columns = 3
+                    rows = 2
+                    totalFrames = 6
+                    interpolate = true
+                }
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                }
+            }
+        ]
+    }
+}

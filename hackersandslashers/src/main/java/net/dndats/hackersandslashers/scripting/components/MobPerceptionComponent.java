@@ -9,9 +9,6 @@ import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
-/**
- * Component encapsulating mob AI perception overrides (sight, hearing, FOV, search behavior).
- */
 @HnsComponent(
         value = "perception",
         targets = {MobModifiersOverride.class},

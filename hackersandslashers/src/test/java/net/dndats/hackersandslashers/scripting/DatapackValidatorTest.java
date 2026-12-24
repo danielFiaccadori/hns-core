@@ -36,10 +36,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Unit tests for {@link DatapackValidatorHelper} covering ability, ultimate, fightstyle,
- * moveset, and weapon_vfx reference validation across presets, fight styles, augments, and emitters.
- */
 public class DatapackValidatorTest {
 
     private Map<ResourceLocation, CombatItem> savedItems;

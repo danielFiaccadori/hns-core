@@ -82,12 +82,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Manager handling the lifecycle, state tracking, snapshot sampling,
- * and rendering of player afterimages during invulnerability ticks and
- * high-speed attack flurry echoes.
- * Strictly decoupled from NeoForge event listeners.
- */
 public class AfterimageManager {
 
     public static final ResourceLocation WHITE_TEXTURE = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID,
@@ -110,10 +104,6 @@ public class AfterimageManager {
     private static HumanoidModel<AbstractClientPlayer> outerArmorModel;
     private static ElytraModel<AbstractClientPlayer> elytraModel;
 
-    /**
-     * Active instance of a hyper-speed flurry ghost clone executing an attack
-     * animation.
-     */
     public static class FlurryGhostInstance {
         public final UUID playerId;
         public final int ghostEntityId;
@@ -282,14 +272,6 @@ public class AfterimageManager {
         }
     }
 
-    /**
-     * Starts tracking invulnerability for the given player to generate afterimages
-     * with a specific color.
-     *
-     * @param player        the player performing an action with inv-ticks
-     * @param durationTicks the number of ticks invulnerability remains active
-     * @param color         the RGB tint for the afterimage clones
-     */
     public static void trigger(Player player, int durationTicks, int color) {
         trigger(
                 player,
@@ -304,9 +286,6 @@ public class AfterimageManager {
         );
     }
 
-    /**
-     * Starts tracking player movement to spawn parameterized afterimages.
-     */
     public static void trigger(
             @Nullable Player player,
             int durationTicks,
@@ -351,9 +330,6 @@ public class AfterimageManager {
         ));
     }
 
-    /**
-     * Triggers parameterized player afterimages from evaluated HnScript action parameters.
-     */
     public static void triggerFromScript(@Nullable Player player, @Nullable JsonObject params) {
         if (player == null || params == null) {
             return;
@@ -387,30 +363,14 @@ public class AfterimageManager {
         trigger(player, durationTicks, color, type, intervalMs, lifetimeMs, minDistance, alpha);
     }
 
-    /**
-     * Starts tracking invulnerability with default white tint.
-     */
     public static void trigger(Player player, int durationTicks) {
         trigger(player, durationTicks, 0xFFFFFF);
     }
 
-    /**
-     * Triggers one or more combat flurry afterimages (ghosts) for a high-speed
-     * attacking player.
-     * Generates translucent ghosts preserving genuine player skin and equipment.
-     *
-     * @param player    The attacking player.
-     * @param intensity Normalized flurry intensity (0.0 to 1.0).
-     */
     public static void triggerFlurry(Player player, float intensity) {
         // Flurries are now strictly click-driven via spawnFlurryClickGhost.
     }
 
-    /**
-     * Spawns an instant flurry phantom arm clone triggered manually by a high-APS
-     * player click.
-     * Executes the active window of the given combo step immediately.
-     */
     public static void spawnFlurryClickGhost(
             Player player,
             int ghostIdx,
@@ -576,9 +536,6 @@ public class AfterimageManager {
         }
     }
 
-    /**
-     * Regular client tick method to clean up expired trackers and afterimages.
-     */
     public static void tick() {
         long now = System.currentTimeMillis();
 
@@ -594,13 +551,6 @@ public class AfterimageManager {
         });
     }
 
-    /**
-     * Checks if the given player is currently being tracked for afterimage
-     * generation.
-     *
-     * @param player the player to check
-     * @return true if actively tracked
-     */
     public static boolean isTracking(Player player) {
         if (player == null) {
             return false;
@@ -612,9 +562,6 @@ public class AfterimageManager {
         return !tracker.requireInvulnOrDodge || PlayerHelper.isInvulnerable(player) || PlayerHelper.isDodging(player);
     }
 
-    /**
-     * Spawns an animated flurry ghost instance for the player.
-     */
     private static void spawnFlurryGhost(
             AbstractClientPlayer player,
             int ghostIdx,
@@ -781,12 +728,6 @@ public class AfterimageManager {
                 boneRotOffset));
     }
 
-    /**
-     * Intercepted from player rendering when the animated pose is freshest.
-     *
-     * @param player         the client player being rendered
-     * @param playerRenderer the renderer providing the current animated model
-     */
     public static void onPlayerRendered(AbstractClientPlayer player, PlayerRenderer playerRenderer) {
         if (player == null || playerRenderer == null) {
             return;
@@ -794,7 +735,7 @@ public class AfterimageManager {
 
         long now = System.currentTimeMillis();
 
-        // 1. Sample Player Animation Library (PAL) transforms directly from
+        // Sample Player Animation Library (PAL) transforms directly from
         // PlayerAnimManager
         Vector3f bodyPos = null;
         Vector3f bodyRot = null;
@@ -834,7 +775,7 @@ public class AfterimageManager {
             }
         }
 
-        // 3. Process Dodge / Scripted Afterimages
+        // Process Dodge / Scripted Afterimages
         InvulnTracker tracker = ACTIVE_TRACKERS.get(player.getUUID());
         if (tracker == null) {
             return;
@@ -901,13 +842,6 @@ public class AfterimageManager {
         }
     }
 
-    /**
-     * Renders all active afterimages in world space.
-     *
-     * @param poseStack   the rendering pose stack
-     * @param camera      the camera containing current viewer position
-     * @param partialTick delta time partial tick
-     */
     public static void render(PoseStack poseStack, Camera camera, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
@@ -934,7 +868,7 @@ public class AfterimageManager {
 
         boolean shadersActive = DistortionFrameBufferHelper.isExternalShaderPackActive();
 
-        // 1. Render Dodge / Invulnerability Static Snapshots
+        // Render Dodge / Invulnerability Static Snapshots
         Iterator<AfterimageSnapshot> it = SNAPSHOTS.iterator();
         while (it.hasNext()) {
             AfterimageSnapshot snapshot = it.next();
@@ -1043,7 +977,7 @@ public class AfterimageManager {
             poseStack.popPose();
         }
 
-        // 2. Render and Advance Active Animated Flurry Ghosts
+        // Render and Advance Active Animated Flurry Ghosts
         for (FlurryGhostInstance ghost : ACTIVE_FLURRY_GHOSTS) {
             long elapsed = now - ghost.spawnTime;
             if (elapsed >= ghost.durationMs) {
@@ -1164,16 +1098,16 @@ public class AfterimageManager {
             poseStack.scale(-1.0F, -1.0F, 1.0F);
             poseStack.translate(0.0D, -1.501D, 0.0D);
 
-            // 1. Ghost striking arm skin
+            // Ghost striking arm skin
             VertexConsumer bodyConsumer = getConsumer(bufferSource, ghost.skinTexture, 1.0f, shadersActive,
                     AfterimageType.FLURRY);
             targetModel.renderToBuffer(poseStack, bodyConsumer, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY,
                     packedColor);
 
-            // 2. Ghost striking arm armor sleeve
+            // Ghost striking arm armor sleeve
             renderGhostArmor(poseStack, bufferSource, ghost, targetModel, packedColor, shadersActive);
 
-            // 3. Held weapon rendering & matrix extraction
+            // Held weapon rendering & matrix extraction
             MultiBufferSource weaponBufferSource = rt -> {
                 VertexConsumer targetConsumer = getConsumer(bufferSource, InventoryMenu.BLOCK_ATLAS, 1.0f,
                         shadersActive, AfterimageType.FLURRY);
@@ -1191,7 +1125,7 @@ public class AfterimageManager {
 
             poseStack.popPose();
 
-            // 4. Matrix-Driven Trail Recording & Swept Capsule Collision
+            // Matrix-Driven Trail Recording & Swept Capsule Collision
             if (activeWeaponMatrix != null && !ghost.weapon.isEmpty()) {
                 Vector4f startRel = new Vector4f(ghost.trailStart, 1.0f).mul(activeWeaponMatrix);
                 Vector4f endRel = new Vector4f(ghost.trailEnd, 1.0f).mul(activeWeaponMatrix);
@@ -1447,11 +1381,6 @@ public class AfterimageManager {
         model.leftLeg.loadPose(snapshot.getLeftLegPose());
     }
 
-    /**
-     * Stops tracking invulnerability afterimages for the given player.
-     *
-     * @param player the player to stop tracking
-     */
     public static void stopTracking(Player player) {
         if (player != null) {
             ACTIVE_TRACKERS.remove(player.getUUID());
@@ -1466,9 +1395,6 @@ public class AfterimageManager {
         }
     }
 
-    /**
-     * Clears all cached models and active afterimages on resource reload.
-     */
     public static void reset() {
         SNAPSHOTS.clear();
         for (FlurryGhostInstance ghost : ACTIVE_FLURRY_GHOSTS) {

@@ -51,11 +51,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-/**
- * Exports all registered HnScript domains, components, properties, enums, event triggers,
- * procedural actions, Java libraries, and built-ins into a JSON schema consumed by IDE tooling
- * (such as the HnScript VS Code extension).
- */
 public final class HnsSchemaExporter {
 
     private static final Gson PRETTY_GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -75,9 +70,6 @@ public final class HnsSchemaExporter {
     private HnsSchemaExporter() {
     }
 
-    /**
-     * CLI entrypoint invoked by Gradle (`exportHnsSchema`) to emit {@code hnscript-schema.json}.
-     */
     public static void main(String[] args) throws IOException {
         Path outputPath = args.length > 0 && args[0] != null && !args[0].isBlank()
                 ? Path.of(args[0])
@@ -86,9 +78,6 @@ public final class HnsSchemaExporter {
         System.out.println("Exported HnScript schema to: " + outputPath.toAbsolutePath());
     }
 
-    /**
-     * Writes the compiled schema JSON to {@code outputPath}, creating parent directories if needed.
-     */
     public static void exportToFile(Path outputPath) throws IOException {
         JsonObject schema = buildSchemaJson();
         Path parent = outputPath.getParent();
@@ -98,10 +87,6 @@ public final class HnsSchemaExporter {
         Files.writeString(outputPath, PRETTY_GSON.toJson(schema), StandardCharsets.UTF_8);
     }
 
-    /**
-     * Attempts to write {@code .hnscript/hnscript-schema.json} inside the active NeoForge game directory
-     * so IDEs pick up schemas from all installed HnScript-based mods automatically at runtime.
-     */
     public static boolean exportRuntimeSchemaSafely() {
         try {
             Path gameDir = FMLPaths.GAMEDIR.get();
@@ -116,9 +101,6 @@ public final class HnsSchemaExporter {
         }
     }
 
-    /**
-     * Builds the complete IDE schema JSON from live bootstrapped HnScript registries.
-     */
     public static JsonObject buildSchemaJson() {
         HnsBootstrapManager.ensureBootstrapped();
 
@@ -138,13 +120,13 @@ public final class HnsSchemaExporter {
     private static JsonObject buildObjectsJson() {
         Map<String, JsonObject> sorted = new TreeMap<>();
 
-        // 1. Core event_emitter registered in ScriptDomainRegistry (unless also registered via HnsObjectRegistry)
+        // Core event_emitter registered in ScriptDomainRegistry (unless also registered via HnsObjectRegistry)
         ScriptDomainDescriptor emitterDesc = ScriptDomainRegistry.getByRootType("event_emitter");
         if (emitterDesc != null && HnsObjectRegistry.getLoaderByRootType("event_emitter") == null) {
             sorted.put("event_emitter", serializeObjectSchema(HnsObjectSchema.of(EventEmitterDefinition.class)));
         }
 
-        // 2. All @HnsObject classes registered in HnsObjectRegistry
+        // All @HnsObject classes registered in HnsObjectRegistry
         for (AnnotatedScriptObjectLoader<? extends ScriptableObject> loader : HnsObjectRegistry.getAllLoaders()) {
             HnsObjectSchema<? extends ScriptableObject> schema = loader.getSchema();
             sorted.put(schema.getCanonicalRootType(), serializeObjectSchema(schema));

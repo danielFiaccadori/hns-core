@@ -61,33 +61,15 @@ public class Ability extends CombatScriptableObject {
         super(id);
     }
 
-    /**
-     * Constructs an ability configured with an explicit {@link AbilityType}.
-     * Ultimates default to keybind {@code "ultimate"}, 100 required Style Points,
-     * consuming all style, and freezing energy decay during execution.
-     *
-     * @param id          Ability registry ID.
-     * @param abilityType Activation classification.
-     */
     public Ability(ResourceLocation id, AbilityType abilityType) {
         super(id);
         setAbilityType(abilityType);
     }
 
-    /**
-     * Returns the {@link AbilityType} classification of this ability.
-     *
-     * @return Active {@link AbilityType}.
-     */
     public AbilityType getType() {
         return this.abilityType;
     }
 
-    /**
-     * Configures the {@link AbilityType} classification and seeds sensible defaults when switching to {@code ULTIMATE}.
-     *
-     * @param abilityType Target type (null defaults to {@link AbilityType#PASSIVE}).
-     */
     public void setAbilityType(@Nullable AbilityType abilityType) {
         this.abilityType = abilityType != null ? abilityType : AbilityType.PASSIVE;
         if (this.abilityType == AbilityType.PASSIVE) {
@@ -102,38 +84,18 @@ public class Ability extends CombatScriptableObject {
         }
     }
 
-    /**
-     * Returns the canonical ability type string ({@code "passive"}, {@code "active"}, or {@code "ultimate"}).
-     *
-     * @return Canonical ability type name.
-     */
     public String getAbilityType() {
         return this.abilityType.canonicalName();
     }
 
-    /**
-     * Returns the HUD frame style used when rendering this ability.
-     *
-     * @return The target {@link AbilityHudFrame}.
-     */
     public AbilityHudFrame getHudFrame() {
         return this.abilityType.defaultHudFrame();
     }
 
-    /**
-     * Indicates whether this ability occupies a visible slot on the Combat HUD.
-     *
-     * @return {@code true} if the ability renders in the HUD.
-     */
     public boolean hasHudSlot() {
         return this.abilityType.hasHudSlot(getIcon());
     }
 
-    /**
-     * Indicates whether this ability can be actively triggered via player input.
-     *
-     * @return {@code true} for active/ultimate abilities, {@code false} for passives.
-     */
     public boolean isActiveTriggerable() {
         return this.abilityType.isActiveTriggerable();
     }
@@ -155,11 +117,6 @@ public class Ability extends CombatScriptableObject {
         return this.keybind;
     }
 
-    /**
-     * Sets the logical keybind identifier for activating this ability (ignored for {@link AbilityType#PASSIVE}).
-     *
-     * @param keybind Keybind identifier, or null if not actively bound.
-     */
     public void setKeybind(@Nullable String keybind) {
         if (this.abilityType == AbilityType.PASSIVE) {
             this.keybind = null;
@@ -235,10 +192,6 @@ public class Ability extends CombatScriptableObject {
         this.showInTooltip = showInTooltip;
     }
 
-    /**
-     * Returns whether this ability should be rendered inside an item's tooltip description.
-     * Abilities without title/description (such as {@code parry} or {@code jump_attack}) stay hidden by default.
-     */
     public boolean shouldDisplayInTooltip() {
         if (!this.showInTooltip || this.tooltipEntry == null) {
             return false;
@@ -247,10 +200,6 @@ public class Ability extends CombatScriptableObject {
                 || (this.tooltipEntry.description != null && !this.tooltipEntry.description.isBlank());
     }
 
-    /**
-     * Converts this ability into a {@link TooltipEntry}, substituting any {@code {param}} placeholders
-     * using {@code parameterValues}.
-     */
     @Nullable
     public TooltipEntry toTooltipEntry(@Nullable Map<String, Object> parameterValues) {
         if (!shouldDisplayInTooltip()) {
@@ -338,11 +287,6 @@ public class Ability extends CombatScriptableObject {
         this.costSpec = costSpec != null ? costSpec : ResourceCostSpec.EMPTY;
     }
 
-    /**
-     * Returns declared {@code param var} parameter defaults configured in this ability's {@code setup} block.
-     *
-     * @return Unmodifiable map of parameter names to default values.
-     */
     public Map<String, Object> getDeclaredParameters() {
         return Collections.unmodifiableMap(this.declaredParameters);
     }

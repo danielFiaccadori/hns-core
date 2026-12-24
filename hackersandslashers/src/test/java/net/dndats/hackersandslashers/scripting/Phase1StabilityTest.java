@@ -59,10 +59,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Regression suite verifying Phase 1 stability fixes for HnScript loaders, combo-step AST compilation,
- * multiplayer sync coverage, and delayed tick scheduling.
- */
 public class Phase1StabilityTest {
 
     private Map<ResourceLocation, Ability> savedAbilities;

@@ -13,23 +13,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Utility helper responsible for parsing and resolving JPA-style event trigger strings
- * into canonical CombatEventTrigger instances.
- */
 public class CombatEventParser {
 
     private static final Map<String, CombatEventTrigger> PARSE_CACHE = new ConcurrentHashMap<>();
     private static final Pattern EVERY_PREFIX_PATTERN = Pattern.compile("^(?:every)?(\\d+)(.*)$");
     private static final Pattern RANDOM_PREFIX_PATTERN = Pattern.compile("^(?:random|chance)(\\d+)(.*)$");
 
-    /**
-     * Parses an event name string into a validated CombatEventTrigger.
-     * Supports JPA-style naming (e.g. "onAttackPost", "on3AttackHit"), snake_case, and registered legacy aliases.
-     *
-     * @param rawEvent The event name string from datapack JSON.
-     * @return The resolved CombatEventTrigger, or null if invalid or unrecognized.
-     */
     public static CombatEventTrigger parse(String rawEvent) {
         HnsBootstrapManager.ensureBootstrapped();
         if (rawEvent == null || rawEvent.isBlank()) {
@@ -48,13 +37,10 @@ public class CombatEventParser {
         return resolved;
     }
 
-    /**
-     * Resolves the event trigger from registered aliases, prefix stripping, cadence parsing, and domain/phase matching.
-     */
     private static CombatEventTrigger resolveInternal(String raw) {
         String trimmed = raw.trim();
 
-        // 1. Direct alias check without modification
+        // Direct alias check without modification
         for (EventDomain domain : ScriptEventRegistry.getAllDomains()) {
             EventPhase aliasPhase = domain.getAliasPhase(trimmed);
             if (aliasPhase != null) {
@@ -62,14 +48,14 @@ public class CombatEventParser {
             }
         }
 
-        // 2. Strip "on" prefix (case-insensitive) if present
+        // Strip "on" prefix (case-insensitive) if present
         String candidate = trimmed;
         if (candidate.toLowerCase(Locale.ROOT).startsWith("on")) {
             candidate = candidate.substring(2);
         }
         candidate = candidate.replace("_", "").toLowerCase(Locale.ROOT);
 
-        // 3. Extract cadence and chance modifiers
+        // Extract cadence and chance modifiers
         int everyCount = 1;
         float chance = 1.0f;
         boolean modified = true;
@@ -102,7 +88,7 @@ public class CombatEventParser {
             }
         }
 
-        // 4. Check aliases with stripped candidate (e.g. "on" + candidate or candidate)
+        // Check aliases with stripped candidate (e.g. "on" + candidate or candidate)
         for (EventDomain domain : ScriptEventRegistry.getAllDomains()) {
             EventPhase aliasPhase = domain.getAliasPhase(candidate);
             if (aliasPhase == null) {
@@ -113,7 +99,7 @@ public class CombatEventParser {
             }
         }
 
-        // 5. Match registered domain prefix
+        // Match registered domain prefix
         for (EventDomain domain : ScriptEventRegistry.getAllDomains()) {
             String domainName = domain.getName().toLowerCase(Locale.ROOT);
             if (candidate.startsWith(domainName)) {
@@ -135,9 +121,6 @@ public class CombatEventParser {
         return null;
     }
 
-    /**
-     * Clears the trigger parse cache (useful during datapack reload).
-     */
     public static void clearCache() {
         PARSE_CACHE.clear();
     }

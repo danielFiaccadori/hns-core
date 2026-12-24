@@ -15,7 +15,6 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.util.Mth;
 
-
 public record C2S_PacketPlaySoundById(String soundId, float volume, float pitch) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketPlaySoundById> TYPE =

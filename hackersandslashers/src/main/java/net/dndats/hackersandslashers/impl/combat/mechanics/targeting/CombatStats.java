@@ -4,10 +4,6 @@ import net.minecraft.world.phys.Vec3;
 
 public class CombatStats {
 
-    /**
-     * This class stores the data about each player in combat.
-     */
-
     private double threat;
     private double damageDealt;
     private double damageAbsorbed;
@@ -108,10 +104,6 @@ public class CombatStats {
         return damageDealt;
     }
 
-    /**
-     * Returns the total combat contribution score for this participant.
-     * Used for proportional XP distribution in group fights.
-     */
     public double getCombatScore() {
         return damageDealt + damageAbsorbed + effectTicksApplied + healingDone;
     }

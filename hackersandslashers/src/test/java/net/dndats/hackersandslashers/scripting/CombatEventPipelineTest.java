@@ -26,10 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Verifies the modular combat event pipeline, polymorphic {@link CombatEventSourceProvider} registry,
- * and {@link CombatEventContextBuilder} parameter assembly.
- */
 public class CombatEventPipelineTest {
 
     @Test

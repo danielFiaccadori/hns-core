@@ -67,9 +67,6 @@ public class StealthHelper {
         return Mth.clamp(multiplier, 0.0f, 1.0f);
     }
 
-    /**
-     * <p color="green"><b>Effective visual accuracy = </b>clamp( baseVision * (1 - playerSneakiness/100.0), 0.0, maxBonus )</p>
-     */
     public static double getDynamicSightWeight(Player player, Mob mob) {
         if (player == null) return 0;
 
@@ -123,9 +120,6 @@ public class StealthHelper {
         return Math.max(-50, Math.min(50, weight));
     }
 
-    /**
-     * <p color="green"><b>Effective auditive accuracy = </b>clamp( baseAudition * (1 - playerSneakiness/100.0), 0.0, maxBonus )</p>
-     */
     public static void processPlayerStepSound(float originalVolume, Player player) {
         if (originalVolume <= 0.0f) {
             return;
@@ -245,7 +239,6 @@ public class StealthHelper {
         return angle <= (fov / 2.0) && EntityHelper.hasLoS(behind, target);
     }
 
-
     public static int getDynamicLightWeight(Entity entity, Mob observer) {
         Level level = entity.level();
         int actualLightLevel = level.isClientSide ? getLightLevelAtEntityClient(entity) : getLightLevelAtEntity(entity);
@@ -344,20 +337,6 @@ public class StealthHelper {
         return 1 + (totalProminentWeight * 2F / 100);
     }
 
-    /**
-     * Calculates the produced final volume of the armor overlay (at mixin).
-     * <p>
-     * Formula:
-     * <p color="green">
-     * <b>baseVolume</b> = min( (totalWeight / 4.0) * 0.075, 0.075 )
-     * </p>
-     * Where:
-     * - totalWeight:
-     *   - Light armor = 0.25
-     *   - Medium armor = 0.5
-     *   - Heavy armor = 1.0
-     *   - Chest/Legs are 1.5x more prominent than Head/Feet
-     */
     public static float getArmorSoundWeightProduced(Player player) {
         List<EquipmentSlot> slotsByProminence = List.of(
                 EquipmentSlot.CHEST,

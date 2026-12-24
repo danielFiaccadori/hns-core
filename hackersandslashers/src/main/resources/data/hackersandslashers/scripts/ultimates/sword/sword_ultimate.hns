@@ -1,0 +1,32 @@
+ability {
+    setup {
+        id = "hackersandslashers:sword_ultimate"
+        type = "ULTIMATE"
+        durationTicks = 20
+
+        description {
+            icon = "data/hackersandslashers/scripts/ultimates/sword/sword_ultimate_icon.png"
+            title = "&bUltimate"
+            description = "&7Executes a powerful slam, dealing &c3.5x&7 of damage.\n"
+        }
+    }
+
+    events {
+        onAbilityCast {
+            triggerAutoAttack {
+                attack = "hackersandslashers:hnsattack_sword_spin"
+                hitType = "SPIN"
+                weaponVfx = trail_sword_ultimate
+                damageMultiplier = 1.25
+                haste = 0.75
+                weaponSounds {
+                    swing = [
+                        "hackersandslashers:base_whoosh",
+                        "hackersandslashers:metal_medium_swing"
+                    ]
+                }
+            }
+        }
+
+    }
+}

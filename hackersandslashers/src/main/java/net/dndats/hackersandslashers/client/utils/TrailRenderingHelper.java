@@ -32,30 +32,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Helper class dedicated to client-side visual trail rendering, particle spawning,
- * and terrain ribbon slicing calculations.
- */
 public class TrailRenderingHelper {
 
-    /**
-     * UV coordinates representing a sub-region (quad) of a texture or spritesheet.
-     *
-     * @param u0 Left horizontal texture coordinate.
-     * @param u1 Right horizontal texture coordinate.
-     * @param v0 Top vertical texture coordinate.
-     * @param v1 Bottom vertical texture coordinate.
-     */
     public record SpriteSheetUV(float u0, float u1, float v0, float v1) {}
 
-    /**
-     * Calculates UV coordinates for an animated spritesheet based on lifetime progress.
-     *
-     * @param progress Normalized progress from 0.0 to 1.0.
-     * @param animation Spritesheet configuration containing grid dimensions and frame count.
-     * @param flip Whether horizontal UVs should be flipped.
-     * @return The computed {@link SpriteSheetUV} bounding coordinates.
-     */
     public static SpriteSheetUV calculateSpriteSheetUV(float progress, TrailLayer.TrailAnimationConfig animation, boolean flip) {
         if (animation == null || animation.columns <= 0 || animation.rows <= 0) {
             float u0 = flip ? 1.0f : 0.0f;
@@ -88,16 +68,6 @@ public class TrailRenderingHelper {
         return new SpriteSheetUV(u0, u1, v0, v1);
     }
 
-    /**
-     * Calculates the horizontal U coordinate for a trail point based on arc distance,
-     * reference length, and UV mapping mode.
-     *
-     * @param arcDist Cumulative arc distance of this point from swing start.
-     * @param bladeDist Cumulative arc distance of the blade (newest point).
-     * @param refLength Reference length of the full attack arc.
-     * @param mode The {@link TrailUvMode} to apply.
-     * @return The clamped U coordinate between 0.0 and 1.0.
-     */
     public static float calculateTrailU(float arcDist, float bladeDist, float refLength, TrailUvMode mode) {
         if (refLength <= 0.0001f) refLength = 0.0001f;
         float u;
@@ -110,10 +80,6 @@ public class TrailRenderingHelper {
         return Mth.clamp(u, 0.0f, 1.0f);
     }
 
-    /**
-     * Backwards-compatible overload. Note: 3D trails do not invert UV coordinates with isMirrored,
-     * as ribbon geometry is oriented in 3D world space along the blade trajectory.
-     */
     public static float calculateTrailU(float arcDist, float bladeDist, float refLength, TrailUvMode mode, boolean isMirrored) {
         return calculateTrailU(arcDist, bladeDist, refLength, mode);
     }
@@ -121,40 +87,19 @@ public class TrailRenderingHelper {
     private static boolean cachedIsBothHands = false;
     private static WeaponTrailOverride cachedTrailParticle = null;
 
-    /**
-     * Caches visual attack configurations for weapon trails.
-     *
-     * @param isBothHands Whether both hands are utilized in the attack.
-     * @param trailParticle The custom weapon trail override if defined.
-     */
     public static void cacheAttackVisuals(boolean isBothHands, WeaponTrailOverride trailParticle) {
         cachedIsBothHands = isBothHands;
         cachedTrailParticle = trailParticle;
     }
 
-    /**
-     * @return True if the cached attack involves both hands.
-     */
     public static boolean isCachedBothHands() {
         return cachedIsBothHands;
     }
 
-    /**
-     * @return The cached weapon trail override descriptor.
-     */
     public static WeaponTrailOverride getCachedTrailParticle() {
         return cachedTrailParticle;
     }
 
-    /**
-     * Resolves a texture variant from a candidate list using a synchronized variation index.
-     * Ensures companion layers with matching texture variation counts always align consistently.
-     *
-     * @param textures List of candidate texture locations.
-     * @param variationIndex Synchronized variation index rolled for this effect event.
-     * @param fallback Fallback texture if the candidate list is empty or null.
-     * @return The selected {@link ResourceLocation}.
-     */
     public static ResourceLocation resolveSynchronizedTexture(List<ResourceLocation> textures, int variationIndex, ResourceLocation fallback) {
         if (textures == null || textures.isEmpty()) {
             return fallback;
@@ -162,27 +107,10 @@ public class TrailRenderingHelper {
         return textures.get(Math.floorMod(variationIndex, textures.size()));
     }
 
-    /**
-     * Resolves the active weapon trail override for the player.
-     *
-     * @param player The attacking player.
-     * @return The active {@link WeaponTrailOverride}.
-     */
     public static WeaponTrailOverride getActiveTrailOverride(Player player) {
         return cachedTrailParticle;
     }
 
-    /**
-     * Renders impact trail particles at the contact point when an attack successfully strikes an entity.
-     *
-     * @param player The attacking player.
-     * @param candidate The hit entity.
-     * @param exactHitPos Exact hit location in world space.
-     * @param lastTip Previous frame blade tip.
-     * @param currentBase Current frame blade base.
-     * @param currentTip Current frame blade tip.
-     * @param isLeftHand True if offhand attack.
-     */
     public static void renderImpactTrail(
             Player player,
             Entity candidate,
@@ -251,28 +179,8 @@ public class TrailRenderingHelper {
         );
     }
 
-    /**
-     * Data record collecting terrain slice collision information during block intersection checks.
-     *
-     * @param hitPos The intersection point on the block face.
-     * @param face The block face that was intercepted.
-     * @param blockPos The block coordinate.
-     * @param blockAABB The bounding box of the block collision.
-     * @param blockColor Evaluated darkened color based on the block texture/map color.
-     */
     public record TerrainSliceHit(Vec3 hitPos, Direction face, BlockPos blockPos, AABB blockAABB, int blockColor) {}
 
-    /**
-     * Evaluates whether an intersection with a block qualifies for a vertical-face terrain slice ribbon,
-     * and appends it to the hit list if eligible.
-     *
-     * @param level The current level.
-     * @param mutablePos Block position.
-     * @param exactHitPos Intersection point.
-     * @param blockAABB Block collision bounds.
-     * @param frameHits Target list collecting slice hits.
-     * @return True if a new slice hit was added.
-     */
     public static boolean tryCollectTerrainSliceHit(
             Level level,
             BlockPos.MutableBlockPos mutablePos,
@@ -295,14 +203,6 @@ public class TrailRenderingHelper {
         return false;
     }
 
-    /**
-     * Spawns terrain slice ribbon particles by intersecting the blade's sweep quad with each impacted block face.
-     *
-     * @param player The attacking player.
-     * @param isLeftHand Whether the offhand weapon caused the slice.
-     * @param hits The collected slice hits for this frame.
-     * @param sweepQuad 4-vertex quad of the swept blade [lastBase, lastTip, currentTip, currentBase].
-     */
     public static void spawnTerrainSlice(Player player, boolean isLeftHand, List<TerrainSliceHit> hits, Vector3f[] sweepQuad) {
         if (hits.isEmpty()) return;
 
@@ -346,14 +246,6 @@ public class TrailRenderingHelper {
         TrailSystem.appendSurfaceTrailSegments(player, attackItem, segments, sliceThickness, trailOverride);
     }
 
-    /**
-     * Calculates intersection points between a planar polygon quad and an infinite 3D plane.
-     *
-     * @param quad 4 vertices of the polygon.
-     * @param planeP A point on the plane.
-     * @param planeN The normal vector of the plane.
-     * @return List of intersection points.
-     */
     public static List<Vector3f> getQuadPlaneIntersections(Vector3f[] quad, Vector3f planeP, Vector3f planeN) {
         List<Vector3f> points = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
@@ -372,15 +264,6 @@ public class TrailRenderingHelper {
         return points;
     }
 
-    /**
-     * Clips a 3D line segment to the 2D rectangular bounds of a specific block face.
-     *
-     * @param p1 Segment start point.
-     * @param p2 Segment end point.
-     * @param aabb The block bounding box.
-     * @param face The block face.
-     * @return Array of two points [clippedStart, clippedEnd], or null if outside.
-     */
     public static Vec3[] clipLineSegmentToFace(Vec3 p1, Vec3 p2, AABB aabb, Direction face) {
         float u0, v0, u1, v1, uMin, uMax, vMin, vMax;
 
@@ -429,13 +312,6 @@ public class TrailRenderingHelper {
         return null;
     }
 
-    /**
-     * Determines which face of a block AABB is closest to the given contact position.
-     *
-     * @param exactHitPos Contact coordinate.
-     * @param blockAABB Block collision bounding box.
-     * @return The closest {@link Direction} face, or null.
-     */
     public static Direction determineFace(Vec3 exactHitPos, AABB blockAABB) {
         double x = exactHitPos.x;
         double y = exactHitPos.y;
@@ -589,22 +465,6 @@ public class TrailRenderingHelper {
         }
     }
 
-    /**
-     * Applies air resistance anchoring to a point in world space.
-     * With airResistance = 0.0, the point translates to follow the entity's current pose.
-     * If followYaw is true, it also rotates horizontally with the entity's yaw.
-     * If followYaw is false (e.g. for SLASH attacks), horizontal entity rotation expands the trail into a wide sweep arc.
-     * With airResistance = 1.0, the point remains completely frozen in world space.
-     *
-     * @param point The original world-space position.
-     * @param recordedOrigin The entity world-space position when the point was created.
-     * @param recordedYaw The entity yaw in degrees when the point was created.
-     * @param currentOrigin The current entity world-space position.
-     * @param currentYaw The current entity yaw in degrees.
-     * @param airResistance The air resistance factor [0.0 = full follow, 1.0 = world fixed].
-     * @param followYaw Whether horizontal yaw rotation of the entity should be followed.
-     * @return The adjusted 3D world position.
-     */
     public static Vector3f applyAirResistance(
             Vector3f point,
             Vector3f recordedOrigin,
@@ -634,17 +494,6 @@ public class TrailRenderingHelper {
         return targetOrigin.add(rel);
     }
 
-    /**
-     * Applies air resistance anchoring to a point in world space with default yaw following.
-     *
-     * @param point The original world-space position.
-     * @param recordedOrigin The entity world-space position when the point was created.
-     * @param recordedYaw The entity yaw in degrees when the point was created.
-     * @param currentOrigin The current entity world-space position.
-     * @param currentYaw The current entity yaw in degrees.
-     * @param airResistance The air resistance factor [0.0 = full follow, 1.0 = world fixed].
-     * @return The adjusted 3D world position.
-     */
     public static Vector3f applyAirResistance(
             Vector3f point,
             Vector3f recordedOrigin,
@@ -656,14 +505,6 @@ public class TrailRenderingHelper {
         return applyAirResistance(point, recordedOrigin, recordedYaw, currentOrigin, currentYaw, airResistance, true);
     }
 
-    /**
-     * Resolves the smooth, sub-frame 3D world position of an entity at the current render frame.
-     * In first-person for the client player, returns the exact camera position to eliminate jitter.
-     *
-     * @param entity The entity to sample.
-     * @param partialTick The sub-frame progress between ticks.
-     * @return The smoothly interpolated world position.
-     */
     public static Vector3f getSmoothEntityPosition(Entity entity, float partialTick) {
         if (entity == null) {
             return new Vector3f();
@@ -679,14 +520,6 @@ public class TrailRenderingHelper {
         return new Vector3f((float) x, (float) y, (float) z);
     }
 
-    /**
-     * Resolves the smooth horizontal yaw rotation of an entity at the current render frame.
-     * In first-person for the client player, returns the exact camera yaw to eliminate lag.
-     *
-     * @param entity The entity to sample.
-     * @param partialTick The sub-frame progress between ticks.
-     * @return The smoothly interpolated horizontal yaw in degrees.
-     */
     public static float getSmoothEntityYaw(Entity entity, float partialTick) {
         if (entity == null) {
             return 0.0f;
@@ -701,14 +534,6 @@ public class TrailRenderingHelper {
         return Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
     }
 
-    /**
-     * Finds the index of the first distortion/refraction layer in a layer stack.
-     * With an external shaderpack, layers after this index must be drawn after the
-     * distortion pass (at AFTER_LEVEL) so the refraction does not warp them.
-     *
-     * @param layers The ordered layer stack.
-     * @return The index of the first distortion layer, or {@link Integer#MAX_VALUE} if none.
-     */
     public static int findFirstDistortionLayerIndex(List<TrailSystem.LayerState> layers) {
         if (layers == null) {
             return Integer.MAX_VALUE;
@@ -722,10 +547,6 @@ public class TrailRenderingHelper {
         return Integer.MAX_VALUE;
     }
 
-    /**
-     * Scales a trail ribbon cross-section ({@code base} to {@code tip}) uniformly around its midpoint.
-     * Supports both tapering down to zero ({@code scale < 1}) and expanding outward ({@code scale > 1}).
-     */
     public static void scaleRibbonCrossSection(Vector3f base, Vector3f tip, float scale) {
         if (Math.abs(scale - 1.0f) <= 1e-4f) {
             return;
@@ -741,14 +562,6 @@ public class TrailRenderingHelper {
         tip.z = centerZ + (tip.z - centerZ) * scale;
     }
 
-    /**
-     * Smooths a trajectory of trail points using a weighted Laplacian / Chaikin corner-cutting kernel (0.25 / 0.50 / 0.25)
-     * to eliminate sharp polygonal angles and transform piecewise line bends into continuous, rounded arcs.
-     *
-     * @param points The raw list of trail points.
-     * @param iterations Number of smoothing passes (typically 2).
-     * @return A new list of smoothed trail points.
-     */
     public static List<TrailPoint> smoothTrailPoints(List<TrailPoint> points, int iterations) {
         if (points == null || points.size() < 3 || iterations <= 0) {
             return points != null ? new ArrayList<>(points) : new ArrayList<>();
@@ -789,18 +602,6 @@ public class TrailRenderingHelper {
         return current;
     }
 
-    /**
-     * Calculates an interpolated 3D position along a Centripetal Catmull-Rom spline (alpha = 0.5).
-     * Unlike uniform Catmull-Rom, the centripetal formulation is mathematically proven
-     * to eliminate cusps, self-intersections, and overshoot kinks across non-uniform point spacing.
-     *
-     * @param p0 Previous control point.
-     * @param p1 Start of the active segment (at t = 0).
-     * @param p2 End of the active segment (at t = 1).
-     * @param p3 Next control point.
-     * @param t Interpolation parameter in the range [0.0, 1.0].
-     * @return The interpolated 3D point in segment p1 -> p2.
-     */
     public static Vector3f centripetalCatmullRom(Vector3f p0, Vector3f p1, Vector3f p2, Vector3f p3, float t) {
         float d01 = (float) Math.sqrt(p0.distance(p1));
         float d12 = (float) Math.sqrt(p1.distance(p2));

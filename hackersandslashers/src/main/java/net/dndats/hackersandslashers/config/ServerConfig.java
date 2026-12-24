@@ -21,7 +21,6 @@ public class ServerConfig {
     // Critical Hit Settings
     public static final ModConfigSpec.BooleanValue DISABLE_DEFAULT_CRITICAL;
 
-
     // Aggro Settings
     public static final ModConfigSpec.DoubleValue AGGRO_LEADER_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue TAUNT_APPLIED_WEIGHT;
@@ -73,7 +72,6 @@ public class ServerConfig {
                .push("Critical Hit Settings");
         DISABLE_DEFAULT_CRITICAL = BUILDER.define("disable_default_critical", true);
         BUILDER.pop();
-
 
         BUILDER.comment("────────────────────────────────────────────────────────────────\n\n" +
                         "⚔ Aggro Settings\n\n" +

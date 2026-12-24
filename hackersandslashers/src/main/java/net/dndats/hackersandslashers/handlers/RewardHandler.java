@@ -15,14 +15,10 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class RewardHandler {
 
-    /**
-     * Tracks mobs that had their XP replaced by RewardOrbs this tick.
-     * Uses a WeakHashMap to avoid memory leaks if entities aren't cleaned up.
-     */
+    // WeakHashMap avoids leaking unloaded mob instances
     private static final Set<Mob> groupRewardedMobs =
             Collections.newSetFromMap(new WeakHashMap<>());
 

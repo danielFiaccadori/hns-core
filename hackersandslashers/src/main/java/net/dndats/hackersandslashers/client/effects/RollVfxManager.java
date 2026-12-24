@@ -76,13 +76,6 @@ public class RollVfxManager {
         }
     }
 
-    /**
-     * Initializes the roll VFX tracker for the player, resetting distance accumulation
-     * and spawning the first pair of spikes immediately at the roll origin.
-     *
-     * @param player  The player initiating the dodge roll.
-     * @param impulse The initial movement impulse vector applied to the player.
-     */
     public static void startRoll(Player player, Vec3 impulse) {
         if (player == null ||
             !player.isSprinting() ||
@@ -106,12 +99,6 @@ public class RollVfxManager {
         spawnPair(player.level(), player.position(), rollDirection, 0.0f);
     }
 
-    /**
-     * Updates the displacement distance for an ongoing roll and spawns new spike pairs
-     * whenever the accumulated horizontal movement exceeds the randomized interval.
-     *
-     * @param player The rolling player.
-     */
     public static void tickRoll(Player player) {
         if (!activeRoll || player == null || rollDirection == null) return;
 
@@ -138,18 +125,10 @@ public class RollVfxManager {
         lastRollPos = currentPos;
     }
 
-    /**
-     * Checks if a ground spike VFX sequence is actively tracking.
-     *
-     * @return true if currently active
-     */
     public static boolean isActive() {
         return activeRoll;
     }
 
-    /**
-     * Concludes the active roll state tracking for the player.
-     */
     public static void endRoll() {
         activeRoll = false;
         lastRollPos = null;
@@ -158,16 +137,6 @@ public class RollVfxManager {
         totalDistanceTraveled = 0.0;
     }
 
-    /**
-     * Spawns a synchronized pair of ground spikes flanking the player's movement line,
-     * rotated outward at 45 degrees, sized according to the roll trajectory curve,
-     * and tinted by the underlying terrain map color.
-     *
-     * @param level        The client world level.
-     * @param playerPos    The center position of the player on the path.
-     * @param moveDir      The horizontal direction of the roll.
-     * @param rollProgress Normalized progress of the roll from 0.0 to 1.0.
-     */
     public static void spawnPair(Level level, Vec3 playerPos, Vec3 moveDir, float rollProgress) {
         if (level == null || moveDir == null) return;
 
@@ -192,15 +161,6 @@ public class RollVfxManager {
         activeSpikes.add(new SpikeInstance(rightPos, rightTangent, rightGroundY, width, height, rightColor[0], rightColor[1], rightColor[2], false, now, LIFETIME_MS));
     }
 
-    /**
-     * Renders all active ground spike quads with the animated 3-frame flipbook progression,
-     * linear opacity fade-out, terrain color tinting, and double-sided translucency.
-     *
-     * @param poseStack    The current pose stack.
-     * @param bufferSource The multi buffer source.
-     * @param camera       The main camera.
-     * @param partialTick  The frame partial tick.
-     */
     public static void render(PoseStack poseStack, MultiBufferSource bufferSource, Camera camera, float partialTick) {
         if (activeSpikes.isEmpty()) return;
 
@@ -302,15 +262,6 @@ public class RollVfxManager {
         poseStack.popPose();
     }
 
-    /**
-     * Determines the surface ground height at the specified coordinates by querying block collision shapes.
-     *
-     * @param level  The world level.
-     * @param x      Target X position.
-     * @param startY Approximate starting Y level.
-     * @param z      Target Z position.
-     * @return Snapped Y coordinate on top of the supporting block surface.
-     */
     public static double snapToGround(Level level, double x, double startY, double z) {
         if (level == null) return startY + 0.02;
 
@@ -326,15 +277,6 @@ public class RollVfxManager {
         return startY + 0.02;
     }
 
-    /**
-     * Samples the supporting terrain color at the given location and applies desaturation and tone adjustments.
-     *
-     * @param level  The world level.
-     * @param x      X coordinate of the spike.
-     * @param startY Starting Y coordinate.
-     * @param z      Z coordinate of the spike.
-     * @return Normalized RGB array [r, g, b].
-     */
     public static float[] sampleTerrainColor(Level level, double x, double startY, double z) {
         if (level == null) return new float[]{1.0F, 1.0F, 1.0F};
 

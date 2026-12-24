@@ -1,0 +1,97 @@
+fightstyle {
+    setup {
+        stances {
+                onIdle {
+                    thirdPerson = "hackersandslashers:hns_katana_idle"
+                    firstPerson = "hackersandslashers:hns_katana_idle_fp"
+                }
+                onWalk = "hackersandslashers:hns_katana_walk"
+                onSprint = "hackersandslashers:hns_katana_sprint"
+                onDefense = "hackersandslashers:hns_katana_parry"
+                onRoll = "hackersandslashers:roll_front"
+                mounted {
+                    onIdle = "hackersandslashers:one_handed_mounted_idle"
+                    onWalk = "hackersandslashers:one_handed_mounted_walk"
+                    onSprint = "hackersandslashers:one_handed_mounted_sprint"
+                }
+                onAirRoll = "hackersandslashers:roll_front"
+            }
+
+        moveset {
+            onBasicAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_katana_leftswing"
+                        hitType = "SLASH"
+                        attackMovespeedReduction {
+                            preAttack = 0.0
+                            duringAttack = 0.0
+                            postAttack = 0.0
+                        }
+                        damageMultiplier = "1.0"
+                        haste = "1"
+                        weaponVfx = trail_katana
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "katana_swing1.ogg"
+                            ]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_katana_rightswing"
+                        hitType = "SLASH"
+                        attackMovespeedReduction {
+                            preAttack = 0.0
+                            duringAttack = 0.0
+                            postAttack = 0.0
+                        }
+                        damageMultiplier = "1.0"
+                        haste = "1"
+                        weaponVfx = trail_katana
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "katana_swing2.ogg"
+                            ]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+            ]
+            onMountedAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1.0"
+                        haste = "0.8"
+                        weaponVfx = trail_katana
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "katana_swing.ogg1"
+                            ]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+            ]
+        }
+    }
+}

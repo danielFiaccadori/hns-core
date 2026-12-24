@@ -14,13 +14,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Procedural inertia and airborne drag modifier for weapon-wielding arms in third-person.
- *
- * Utilizes JOML Quaternions to apply vertical arm lift and balance flaring in Parent Space (Torso),
- * guaranteeing that limbs lift upwards relative to the character body regardless of idle rotation.
- * The magnitude of vertical lift is dynamically scaled by weapon handling weight from .hns scripts.
- */
 public class WeaponInertiaModifier extends AbstractModifier {
     private final AbstractClientPlayer player;
 

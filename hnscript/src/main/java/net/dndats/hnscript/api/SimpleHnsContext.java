@@ -8,9 +8,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.Map;
 
-/**
- * Default standalone {@link HnsActionContext} record used when no host-specialized context is provided.
- */
 public record SimpleHnsContext(
         @Nullable Player player,
         @Nullable Entity target,

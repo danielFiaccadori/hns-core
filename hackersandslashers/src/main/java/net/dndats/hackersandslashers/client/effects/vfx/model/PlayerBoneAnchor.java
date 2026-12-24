@@ -9,10 +9,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Polymorphic mapping between Blockbench Bedrock player rig bone names and
- * vanilla {@link PlayerModel} bones, including each anchor's Bedrock-space pivot reference.
- */
 public enum PlayerBoneAnchor {
     ROOT(0.0f, 24.0f, 0.0f, false, model -> null, "root", "bb_main"),
     HEAD(0.0f, 24.0f, 0.0f, true, model -> model.head, "head", "bipedhead"),
@@ -51,9 +47,6 @@ public enum PlayerBoneAnchor {
         this.aliases = aliases;
     }
 
-    /**
-     * Resolves a bone name to its corresponding player anchor, or null if it is not a template rig bone.
-     */
     public static PlayerBoneAnchor fromBoneName(String boneName) {
         if (boneName == null || boneName.isBlank()) {
             return null;
@@ -61,16 +54,10 @@ public enum PlayerBoneAnchor {
         return ALIAS_LOOKUP.get(boneName.toLowerCase(Locale.ROOT).trim());
     }
 
-    /**
-     * Returns true if the given bone name belongs to the standard Blockbench player rig template.
-     */
     public static boolean isTemplateRigBone(String boneName) {
         return fromBoneName(boneName) != null;
     }
 
-    /**
-     * Resolves the corresponding runtime {@link ModelPart} from a {@link PlayerModel}, or null for {@link #ROOT}.
-     */
     public ModelPart resolveModelPart(PlayerModel<?> playerModel) {
         if (playerModel == null) {
             return null;
@@ -90,9 +77,6 @@ public enum PlayerBoneAnchor {
         return refZ;
     }
 
-    /**
-     * Returns true when VFX attached to this anchor should inherit PAL's whole-player {@code body} bone transform.
-     */
     public boolean inheritsPalBody() {
         return inheritsPalBody;
     }

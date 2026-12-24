@@ -20,7 +20,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.world.entity.Entity;
 import java.util.ArrayList;
 
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ProjectileTrailSystem {
 

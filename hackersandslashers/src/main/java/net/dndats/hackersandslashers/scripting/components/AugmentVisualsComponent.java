@@ -7,9 +7,6 @@ import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
-/**
- * Component holding optional visual presentation overrides for an augment ({@link RuneDefinition}).
- */
 @HnsComponent(
         value = "augmentVisuals",
         targets = {RuneDefinition.class},

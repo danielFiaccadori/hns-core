@@ -12,10 +12,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Data attachment storing numeric pools and last-use timestamps for data-driven HnScript
- * {@code resource { ... }} definitions on players.
- */
 public class CustomResourcesData implements INBTSerializable<CompoundTag> {
 
     private final Map<String, Float> values = new ConcurrentHashMap<>();

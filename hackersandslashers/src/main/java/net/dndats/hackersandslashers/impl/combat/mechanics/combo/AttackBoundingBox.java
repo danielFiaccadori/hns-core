@@ -44,7 +44,6 @@ public class AttackBoundingBox {
                 (float)(other.center.z - this.center.z)
         );
 
-
         Vector3f[] axesA = new Vector3f[] {
                 new Vector3f(), new Vector3f(), new Vector3f()
         };

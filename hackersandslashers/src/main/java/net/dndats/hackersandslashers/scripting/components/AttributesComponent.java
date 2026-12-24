@@ -13,9 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Component storing attribute modifiers attachable to items, augments, or other scriptable objects.
- */
 @HnsComponent(
         value = "attributes",
         targets = {ItemScriptableObject.class},
@@ -58,9 +55,6 @@ public class AttributesComponent implements ScriptComponent {
         }
     }
 
-    /**
-     * Populates modifier entries from an object map or array of modifier declarations.
-     */
     @HnsPostLoad
     public void parseFromElement(JsonElement element) {
         this.modifiers.clear();

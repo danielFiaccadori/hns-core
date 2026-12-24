@@ -188,7 +188,7 @@ public class InventoryTabButton extends Button {
         guiGraphics.fill(x + 1, topY + 2, x + 3, trimBottom, trimColor);
         guiGraphics.fill(x + TAB_WIDTH - 3, topY + 2, x + TAB_WIDTH - 1, trimBottom, trimColor);
 
-        // Interior stone fill bridges seamlessly into the panel interior
+        // Interior stone fill bridges into the panel interior
         int fillBottom = this.selected ? panelTopY + 4 : y + TAB_HEIGHT;
         guiGraphics.fill(x + 3, topY + 2, x + TAB_WIDTH - 3, topY + 3, trimColor);
         guiGraphics.fill(x + 3, topY + 3, x + TAB_WIDTH - 3, fillBottom, fillColor);

@@ -25,10 +25,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * In-memory virtual resource pack providing dynamic audio and texture streams directly
- * to Minecraft's SoundManager, OpenAL sound engine, and TextureManager.
- */
 public class VirtualPackResources implements PackResources {
 
     public static final String PACK_ID = "hns_virtual_assets";

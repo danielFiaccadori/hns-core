@@ -22,11 +22,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Abstract reload listener for HnScript systems.
- * Scans for {@code .hns} script files strictly inside {@code data/<namespace>/scripts/},
- * matching declared root object types and deriving the default resource identifier from the filename.
- */
 public abstract class HnsScriptReloadListener extends SimplePreparableReloadListener<Map<ResourceLocation, JsonElement>> {
 
     public static final String SCRIPTS_ROOT_DIRECTORY = "scripts";
@@ -58,20 +53,10 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         return this.parsedScripts.get(id);
     }
 
-    /**
-     * Returns an immutable snapshot of all raw {@code .hns} script sources loaded during the last prepare phase.
-     *
-     * @return Map of normalized script IDs to raw UTF-8 script source text.
-     */
     public Map<ResourceLocation, String> getRawHnsSourcesSnapshot() {
         return Map.copyOf(this.rawHnsSources);
     }
 
-    /**
-     * Returns an immutable snapshot mapping each normalized script ID to its original datapack file path.
-     *
-     * @return Map of normalized script IDs to original {@code sourceName} strings.
-     */
     public Map<ResourceLocation, String> getParsedSourceNamesSnapshot() {
         Map<ResourceLocation, String> sourceNames = new HashMap<>(this.parsedScripts.size());
         this.parsedScripts.forEach((id, parsed) -> {
@@ -82,30 +67,11 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         return Map.copyOf(sourceNames);
     }
 
-    /**
-     * Resolves the canonical {@link ResourceLocation} ID for a discovered script file.
-     * Defaults to namespace + simple filename without extension, and can be overridden by loaders
-     * that preserve relative subdirectories (e.g. {@code moves/mobs/zombie_attack}).
-     *
-     * @param fileLocation  Full resource path inside the datapack.
-     * @param baseDirectory Directory prefix currently being scanned.
-     * @return Normalized script identifier.
-     */
     protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
         String simpleName = HnsParserHelper.extractSimpleFileName(fileLocation.getPath());
         return ResourceLocation.fromNamespaceAndPath(fileLocation.getNamespace(), simpleName);
     }
 
-    /**
-     * Hook invoked when multiple {@code .hns} scripts resolve to the same {@link ResourceLocation} ID.
-     * Loaders with priority-based overrides (such as {@link MobBehaviorOverrideLoader}) can override this
-     * to keep whichever entry carries higher priority instead of emitting a duplicate warning.
-     *
-     * @param scriptId   Resolved target identifier.
-     * @param existing   Already staged root JSON object.
-     * @param candidate  Newly discovered root JSON object.
-     * @return {@code true} to replace the existing entry with {@code candidate}.
-     */
     protected boolean shouldReplaceDuplicateEntry(
             ResourceLocation scriptId,
             JsonObject existing,
@@ -114,34 +80,14 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         return true;
     }
 
-    /**
-     * Whether duplicate script IDs resolving from multiple paths should emit a diagnostic warning.
-     */
     protected boolean warnOnDuplicateScriptId() {
         return true;
     }
 
-    /**
-     * Resolves a script ID relative to the scanned directory, preserving nested subfolder paths
-     * when the resource resides under any candidate prefix (including {@code scripts/<dir>})
-     * and falling back to the simple filename otherwise.
-     *
-     * @param fileLocation  Full resource path inside the datapack.
-     * @param baseDirectory Primary directory prefix to strip if present.
-     * @return Subpath-preserving resource identifier.
-     */
     protected static ResourceLocation resolveRelativeScriptId(ResourceLocation fileLocation, String baseDirectory) {
         return resolveRelativeScriptId(fileLocation, new String[]{baseDirectory});
     }
 
-    /**
-     * Resolves a script ID relative to the first matching prefix among {@code baseDirectories}
-     * (checking both {@code scripts/<dir>} and {@code <dir>}), preserving nested subfolder paths.
-     *
-     * @param fileLocation    Full resource path inside the datapack.
-     * @param baseDirectories Candidate directory prefixes to strip.
-     * @return Subpath-preserving resource identifier.
-     */
     protected static ResourceLocation resolveRelativeScriptId(ResourceLocation fileLocation, String... baseDirectories) {
         String stripped = HnsParserHelper.stripScriptExtension(fileLocation.getPath());
         if (baseDirectories != null) {
@@ -224,13 +170,6 @@ public abstract class HnsScriptReloadListener extends SimplePreparableReloadList
         return result;
     }
 
-    /**
-     * Atomically reconciles a concurrent target map with newly loaded entries without clearing it first,
-     * preventing readers on other threads from observing an empty window during datapack reloads.
-     *
-     * @param target   Concurrent map exposed to runtime/render callers.
-     * @param incoming Newly prepared entries from the reload phase.
-     */
     public static <K, V> void replaceMapContents(Map<K, V> target, Map<K, V> incoming) {
         target.putAll(incoming);
         target.keySet().retainAll(incoming.keySet());

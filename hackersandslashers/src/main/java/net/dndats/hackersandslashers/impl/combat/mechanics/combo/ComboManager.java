@@ -93,17 +93,10 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.lwjgl.glfw.GLFW;
 
-// ░█▀▀░█▀█░█▄█░█▀▄░█▀█░░░█▄█░█▀█░█▀█░█▀█░█▀▀░█▀▀░█▀▄
-// ░█░░░█░█░█░█░█▀▄░█░█░░░█░█░█▀█░█░█░█▀█░█░█░█▀▀░█▀▄
-// ░▀▀▀░▀▀▀░▀░▀░▀▀░░▀▀▀░░░▀░▀░▀░▀░▀░▀░▀░▀░▀▀▀░▀▀▀░▀░▀
-
 public class ComboManager {
 
     private static final Map<Integer, ClientCombatState> STATES = new ConcurrentHashMap<>();
 
-    /**
-     * Retrieves or creates the client combat state for the specified player.
-     */
     public static ClientCombatState getState(Player player) {
         if (player == null) return new ClientCombatState();
         return STATES.computeIfAbsent(player.getId(), k -> new ClientCombatState());
@@ -113,9 +106,6 @@ public class ComboManager {
     private static final int POWER_ATTACK_HOLD_TICKS = 7;
     public static final float FLURRY_SPEED_THRESHOLD = 12.0f;
 
-    /**
-     * Checks whether an item stack is categorized strictly as a combat weapon rather than a tool.
-     */
     private static boolean isStrictlyWeapon(ItemStack item) {
         if (item.isEmpty()) return false;
         
@@ -123,9 +113,6 @@ public class ComboManager {
         return override != null && override.itemCategory == ItemCategory.WEAPON;
     }
 
-    /**
-     * Intercepts mouse attack button presses and releases to dispatch basic attacks, power charges, or break-free attempts.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void handleInput(InputEvent.MouseButton.Pre event) {
         if (ClientUtils.getClientPlayer() == null || ClientUtils.hasScreen()) return;
@@ -208,7 +195,6 @@ public class ComboManager {
                         state.isNextAttackPowerAttack = false;
                         state.resetCharge();
                     } else if (holdDurationTicks < POWER_ATTACK_HOLD_TICKS) {
-                        // Basic attack ↴
                         state.isNextAttackPowerAttack = false;
                         ClientUtils.invokeStartAttack();
                         state.resetCharge();
@@ -220,9 +206,6 @@ public class ComboManager {
         }
     }
 
-    /**
-     * Cancels an active power attack charge and clears its associated animations and visual envelopments.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void cancelCharge(Player player) {
         if (player == null) return;
@@ -234,12 +217,6 @@ public class ComboManager {
         }
     }
 
-    /**
-     * Handles block click interactions for players holding combat items or grappling.
-     *
-     * @param player The local player interacting with a block.
-     * @return True if the block interaction should be canceled, false otherwise.
-     */
     @OnlyIn(Dist.CLIENT)
     public static boolean handleLeftClickBlock(Player player) {
         if (player == null) return false;
@@ -261,9 +238,6 @@ public class ComboManager {
         return false;
     }
 
-    /**
-     * Cancels any residual power attack charge state when vanilla attack is triggered.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void powerAttackBehavior() {
         Player player = ClientUtils.getClientPlayer();
@@ -274,11 +248,6 @@ public class ComboManager {
         state.resetCharge();
     }
 
-
-
-    /**
-     * Executes the next combo attack step (basic, ultimate, jump, bash, mounted, or grapple) for the local player.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void comboBehavior() {
         Player player = ClientUtils.getClientPlayer();
@@ -576,9 +545,6 @@ public class ComboManager {
         handleAttackLogic(player, step, move, attackTiming, state);
     }
 
-    /**
-     * Ticks client-side combat state, root motion trajectory, timeline events, and attack recovery resets.
-     */
     public static void handleComboReset(ClientTickEvent.Post event) {
         Player player = ClientUtils.getClientPlayer();
 
@@ -807,7 +773,6 @@ public class ComboManager {
                 }
             }
             state.currentLerpedMovespeedReduction = Mth.lerp(0.3f, state.currentLerpedMovespeedReduction, targetReduction);
-            // ---------------------------------
 
             // --- IMPULSE BRAKING & TARGET COLLISION ---
             if (state.activeImpulseBrakeOnHit) {
@@ -976,10 +941,6 @@ public class ComboManager {
     }
     private record AttackTiming(float animSpeed, int totalDurationTicks) {}
 
-    /**
-     * Evaluates normalized attack timeline instructions (or move window overrides) and dispatches
-     * attack window lifecycle callbacks, detached blade markers, and timeline sound cues.
-     */
     private static void processAttackTimeline(Player player, ClientCombatState state, @Nullable MoveDefinition move) {
         boolean hasOverride = move != null && move.attackWindowStart != null && move.attackWindowEnd != null;
         if (hasOverride) {
@@ -1054,10 +1015,6 @@ public class ComboManager {
         }
     }
 
-    /**
-     * Resolves synchronized animation playback speed and slowdown tick duration so animation
-     * pacing, hitbox window timing, and post-attack cancellation always stay consistent.
-     */
     private static AttackTiming resolveAttackTiming(
             Player player,
             @Nullable WeaponComboStep step,
@@ -1141,9 +1098,6 @@ public class ComboManager {
         return new AttackTiming(Mth.clamp(rawAnimSpeed, 0.1f, 10.0f), totalDurationTicks);
     }
 
-    /**
-     * Initializes attack slowdown timers, resets animation elapsed time, and prepares hitbox state for an attack.
-     */
     public static void handleAttackLogic(Player player, WeaponComboStep step, MoveDefinition move, AttackTiming attackTiming, ClientCombatState state) {
         int totalDuration = attackTiming.totalDurationTicks();
 
@@ -1171,9 +1125,6 @@ public class ComboManager {
         }
     }
 
-    /**
-     * Triggers the active attack hitbox, swing sounds, camera shake, and release events when the attack window opens.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void onAttackWindowStart(Player player) {
         if (!(player instanceof LocalPlayer localPlayer)) return;
@@ -1273,9 +1224,6 @@ public class ComboManager {
         }
     }
 
-    /**
-     * Closes the active attack hitbox window and resets jump-attack state.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void onAttackWindowEnd(Player player) {
         BladeTracker.stopAttackWindow();
@@ -1290,9 +1238,6 @@ public class ComboManager {
         }
     }
 
-    /**
-     * Computes the player movement input multiplier based on active root motion, attack slowdown, or power charge state.
-     */
     public static float getMovementMultiplier(Player player) {
         ClientCombatState state = getState(player);
         if (state.currentRootMotionAnim != null && state.hasRootMotionLockedYaw) {
@@ -1315,19 +1260,10 @@ public class ComboManager {
         return 1.0f;
     }
 
-    /**
-     * Checks whether the player is currently holding the attack input to charge a power attack.
-     */
     public static boolean isChargingPowerAttack(Player player) {
         return getState(player).pressStartTick != -1;
     }
 
-    /**
-     * Cancels an ongoing attack or charge in its startup phase (Feint).
-     * Halts animation playback, resets blade tracking, and restores player mobility.
-     *
-     * @param player The player performing the feint.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void performFeint(Player player) {
         if (player == null) return;
@@ -1362,12 +1298,6 @@ public class ComboManager {
         clearRootMotion(player, state);
     }
 
-    /**
-     * Executes a buffered attack or power attack, consuming the queue and setting a debounce lockout.
-     *
-     * @param player The local player executing the attack.
-     * @param state The local combat state.
-     */
     @OnlyIn(Dist.CLIENT)
     private static void executeBufferedAttack(Player player, ClientCombatState state) {
         if (state.isRolling) {
@@ -1407,13 +1337,6 @@ public class ComboManager {
         ClientUtils.invokeStartAttack();
     }
 
-    /**
-     * Buffers an attack or power attack into the input queue when an action lock prevents immediate execution.
-     * Enforces late buffer windows and short time-to-live to prevent ghost attacks.
-     *
-     * @param player The local player.
-     * @param isPowerAttack True if the queued attack should execute as a power attack.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void queueAttack(Player player, boolean isPowerAttack) {
         if (player == null) return;
@@ -1445,15 +1368,6 @@ public class ComboManager {
         state.queuedAttackTicks = Mth.clamp(Math.max(6, minWaitTicks + 3), 6, 20);
     }
 
-    /**
-     * Triggers one or more automatic attacks in quick succession.
-     * If the player is currently idle or in recovery, initiates the first strike immediately.
-     * Subsequent strikes are buffered to execute at the end of each attack window.
-     *
-     * @param player        The local player.
-     * @param count         Total number of attacks to execute.
-     * @param isPowerAttack Whether the attacks should be power attacks.
-     */
     @OnlyIn(Dist.CLIENT)
     public static void triggerAutoAttack(Player player, int count, boolean isPowerAttack) {
         if (player == null) return;
@@ -1481,10 +1395,6 @@ public class ComboManager {
         }
     }
 
-    /**
-     * Checks whether a resolved animation ID is actually loaded in Player Animation Library (PAL),
-     * preventing broken attack steps from triggering ghost hitboxes when no animation exists.
-     */
     @OnlyIn(Dist.CLIENT)
     public static boolean hasRegisteredAnimation(@Nullable String animationId) {
         if (animationId == null || animationId.isBlank()) {
@@ -1526,14 +1436,6 @@ public class ComboManager {
         return params;
     }
 
-    /**
-     * Executes a specific custom WeaponComboStep directly on the client,
-     * triggering animation, blade visual trails, attack logic, and network damage packets.
-     *
-     * @param player The acting player.
-     * @param step   The custom combo step definition.
-     * @return {@code true} if the step started successfully, or {@code false} if blocked or missing its animation.
-     */
     @OnlyIn(Dist.CLIENT)
     public static boolean executeCustomAttackStep(Player player, WeaponComboStep rawStep) {
         if (player == null || rawStep == null) return false;
@@ -1646,9 +1548,6 @@ public class ComboManager {
         return true;
     }
 
-    /**
-     * Initializes or clears root motion state on the player based on whether the animation defines a root_motion bone.
-     */
     private static void initializeRootMotion(
             Player player,
             ClientCombatState state,
@@ -1721,9 +1620,6 @@ public class ComboManager {
         clearRootMotion(player, state, false);
     }
 
-    /**
-     * Clears active root motion state, restoring gravity and optionally preserving horizontal exit momentum.
-     */
     private static void clearRootMotion(Player player, ClientCombatState state, boolean preserveHorizontalMomentum) {
         if (state.currentRootMotionAnim != null) {
             state.currentRootMotionAnim = null;

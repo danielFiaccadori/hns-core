@@ -1,0 +1,27 @@
+augment {
+    setup {
+        type = "FRAGMENT"
+        name = "&cFury Fragment"
+        colorModifier = "#FF4422"
+    }
+
+    runeTooltipNameDecorator = "data/hackersandslashers/icons/rune_flourish.png"
+
+    tooltip {
+        abilities = [
+            {
+                title = "&cFurious Might"
+                description = "&7Increases Attack Damage by &c+25%&7 while socketed."
+            }
+        ]
+    }
+
+    attributes = [
+        {
+            attribute = "minecraft:generic.attack_damage"
+            amount = 0.25
+            operation = "add_multiplied_base"
+        }
+    ]
+
+}

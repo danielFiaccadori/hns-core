@@ -1,0 +1,125 @@
+weapon_vfx {
+    setup {
+        layers = [
+            {
+                id = "magic_wither"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_smash.png"
+                ]
+                durationMultiplier = 3.0
+                renderParameters {
+                    textureSmoothing = true
+                    channels = fade_out
+                    opacity = 1.0
+                    color {
+                        time = 0.0
+                        colors = [
+                            "#ff3333",
+                            "#cc0000",
+                            "#800000"
+                        ]
+                        gradientRotation = 0.0
+                        next {
+                            time = 0.4
+                            colors = [
+                                "#800000",
+                                "#4d0000",
+                                "#260000"
+                            ]
+                            next {
+                                time = 0.8
+                                colors = [
+                                    "#1a0000",
+                                    "#0d0000",
+                                    "#000000"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                id = "motion"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_motion1.png",
+                    "hackersandslashers:textures/vfx/trail_motion2.png",
+                    "hackersandslashers:textures/vfx/trail_motion3.png"
+                ]
+                durationMultiplier = 0.5
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    opacity = 1.0
+                }
+            },
+            {
+                id = "base"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_smash.png"
+                ]
+                durationMultiplier = 0.5
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    opacity = 1.0
+                }
+            },
+            {
+                id = "fire_aspect_motion"
+                condition = "minecraft:fire_aspect"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_motion1.png",
+                    "hackersandslashers:textures/vfx/trail_motion2.png",
+                    "hackersandslashers:textures/vfx/trail_motion3.png"
+                ]
+                durationMultiplier = 1.0
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    opacity = 1.0
+                    color {
+                        time = 0.0
+                        colors = [
+                            "#ff9a36",
+                            "#ffdfa8",
+                            "#ffffff"
+                        ]
+                        gradientRotation = 0.0
+                        next {
+                            time = 0.5
+                            colors = [
+                                "#bd0000",
+                                "#ff9a36",
+                                "#ffdfa8"
+                            ]
+                            next {
+                                time = 0.8
+                                colors = [
+                                    "#4d0000",
+                                    "#802b00",
+                                    "#cc7a00"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+
+    impactParticles {
+        id = "impact"
+        textures = [
+            "hackersandslashers:textures/vfx/slash_impact_slice1.png",
+            "hackersandslashers:textures/vfx/slash_impact_slice2.png",
+            "hackersandslashers:textures/vfx/slash_impact_slice3.png"
+        ]
+        durationMultiplier = 0.1
+        scaleMultiplier = 1.0
+        renderParameters {
+            textureSmoothing = true
+            channels = additive_grow_fade
+            opacity = 1.0
+        }
+    }
+}

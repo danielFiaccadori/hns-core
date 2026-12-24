@@ -22,9 +22,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Stateless rendering and animation math helper for the FancyLogger 9-slice toast overlay.
- */
 @OnlyIn(Dist.CLIENT)
 public final class FancyToastRenderHelper {
 
@@ -104,31 +101,19 @@ public final class FancyToastRenderHelper {
     private FancyToastRenderHelper() {
     }
 
-    /**
-     * Builds a literal component styled with one of HnScript's custom pixel fonts.
-     */
     public static Component styled(String text, ResourceLocation fontLocation) {
         return Component.literal(text != null ? text : "").withStyle(Style.EMPTY.withFont(fontLocation));
     }
 
-    /**
-     * Measures the rendered pixel width of a component when scaled by {@code scale}.
-     */
     public static int measureScaledWidth(Font font, Component component, float scale) {
         return Mth.ceil(font.width(component) * scale);
     }
 
-    /**
-     * Splits a component into wrapped lines that fit within {@code maxPixelWidth} when rendered at {@code scale}.
-     */
     public static List<FormattedCharSequence> splitScaled(Font font, Component component, int maxPixelWidth, float scale) {
         int unscaledWidth = Math.max(30, Mth.floor(maxPixelWidth / Math.max(0.1f, scale)));
         return font.split(component, unscaledWidth);
     }
 
-    /**
-     * Renders a {@link Component} at a fractional scale using the PoseStack.
-     */
     public static void drawScaledComponent(
             GuiGraphics guiGraphics,
             Font font,
@@ -150,9 +135,6 @@ public final class FancyToastRenderHelper {
         pose.popPose();
     }
 
-    /**
-     * Renders a wrapped {@link FormattedCharSequence} line at a fractional scale using the PoseStack.
-     */
     public static void drawScaledSequence(
             GuiGraphics guiGraphics,
             Font font,
@@ -174,9 +156,6 @@ public final class FancyToastRenderHelper {
         pose.popPose();
     }
 
-    /**
-     * Renders a dynamically sized 9-slice background box with alpha blending.
-     */
     public static void drawNineSlice(
             GuiGraphics guiGraphics,
             ResourceLocation texture,
@@ -195,9 +174,6 @@ public final class FancyToastRenderHelper {
         drawNineSlice(guiGraphics, texture, x, y, width, height, texWidth, texHeight, cLeft, cTop, cRight, cBottom, 1.0f, 1.0f, 1.0f, alpha);
     }
 
-    /**
-     * Renders a dynamically sized 9-slice background box with RGB tint and alpha blending.
-     */
     public static void drawNineSlice(
             GuiGraphics guiGraphics,
             ResourceLocation texture,
@@ -247,9 +223,6 @@ public final class FancyToastRenderHelper {
         RenderSystem.disableBlend();
     }
 
-    /**
-     * Renders a centered, tinted, and smoothly scaled icon texture around exact screen center coordinates.
-     */
     public static void drawTintedIconCentered(
             GuiGraphics guiGraphics,
             ResourceLocation texture,
@@ -282,9 +255,6 @@ public final class FancyToastRenderHelper {
         pose.popPose();
     }
 
-    /**
-     * Resolves a concise uppercase label matching the Combat HUD keycap formatting for a {@link KeyMapping}.
-     */
     public static String formatKeyLabel(@Nullable KeyMapping keyMapping, String fallback) {
         if (keyMapping == null || keyMapping.isUnbound()) {
             return fallback;
@@ -314,9 +284,6 @@ public final class FancyToastRenderHelper {
         return modPrefix + baseLabel;
     }
 
-    /**
-     * Computes the rendered width of a 3-slice keyboard keycap badge for the given label and target height.
-     */
     public static float measureKeycapWidth(Font font, String label, float targetHeight) {
         Component styledLabel = styled(label, FONT_HEADER);
         int rawAdvanceWidth = font.width(styledLabel);
@@ -328,11 +295,6 @@ public final class FancyToastRenderHelper {
         return unscaledKeyWidth * badgeScale;
     }
 
-    /**
-     * Renders a scaled 3-slice keyboard keycap badge (matching the Combat HUD keybind style) with alpha support.
-     *
-     * @return The rendered width in GUI pixels.
-     */
     public static float drawKeycapBadge(
             GuiGraphics guiGraphics,
             Font font,
@@ -394,9 +356,6 @@ public final class FancyToastRenderHelper {
         return renderedWidth;
     }
 
-    /**
-     * Renders a horizontally stretchable 3-slice sprite region.
-     */
     public static void drawThreeSlice(
             GuiGraphics guiGraphics,
             ResourceLocation texture,
@@ -426,9 +385,6 @@ public final class FancyToastRenderHelper {
         }
     }
 
-    /**
-     * Frame-rate independent exponential damping towards a target value.
-     */
     public static float smoothDamp(float current, float target, float speed, float deltaSeconds) {
         if (Math.abs(target - current) < 0.0005f) {
             return target;
@@ -437,26 +393,17 @@ public final class FancyToastRenderHelper {
         return current + (target - current) * factor;
     }
 
-    /**
-     * Smooth deceleration easing curve.
-     */
     public static float easeOutCubic(float t) {
         float clamped = Mth.clamp(t, 0.0f, 1.0f);
         float inv = 1.0f - clamped;
         return 1.0f - inv * inv * inv;
     }
 
-    /**
-     * Smooth acceleration easing curve.
-     */
     public static float easeInCubic(float t) {
         float clamped = Mth.clamp(t, 0.0f, 1.0f);
         return clamped * clamped * clamped;
     }
 
-    /**
-     * Smooth overshoot easing curve for tactile slide-in animations.
-     */
     public static float easeOutBack(float t) {
         float clamped = Mth.clamp(t, 0.0f, 1.0f);
         float c1 = 1.35f;
@@ -465,9 +412,6 @@ public final class FancyToastRenderHelper {
         return 1.0f + c3 * p * p * p + c1 * p * p;
     }
 
-    /**
-     * Applies a normalized alpha multiplier (`0..1`) to an RGB or ARGB color integer.
-     */
     public static int withAlpha(int rgbOrArgb, float alphaMultiplier) {
         int baseAlpha = (rgbOrArgb >>> 24) & 0xFF;
         if (baseAlpha == 0) {
@@ -477,9 +421,6 @@ public final class FancyToastRenderHelper {
         return (finalAlpha << 24) | (rgbOrArgb & 0x00FFFFFF);
     }
 
-    /**
-     * Returns the primary accent color associated with an {@link FancyLogger.IssueSeverity}.
-     */
     public static int severityAccentColor(FancyLogger.IssueSeverity severity) {
         if (severity == null) {
             return 0xFFFF5252;

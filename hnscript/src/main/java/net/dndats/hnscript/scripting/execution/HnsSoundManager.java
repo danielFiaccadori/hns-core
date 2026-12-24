@@ -17,20 +17,11 @@ import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Centralized sound playback manager for HnScript.
- * <p>
- * Unifies declarative sound references and procedural {@code playSound} script actions through one
- * shared pipeline supporting canonical IDs, script-relative {@code .ogg} files, and inline Base64 Ogg Vorbis payloads.
- */
 public final class HnsSoundManager {
 
     private HnsSoundManager() {
     }
 
-    /**
-     * Built-in HnScript {@code playSound} action routing through the unified sound channel.
-     */
     @HnsAction(value = "playSound", supportsAudience = true, visualSafe = true)
     public static void playSoundAction(
             HnsActionContext context,
@@ -56,9 +47,6 @@ public final class HnsSoundManager {
         }
     }
 
-    /**
-     * Plays a sound anchored at {@code anchor} through the unified HnScript sound channel.
-     */
     public static void playSound(
             @Nullable Entity anchor,
             @Nullable String soundInput,
@@ -69,10 +57,6 @@ public final class HnsSoundManager {
         playSound(anchor, null, soundInput, null, volume, pitch, localOnly);
     }
 
-    /**
-     * Plays a sound anchored at {@code anchor}, resolving any script-relative {@code .ogg} or Base64 payload
-     * using {@code scriptSourceContext} when provided.
-     */
     public static void playSound(
             @Nullable Entity anchor,
             @Nullable ServerPlayer selfRecipient,
@@ -131,9 +115,6 @@ public final class HnsSoundManager {
         }
     }
 
-    /**
-     * Plays a sound at an explicit world coordinate on the server side (used e.g. for block/ground impacts).
-     */
     public static void playSoundAt(
             @Nullable Entity sourceEntity,
             double x,

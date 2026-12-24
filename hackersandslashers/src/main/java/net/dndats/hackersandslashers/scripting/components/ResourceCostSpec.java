@@ -11,11 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Reusable declarative resource cost model shared by {@link AbilityActivationComponent}
- * and {@code WeaponComboStep}. Supports single costs ({@code energy = 2.5}), fallback resource chains
- * ({@code "irons_spellbooks:mana" | "energy" = [25.0, 3.0]}), and {@code requireResource} policy flags.
- */
 public record ResourceCostSpec(
         List<CostClause> clauses,
         boolean requireResource
@@ -29,20 +24,12 @@ public record ResourceCostSpec(
             "requireResource"
     );
 
-    /**
-     * A single ordered fallback clause pairing candidate resource IDs with corresponding costs.
-     * Example: {@code "mod_x:mana" | "energy" = [25.0, 3.0]}.
-     */
     public record CostClause(List<String> resourceChain, List<Double> amounts) {
         public CostClause {
             resourceChain = resourceChain != null ? Collections.unmodifiableList(resourceChain) : List.of();
             amounts = amounts != null ? Collections.unmodifiableList(amounts) : List.of();
         }
 
-        /**
-         * Resolves the cost amount paired with candidate {@code index}, clamping to the final
-         * configured value when a single scalar is supplied for multiple candidates.
-         */
         public double amountAt(int index) {
             if (this.amounts.isEmpty()) {
                 return 0.0;
@@ -70,12 +57,6 @@ public record ResourceCostSpec(
         return this.clauses.isEmpty();
     }
 
-    /**
-     * Parses a {@link ResourceCostSpec} from a {@code cost { ... }} JSON block.
-     *
-     * @param costObj Raw JSON object of the {@code cost} section.
-     * @return Parsed specification, or {@link #EMPTY} if null/empty.
-     */
     public static ResourceCostSpec fromCostJson(@Nullable JsonObject costObj) {
         if (costObj == null) {
             return EMPTY;
@@ -111,9 +92,6 @@ public record ResourceCostSpec(
                 : new ResourceCostSpec(parsedClauses, requireResource);
     }
 
-    /**
-     * Extracts the direct or first-candidate energy cost for HUD or step inspection.
-     */
     public double extractEnergyCost() {
         for (CostClause clause : this.clauses) {
             for (int i = 0; i < clause.resourceChain().size(); i++) {
@@ -125,9 +103,6 @@ public record ResourceCostSpec(
         return 0.0;
     }
 
-    /**
-     * Extracts the direct or first-candidate Style Points cost for HUD display compatibility.
-     */
     public int extractStyleCost() {
         for (CostClause clause : this.clauses) {
             for (int i = 0; i < clause.resourceChain().size(); i++) {
@@ -139,11 +114,6 @@ public record ResourceCostSpec(
         return 0;
     }
 
-    /**
-     * Returns a copy of this cost specification with direct {@code hackersandslashers:style} clauses
-     * excluded so timed ultimates can drain Style Points gradually over their duration while still
-     * paying secondary resources (such as energy or mana) upfront.
-     */
     public ResourceCostSpec withoutPrimaryStyleClauses() {
         if (this.clauses.isEmpty()) {
             return this;

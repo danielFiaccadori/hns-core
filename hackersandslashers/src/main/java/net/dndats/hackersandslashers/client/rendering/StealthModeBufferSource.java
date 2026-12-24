@@ -46,7 +46,6 @@ public class StealthModeBufferSource implements MultiBufferSource {
                 : base;
     }
 
-
     private boolean isArmorCutout(RenderType type) {
         String name = type.toString();
         return name.contains("armor");

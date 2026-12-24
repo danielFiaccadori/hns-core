@@ -9,14 +9,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Procedural animation modifier applied to player legs during dash actions while looking upward.
- * Dynamically offsets the leg forward (-Z in Blockbench coordinates) and upward (+Y)
- * based on looking pitch and lateral looking direction (yaw difference).
- * - Looking up-right offsets the left leg (up to +3 Y, +3 forward Z).
- * - Looking up-left offsets the right leg (up to +3 Y, +3 forward Z).
- * - Looking straight up (zenith) or level horizon applies zero offset.
- */
 public class ProceduralDashLegModifier extends AbstractModifier {
 
     private static final float MAX_Y_OFFSET = 3.0f;

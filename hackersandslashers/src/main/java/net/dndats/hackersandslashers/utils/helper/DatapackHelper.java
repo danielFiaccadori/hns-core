@@ -268,52 +268,42 @@ public class DatapackHelper {
         modifiers.addAll(generateBaseType(mob));
         modifiers.addAll(generateArchetypes(mob));
         modifiers.addAll(generateTraits(mob));
-//        if (EntityHelper.isNocturnalMob(mob) || mob instanceof Spider || mob instanceof Cat) {
-//            modifiers.add(namespace + ":nocturnal");
-//        }
-//
-//        if (mob instanceof AbstractSkeleton) {
-//            modifiers.add(namespace + ":vigilant");
-//            modifiers.add(namespace + ":farsighted");
-//        }
-//
-//        if (mob instanceof EnderDragon || mob instanceof WitherBoss) {
-//            modifiers.add(namespace + ":boss");
-//        }
-//
-//        if (mob instanceof EnderMan) {
-//            modifiers.add(namespace + ":true_sight");
-//            modifiers.add(namespace + ":farsighted");
-//        }
-//
-//        if (mob instanceof Warden || mob instanceof Bat) {
-//            modifiers.add(namespace + ":blind");
-//            modifiers.add(namespace + ":attentive");
-//        }
-//
-//        if (mob instanceof Warden) {
-//            modifiers.add(namespace + ":berserker");
-//        }
-//
-//        if (mob instanceof AgeableMob) {
-//            modifiers.add(namespace + ":dim_sighted");
-//        }
-//
-//        if (mob instanceof Wolf || mob instanceof Spider) {
-//            modifiers.add(namespace + ":collective_mind");
-//        }
-//
-//        if (mob instanceof AbstractIllager) {
-//            modifiers.add(namespace + ":relentless");
-//        }
-//
-//        if (mob instanceof FlyingMob || mob instanceof EnderDragon) {
-//            modifiers.add(namespace + ":farsighted");
-//        }
-//
-//        if (mob instanceof Animal) {
-//            modifiers.add(namespace + ":animal");
-//        }
+// if (EntityHelper.isNocturnalMob(mob) || mob instanceof Spider || mob instanceof Cat) {
+// modifiers.add(namespace + ":nocturnal");
+// }
+// if (mob instanceof AbstractSkeleton) {
+// modifiers.add(namespace + ":vigilant");
+// modifiers.add(namespace + ":farsighted");
+// }
+// if (mob instanceof EnderDragon || mob instanceof WitherBoss) {
+// modifiers.add(namespace + ":boss");
+// }
+// if (mob instanceof EnderMan) {
+// modifiers.add(namespace + ":true_sight");
+// modifiers.add(namespace + ":farsighted");
+// }
+// if (mob instanceof Warden || mob instanceof Bat) {
+// modifiers.add(namespace + ":blind");
+// modifiers.add(namespace + ":attentive");
+// }
+// if (mob instanceof Warden) {
+// modifiers.add(namespace + ":berserker");
+// }
+// if (mob instanceof AgeableMob) {
+// modifiers.add(namespace + ":dim_sighted");
+// }
+// if (mob instanceof Wolf || mob instanceof Spider) {
+// modifiers.add(namespace + ":collective_mind");
+// }
+// if (mob instanceof AbstractIllager) {
+// modifiers.add(namespace + ":relentless");
+// }
+// if (mob instanceof FlyingMob || mob instanceof EnderDragon) {
+// modifiers.add(namespace + ":farsighted");
+// }
+// if (mob instanceof Animal) {
+// modifiers.add(namespace + ":animal");
+// }
 
         return modifiers;
     }

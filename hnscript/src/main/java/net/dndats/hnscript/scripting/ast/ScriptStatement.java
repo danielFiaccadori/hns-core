@@ -30,25 +30,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Common interface representing an executable procedural statement within HnS scripts.
- */
 @FunctionalInterface
 public interface ScriptStatement {
 
-    /**
-     * Executes this statement against the provided script context.
-     *
-     * @param context The active script execution context.
-     */
     void execute(ScriptExecutionContext context);
 
-    /**
-     * Executes a list of child statements while honoring early {@code return} signals.
-     *
-     * @param statements Statements to run sequentially.
-     * @param context    Active script execution context.
-     */
     static void executeBlockStatements(@Nullable List<ScriptStatement> statements, ScriptExecutionContext context) {
         if (statements == null || context == null) {
             return;
@@ -61,10 +47,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Block-scoped local variable declaration statement: {@code local var name = expression} or {@code var name = expression}.
-     * Binds strictly to the current execution frame without persisting to entity or ItemStack storage.
-     */
     record FrameLocalDeclarationStatement(String variableName, ScriptExpression expression) implements ScriptStatement {
         @Override
         public void execute(ScriptExecutionContext context) {
@@ -73,9 +55,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Variable assignment statement: {@code varName = expression}.
-     */
     record AssignmentStatement(String variableName, ScriptExpression expression) implements ScriptStatement {
         @Override
         public void execute(ScriptExecutionContext context) {
@@ -84,9 +63,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Compound assignment statement: {@code varName += expression}, {@code -=}, {@code *=}, {@code /=}, or {@code %=}.
-     */
     record CompoundAssignmentStatement(
             String variableName,
             ScriptExpression.BinaryOp operator,
@@ -101,9 +77,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Cross-script {@code public} variable assignment statement ({@code scriptId.varName = expression}).
-     */
     record QualifiedAssignmentStatement(
             String targetScriptId,
             String variableName,
@@ -116,9 +89,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Cross-script {@code public} variable compound assignment statement ({@code scriptId.varName += expression}, etc.).
-     */
     record QualifiedCompoundAssignmentStatement(
             String targetScriptId,
             String variableName,
@@ -134,10 +104,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Early return statement terminating execution of the active event block or library function frame,
-     * optionally returning an evaluated value from a library {@code func}.
-     */
     record ReturnStatement(@Nullable ScriptExpression valueExpression) implements ScriptStatement {
         public ReturnStatement() {
             this(null);
@@ -150,10 +116,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Action call statement invoking native combat callbacks: {@code actionName [for self|all] { param = expr }}.
-     * Performs compile-time constant folding into an immutable {@link ActionParams} when all argument expressions are constant.
-     */
     final class ActionStatement implements ScriptStatement {
 
         private final String actionName;
@@ -197,10 +159,6 @@ public interface ScriptStatement {
             return this.parameters;
         }
 
-        /**
-         * Replaces this action's parameter expressions (e.g., after resolving script-relative asset paths)
-         * and refreshes the constant-folded {@link ActionParams} cache.
-         */
         public void replaceParameters(@Nullable Map<String, ScriptExpression> updatedParams) {
             this.parameters = updatedParams != null ? Collections.unmodifiableMap(updatedParams) : Collections.emptyMap();
             this.cachedConstantParams = tryFoldConstantParams(this.parameters, this.audience);
@@ -215,20 +173,10 @@ public interface ScriptStatement {
             return this.optional;
         }
 
-        /**
-         * Returns whether all parameter expressions were folded into an immutable constant {@link ActionParams} at parse time.
-         */
         public boolean hasConstantParams() {
             return this.cachedConstantParams != null;
         }
 
-        /**
-         * Resolves effective {@link ActionParams} for execution, returning the pre-folded cache with zero allocations
-         * when all parameter expressions are constant.
-         *
-         * @param context Active script execution context.
-         * @return Evaluated {@link ActionParams}.
-         */
         public ActionParams evaluateParams(ScriptExecutionContext context) {
             if (this.cachedConstantParams != null) {
                 return this.cachedConstantParams;
@@ -332,13 +280,6 @@ public interface ScriptStatement {
             return false;
         }
 
-        /**
-         * Recursively converts an evaluated {@link ScriptExpression} value into a {@link JsonElement}.
-         * Supports primitives, lists ({@link JsonArray}), and nested parameter maps ({@link JsonObject}).
-         *
-         * @param value Evaluated script value.
-         * @return Converted JSON element, or {@link JsonNull#INSTANCE} if null.
-         */
         public static JsonElement toJsonElement(@Nullable Object value) {
             if (value == null) {
                 return JsonNull.INSTANCE;
@@ -400,10 +341,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Target scope statement rebinding the active execution subject to a named event parameter:
-     * {@code at defender { ... }}.
-     */
     record TargetScopeStatement(String targetParam, List<ScriptStatement> statements) implements ScriptStatement {
         @Override
         public void execute(ScriptExecutionContext context) {
@@ -422,20 +359,12 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Spatial target selection filter used by AoE scope blocks ({@code at entitiesInRadius(...)},
-     * {@code at hostilesInRadius(...)}, {@code at alliesInRadius(...)}).
-     */
     enum SpatialFilter {
         ALL_LIVING,
         HOSTILES,
         ALLIES
     }
 
-    /**
-     * Spatial AoE scope statement iterating over living entities within a spherical radius of the active anchor entity,
-     * always excluding the origin entity itself.
-     */
     record SpatialScopeStatement(
             SpatialFilter filter,
             ScriptExpression radiusExpression,
@@ -525,14 +454,8 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Branch descriptor for {@code else if} blocks.
-     */
     record ElseIfBranch(ScriptExpression condition, List<ScriptStatement> statements) {}
 
-    /**
-     * Conditional branching statement: {@code if condition { ... } else if { ... } else { ... }}.
-     */
     record IfStatement(
             ScriptExpression condition,
             List<ScriptStatement> thenBranch,
@@ -562,15 +485,8 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Single case arm inside a {@link SwitchStatement} matching one or more candidate expressions.
-     */
     record SwitchCase(List<ScriptExpression> matchExpressions, List<ScriptStatement> statements) {}
 
-    /**
-     * Multi-branch selector statement: {@code switch expr { "A", "B" { ... } default { ... } }}
-     * with no implicit fall-through.
-     */
     record SwitchStatement(
             ScriptExpression selector,
             List<SwitchCase> cases,
@@ -597,9 +513,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Safe Repetition Structure (SRS): {@code repeatWhile condition { ... } onEveryInteraction { ... } stopWhen condition}.
-     */
     record SrsStatement(
             ScriptExpression repeatWhile,
             List<ScriptStatement> repeatBlock,
@@ -649,11 +562,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Delayed statement block scheduled to execute after a specified number of ticks: {@code afterTicks { ticks = expr ... }}.
-     * Routes to {@link ClientScriptActionBridge} when running client-side or {@link TickScheduler} on the server,
-     * and aborts execution if the owning player or scoped subject died or changed dimensions before firing.
-     */
     record AfterTicksStatement(ScriptExpression ticksExpression, List<ScriptStatement> statements) implements ScriptStatement {
         @Override
         public void execute(ScriptExecutionContext context) {
@@ -702,9 +610,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Block statement wrapping a sequence of statements.
-     */
     record BlockStatement(List<ScriptStatement> statements) implements ScriptStatement {
         @Override
         public void execute(ScriptExecutionContext context) {
@@ -712,12 +617,6 @@ public interface ScriptStatement {
         }
     }
 
-    /**
-     * Shared library invocation helper used by both {@link LibraryCallStatement}
-     * and {@link ScriptExpression.LibraryCallExpression}.
-     *
-     * @return The invoked function's return value, or {@code null}.
-     */
     @Nullable
     public static Object invokeLibraryCallable(
             ScriptExecutionContext context,
@@ -756,10 +655,6 @@ public interface ScriptStatement {
         return callable.invoke(context, library, namedArguments, positionalArguments);
     }
 
-    /**
-     * Invocation statement calling a reusable function inside a registered {@link ScriptLibrary}:
-     * {@code [optional] libraryId.functionName { param = expr }} or {@code [optional] libraryId.functionName(arg1, arg2)}.
-     */
     record LibraryCallStatement(
             String libraryId,
             String functionName,

@@ -27,16 +27,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 
-/**
- * Host-agnostic dispatcher responsible for matching and executing {@link ScriptEventBlock} entries on
- * any {@link ScriptableObject} and registered global {@link EventEmitterDefinition} definitions.
- */
 public final class HnsEventDispatcher {
 
-    /**
-     * Strategy interface determining whether a matched event block should fire based on
-     * {@code every = N} cadence and {@code chance = P} probability filters.
-     */
     @FunctionalInterface
     public interface CadencePredicate {
         boolean test(String trackerKey, int everyCount, float chance);
@@ -44,9 +36,6 @@ public final class HnsEventDispatcher {
 
     private static final Map<String, AtomicInteger> STANDALONE_COUNTERS = new ConcurrentHashMap<>();
 
-    /**
-     * Default standalone cadence evaluator supporting {@code every} counts and {@code chance} rolls.
-     */
     public static final CadencePredicate STANDALONE_CADENCE = (trackerKey, everyCount, chance) -> {
         if (everyCount > 1) {
             int count = STANDALONE_COUNTERS.computeIfAbsent(trackerKey, k -> new AtomicInteger(0)).incrementAndGet();
@@ -60,18 +49,10 @@ public final class HnsEventDispatcher {
     private HnsEventDispatcher() {
     }
 
-    /**
-     * Clears standalone cadence counters (useful for unit tests or server reloads).
-     */
     public static void clearStandaloneCadences() {
         STANDALONE_COUNTERS.clear();
     }
 
-    /**
-     * Executes all registered {@link EventEmitterLoader} emitters matching {@code domain} and {@code phase}.
-     *
-     * @return Number of matching emitters evaluated before stopping.
-     */
     public static int dispatchEventEmitters(
             @Nullable Player player,
             @Nullable Entity target,
@@ -113,9 +94,6 @@ public final class HnsEventDispatcher {
         return processed;
     }
 
-    /**
-     * Simplified standalone overload executing all registered {@code event_emitter} scripts for a domain and phase.
-     */
     public static int dispatchEventEmitters(
             @Nullable Player player,
             @Nullable Entity target,
@@ -128,10 +106,6 @@ public final class HnsEventDispatcher {
         return dispatchEventEmitters(player, target, weapon, level, actionContext, domain, phase, null, null, null);
     }
 
-    /**
-     * Dispatches matching {@link ScriptEventBlock} triggers on a standalone {@link ScriptableObject},
-     * merging static variables, declared defaults, and optional instance parameter overrides.
-     */
     public static void dispatchScriptableObject(
             @Nullable Player player,
             @Nullable Entity target,
@@ -185,10 +159,6 @@ public final class HnsEventDispatcher {
         );
     }
 
-    /**
-     * Matches event triggers against the active domain and phase, evaluates cadence filters,
-     * initializes scoped variables, and executes matching statement blocks.
-     */
     public static void executeMatchingBlocks(
             @Nullable Player player,
             @Nullable Entity target,
@@ -223,10 +193,6 @@ public final class HnsEventDispatcher {
         );
     }
 
-    /**
-     * Matches event triggers against the active domain and phase, evaluates cadence filters,
-     * exposes {@code public} variable metadata, and executes matching statement blocks.
-     */
     public static void executeMatchingBlocks(
             @Nullable Player player,
             @Nullable Entity target,

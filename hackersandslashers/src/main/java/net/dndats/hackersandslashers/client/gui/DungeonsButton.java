@@ -5,7 +5,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 
-
 public class DungeonsButton extends Button {
 
     public DungeonsButton(int x, int y, int width, int height, Component message, OnPress onPress) {

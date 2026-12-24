@@ -22,10 +22,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * Unit tests for Phase 2 of Built-in HnScript Standard Libraries:
- * {@code time} library protection, tick elapsed window logic, seconds-to-ticks math, and script execution.
- */
 public class TimeStandardLibraryTest {
 
     private Map<ResourceLocation, ScriptLibrary> savedLibraries;

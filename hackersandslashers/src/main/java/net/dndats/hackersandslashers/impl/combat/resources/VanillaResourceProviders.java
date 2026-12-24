@@ -11,10 +11,6 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 
-/**
- * Factory registering built-in polymorphic {@link ICombatResourceProvider} instances
- * for Hackers 'n Slashers Energy, Style Points, and standard Vanilla resource pools.
- */
 public final class VanillaResourceProviders {
 
     public static final ResourceLocation ENERGY_ID = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "energy");
@@ -27,9 +23,6 @@ public final class VanillaResourceProviders {
     private VanillaResourceProviders() {
     }
 
-    /**
-     * Registers all built-in resource providers into {@link CombatResourceRegistry}.
-     */
     public static void registerAll() {
         CombatResourceRegistry.registerNativeProvider(new HnsEnergyProvider());
         CombatResourceRegistry.registerNativeProvider(new HnsStyleProvider());

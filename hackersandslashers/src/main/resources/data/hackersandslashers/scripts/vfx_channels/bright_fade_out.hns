@@ -1,0 +1,28 @@
+animatable_channel {
+    setup {
+        id = "hackersandslashers:bright_fade_out"
+    }
+
+    channels {
+        alpha {
+            keyframes = [
+                { at = 0.0, value = 1.0, easing = "linear" },
+                { at = 1.0, value = 0.0, easing = "EASE_OUT_QUAD" }
+            ]
+        }
+        additive {
+            keyframes = [
+                { at = 0.0, value = 1.0, easing = "linear" },
+                { at = 0.7, value = 0.25, easing = "EASE_OUT_QUAD" },
+                { at = 1.0, value = 0.0, easing = "LINEAR" }
+            ]
+        }
+        glow {
+            keyframes = [
+                { at = 0.0, value = 1.0, easing = "linear" },
+                { at = 0.6, value = 0.0, easing = "EASE_OUT_CUBIC" }
+            ]
+        }
+    }
+}
+

@@ -12,10 +12,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Client-side tooltip component that renders an ability icon on the left, flanked by the
- * ability title in bold pixeloid font and its multi-line description in standard pixeloid font.
- */
 public class ClientAbilityTooltipComponent implements ClientTooltipComponent {
 
     private static final int HORIZONTAL_MARGIN = 4;
@@ -27,11 +23,6 @@ public class ClientAbilityTooltipComponent implements ClientTooltipComponent {
     private final List<Component> descriptionLines = new ArrayList<>();
     private ResourceLocation cachedTexture = null;
 
-    /**
-     * Constructs the client-side ability tooltip component from data record.
-     *
-     * @param data The data record containing icon, title, and description.
-     */
     public ClientAbilityTooltipComponent(AbilityTooltipComponent data) {
         this.iconSource = data.iconSource();
 
@@ -50,11 +41,6 @@ public class ClientAbilityTooltipComponent implements ClientTooltipComponent {
         }
     }
 
-    /**
-     * Resolves and caches the icon ResourceLocation using DynamicTextureManager.
-     *
-     * @return Resolved ResourceLocation or null if source is absent.
-     */
     private ResourceLocation resolveIcon() {
         if (this.cachedTexture != null) {
             return this.cachedTexture;

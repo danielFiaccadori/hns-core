@@ -21,10 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Stateless NeoForge annotation scan helper discovering classes bearing {@link HnsLibrary},
- * {@link HnsAction}, {@link HnsResource}, {@link HnsObject}, or {@link HnsComponent} annotations across all loaded mods.
- */
 public final class HnsAnnotationDiscoveryHelper {
 
     private static final Type LIBRARY_TYPE = Type.getType(HnsLibrary.class);
@@ -87,12 +83,6 @@ public final class HnsAnnotationDiscoveryHelper {
     private HnsAnnotationDiscoveryHelper() {
     }
 
-    /**
-     * Checks whether an optional {@code requiredMod} condition is satisfied.
-     *
-     * @param requiredMod Mod ID requirement (empty/blank means always satisfied).
-     * @return {@code true} if no mod is required or if the required mod is currently loaded.
-     */
     public static boolean isModRequirementMet(String requiredMod) {
         if (requiredMod == null || requiredMod.isBlank()) {
             return true;
@@ -105,12 +95,6 @@ public final class HnsAnnotationDiscoveryHelper {
         }
     }
 
-    /**
-     * Scans NeoForge {@link ModList#getAllScanData()} for classes carrying HnScript registration annotations.
-     * Returns empty sets safely when running outside a full NeoForge mod-loading lifecycle (e.g. unit tests).
-     *
-     * @return Discovered class names grouped by annotation category.
-     */
     public static DiscoveryResult discoverAnnotatedClasses() {
         Set<String> libraries = new LinkedHashSet<>();
         Set<String> actions = new LinkedHashSet<>();

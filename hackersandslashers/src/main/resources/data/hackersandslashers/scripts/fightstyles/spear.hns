@@ -1,0 +1,58 @@
+fightstyle {
+    setup {
+        stances {
+                onIdle = "hackersandslashers:hns_one_handed_idle"
+                mounted {
+                    onIdle = "hackersandslashers:two_handed_mounted_idle"
+                    onWalk = "hackersandslashers:two_handed_mounted_walk"
+                    onSprint = "hackersandslashers:two_handed_mounted_sprint"
+                }
+            }
+
+        moveset {
+            onBasicAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_trident_thrust"
+                        hitType = "THRUST"
+                        damageMultiplier = "1"
+                        haste = "1.25"
+                        weaponVfx = trail_thrust
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.05, 0.45]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = ["hackersandslashers:thrust1"]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+            ]
+            onMountedAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1.0"
+                        haste = "0.8"
+                        weaponVfx = trail_thrust
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_heavy_swing"
+                            ]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+            ]
+        }
+    }
+}

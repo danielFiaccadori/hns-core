@@ -84,7 +84,7 @@ public class EnergyManager {
         Player player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        // TODO: energia restaurando enquanto o jogador bloqueia!
+        // TODO: restore energy while blocking
 
         if (currentEnergyRestorationDelay > 0) {
             currentEnergyRestorationDelay--;
@@ -128,6 +128,5 @@ public class EnergyManager {
     public static long getBlinkStartTime() {
         return blinkStartTime;
     }
-
 
 }

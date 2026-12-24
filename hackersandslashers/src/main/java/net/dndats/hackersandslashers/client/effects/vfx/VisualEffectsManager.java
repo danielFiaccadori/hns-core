@@ -15,20 +15,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Unified Client-Side Visual Effects Manager.
- *
- * Centralizes the registration, ticking, and multi-stage rendering dispatch of all modular VFX.
- * Coordinates screen-space post-processing shaders, 3D world geometry, and 2D viewport overlays.
- */
 @OnlyIn(Dist.CLIENT)
 public class VisualEffectsManager {
 
     private static final List<IVisualEffect> ACTIVE_VFX = new ArrayList<>();
 
-    /**
-     * Registers and begins execution of a new visual effect instance.
-     */
     public static void spawn(IVisualEffect effect) {
         if (effect != null && !effect.isFinished()) {
             effect.onStart();
@@ -36,10 +27,6 @@ public class VisualEffectsManager {
         }
     }
 
-    /**
-     * Updates all active visual effects and prunes finished instances.
-     * Invoked once per client tick.
-     */
     public static void tick() {
         if (ACTIVE_VFX.isEmpty()) return;
 
@@ -56,10 +43,6 @@ public class VisualEffectsManager {
         });
     }
 
-    /**
-     * Dispatches screen-space post-processing effects at AFTER_LEVEL.
-     * Captures the scene color buffer once per frame when any screen VFX is active.
-     */
     public static void renderScreen(RenderLevelStageEvent event) {
         if (ACTIVE_VFX.isEmpty()) return;
 
@@ -87,9 +70,6 @@ public class VisualEffectsManager {
         }
     }
 
-    /**
-     * Dispatches 3D world geometry effects at AFTER_TRANSLUCENT_BLOCKS.
-     */
     public static void renderWorld(RenderLevelStageEvent event) {
         if (ACTIVE_VFX.isEmpty()) return;
 
@@ -104,9 +84,6 @@ public class VisualEffectsManager {
         }
     }
 
-    /**
-     * Dispatches 2D viewport overlay effects during GUI rendering.
-     */
     public static void renderGui(GuiGraphics guiGraphics, float partialTick) {
         if (ACTIVE_VFX.isEmpty()) return;
 
@@ -117,9 +94,6 @@ public class VisualEffectsManager {
         }
     }
 
-    /**
-     * Clears and cancels all active visual effects immediately.
-     */
     public static void clear() {
         for (IVisualEffect vfx : ACTIVE_VFX) {
             vfx.cancel();
@@ -127,9 +101,6 @@ public class VisualEffectsManager {
         ACTIVE_VFX.clear();
     }
 
-    /**
-     * Clears all active visual effects matching the given identifier.
-     */
     public static void clearById(String id) {
         ACTIVE_VFX.removeIf(vfx -> {
             if (vfx.getId().equalsIgnoreCase(id)) {
@@ -140,26 +111,15 @@ public class VisualEffectsManager {
         });
     }
 
-    /**
-     * @return True if any visual effect is actively running.
-     */
     public static boolean hasActive() {
         return !ACTIVE_VFX.isEmpty();
     }
 
-    // ─── Shorthand Convenience Methods ──────────────────────────────────────────
-
-    /**
-     * Triggers hitstop directional motion blur.
-     */
     public static void triggerHitStopBlur(Player player, @Nullable Entity target, int ticks) {
         clearById(HitStopBlurVfx.ID);
         spawn(new HitStopBlurVfx(player, target, ticks));
     }
 
-    /**
-     * Triggers anime radial speed lines on the viewport.
-     */
     public static void triggerSpeedLines(int ticks) {
         clearById(SpeedLinesVfx.ID);
         spawn(new SpeedLinesVfx(ticks));

@@ -20,10 +20,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.Map;
 
-/**
- * Facade delegating combat event dispatch calls to the modular event pipeline and domain dispatchers
- * ({@link AttackEventDispatcher}, {@link ChargeEventDispatcher}, {@link ImpactEventDispatcher}, and {@link CombatEventPipeline}).
- */
 public class CombatEventDispatcher {
 
     public static void consumeCurrentAttackInput() {

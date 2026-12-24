@@ -17,10 +17,6 @@ import java.util.function.BooleanSupplier;
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ClientTickScheduler {
 
-    /**
-     This class is a scheduler, to provide a function to wait, in ticks (client side).
-     */
-
     private static final Queue<ScheduledTask> workQueue = new ConcurrentLinkedQueue<>();
 
     public static void schedule(Runnable action, int ticks) {
@@ -35,11 +31,6 @@ public class ClientTickScheduler {
         }, ticks));
     }
 
-    /**
-     * Processes pending client-scheduled tasks once per client tick.
-     *
-     * @param event NeoForge pre client tick event.
-     */
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
         if (Minecraft.getInstance().level == null) {

@@ -45,9 +45,6 @@ public final class AbilityHelper {
 
     private static final List<String> AUTO_SLOT_KEYBINDS = List.of("ability_1", "ability_2", "ability_3", "ability_4");
 
-    /**
-     * Resolved triggerable ability together with its attachment parameter overrides and ownership scope.
-     */
     public record ResolvedAbility(
             Ability ability,
             @Nullable Map<String, Object> paramOverrides,
@@ -59,14 +56,6 @@ public final class AbilityHelper {
             return this.ability != null ? this.ability.getId() : null;
         }
 
-        /**
-         * Resolves an integer parameter value from attachment overrides first,
-         * then the ability's declared {@code param var} defaults, returning {@code fallback} if absent.
-         *
-         * @param paramName Optional parameter key name.
-         * @param fallback  Default fallback integer.
-         * @return Resolved integer parameter value.
-         */
         public int resolveEffectiveIntParam(@Nullable String paramName, int fallback) {
             if (paramName != null && !paramName.isBlank()) {
                 if (this.paramOverrides != null && this.paramOverrides.get(paramName) instanceof Number num) {
@@ -83,34 +72,14 @@ public final class AbilityHelper {
     private AbilityHelper() {
     }
 
-    /**
-     * Resolves all active/ultimate abilities currently available on the player's equipped weapon,
-     * active fightstyle, and socketed runes (deduplicated by ability ID).
-     */
     public static List<ResolvedAbility> resolveTriggerableAbilities(@Nullable Player player) {
         return collectPlayerAbilities(player, false, false, false);
     }
 
-    /**
-     * Resolves all abilities eligible for Combat HUD display across main-hand weapon/style,
-     * multi-handed offhand equipment (such as shields), and socketed runes.
-     * Includes active/ultimate abilities, abilities declaring an {@link AbilityHudComponent},
-     * and passive abilities defining a positive cooldown and an icon.
-     *
-     * @param player The player to inspect.
-     * @return Deduplicated ordered list of HUD-eligible {@link ResolvedAbility} entries.
-     */
     public static List<ResolvedAbility> resolveHudAbilities(@Nullable Player player) {
         return collectPlayerAbilities(player, true, true, false);
     }
 
-    /**
-     * Resolves every equipped ability (including passive anchors without HUD icons such as {@code parry})
-     * in exact declaration order across main-hand weapon, fightstyle, multi-handed offhand, and runes.
-     *
-     * @param player The player to inspect.
-     * @return Deduplicated ordered list of all attached {@link ResolvedAbility} entries.
-     */
     public static List<ResolvedAbility> resolveAllAbilitiesInOrder(@Nullable Player player) {
         return collectPlayerAbilities(player, true, true, true);
     }
@@ -215,9 +184,6 @@ public final class AbilityHelper {
         return nextAutoSlotIdx;
     }
 
-    /**
-     * Finds the first triggerable {@link ResolvedAbility} bound to {@code keybind} on the player.
-     */
     @Nullable
     public static ResolvedAbility findAbilityByKeybind(@Nullable Player player, @Nullable String keybind) {
         if (player == null || keybind == null || keybind.isBlank()) {
@@ -232,10 +198,6 @@ public final class AbilityHelper {
         return null;
     }
 
-    /**
-     * Resolves the active Ultimate {@link Ability} equipped via {@code abilities} on the player's
-     * weapon, fightstyle, or socketed runes.
-     */
     @Nullable
     public static Ability resolveEquippedUltimate(@Nullable Player player) {
         if (player == null) {
@@ -253,9 +215,6 @@ public final class AbilityHelper {
         return null;
     }
 
-    /**
-     * Checks whether {@code player} satisfies all Style and polymorphic resource requirements to cast {@code ability}.
-     */
     public static boolean canAffordAbility(@Nullable Player player, @Nullable Ability ability) {
         if (player == null || ability == null) {
             return false;
@@ -268,12 +227,6 @@ public final class AbilityHelper {
         return CombatResourceHelper.canAffordCostSpec(player, costSpec);
     }
 
-    /**
-     * Atomically validates and deducts Style Points and polymorphic {@link ResourceCostSpec} clauses for {@code ability}.
-     * Timed ultimates validate their Style requirement and secondary costs upfront, deferring Style deduction to gradual tick drain.
-     *
-     * @return {@code true} if all costs were satisfied and consumed.
-     */
     public static boolean consumeAbilityCosts(@Nullable Player player, @Nullable Ability ability) {
         if (player == null || ability == null) {
             return false;
@@ -301,9 +254,6 @@ public final class AbilityHelper {
         return true;
     }
 
-    /**
-     * Resolves the effective Style Points cost/requirement for {@code ability}, returning {@code 0} when Style is disabled.
-     */
     public static int resolveEffectiveRequiredStyle(@Nullable Ability ability) {
         if (ability == null) {
             return 0;
@@ -311,10 +261,6 @@ public final class AbilityHelper {
         return resolveEffectiveRequiredStyle(ability, ability.getCostSpec());
     }
 
-    /**
-     * Builds the parameter override map combining declared {@code param var} defaults and weapon overrides,
-     * recursively merging nested parameter blocks such as {@code weaponSounds}.
-     */
     @Nullable
     public static Map<String, Object> mergeAbilityParameters(
             @Nullable Ability ability,
@@ -339,10 +285,6 @@ public final class AbilityHelper {
         return merged;
     }
 
-    /**
-     * Merges source parameter entries into {@code target}, deep-merging nested key-value blocks
-     * (e.g. {@code weaponSounds { swing = [...] }}) while letting explicit lists/scalars override per key.
-     */
     @SuppressWarnings("unchecked")
     public static void deepMergeParameterMap(
             Map<String, Object> target,
@@ -372,12 +314,6 @@ public final class AbilityHelper {
         }
     }
 
-    /**
-     * Resolves all tooltip entries to render for a {@link CombatItem}, combining explicit
-     * {@code tooltipItemAbilities} declared on the item with descriptions defined directly on
-     * attached {@link Ability} scripts and the item's ultimate ability.
-     * Abilities without tooltip text (or with {@code showInTooltip = false}) remain hidden.
-     */
     public static List<TooltipEntry> resolveItemTooltipAbilities(@Nullable CombatItem combatItem) {
         if (combatItem == null) {
             return List.of();

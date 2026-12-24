@@ -13,10 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
-/**
- * Helper class for rendering dynamic custom textures (static or spritesheet-animated)
- * onto RuneItem stacks with full alpha blending support.
- */
 public class RuneItemRendererHelper {
 
     public record ResolvedRuneTexture(ResourceLocation texture, TrailRenderingHelper.SpriteSheetUV uv) {

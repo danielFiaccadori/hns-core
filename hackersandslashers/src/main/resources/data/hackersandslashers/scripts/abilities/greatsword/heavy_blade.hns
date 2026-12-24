@@ -1,0 +1,72 @@
+ability {
+    setup {
+        id = "hackersandslashers:heavy_blade"
+        type = "PASSIVE"
+
+        description {
+            title = "&6Heavy blade"
+            description = "&7Air attacks are stronger, knocking up enemies based on distance\n"
+        }
+
+        param var min_distance = 1.5
+        param var max_distance = 4.0
+        param var max_bonus_multiplier = 1.5
+    }
+
+    local var air_index = 0
+    
+    events {
+        onAttackInput {
+            if event.isJumping && !event.isMounted && !event.isGuarding && !event.isGrappling {
+                local var resolvedAttack = "hackersandslashers:hnsattack_greatsword_air_rightswing"
+                if air_index == 1 {
+                    resolvedAttack = "hackersandslashers:hnsattack_greatsword_air_leftswing"
+                }
+
+                performAttack {
+                    attack = resolvedAttack
+                    hitType = "SLASH"
+                    damageMultiplier = 1.0
+                    usedHand = "BOTH"
+                    attackMovespeedReduction {
+                            preAttack = 0.5
+                            duringAttack = 1.25
+                            postAttack = 0.5
+                        }
+                    weaponSounds {
+                        swing = [
+                            "hackersandslashers:base_whoosh",
+                            "hackersandslashers:metal_heavy_swing"
+                        ]
+                        impact = ["hackersandslashers:impact"]
+                    }
+                    weaponVfx = trail_greatsword_ultimate
+                    tag = "greatsword_air_attack"
+                }
+
+                air_index = (air_index + 1) % 2
+            }
+        }
+                onAttackHit {
+            if event.target {
+                local var dist = entity.distanceTo(event.player, event.target)
+                local var factor = clamp((dist - min_distance) / (max_distance - min_distance), 0.0, 1.0)
+
+                if event.attackTag == "greatsword_air_attack" {
+                    local var pushZ = lerp(0.45, 0.05, factor)
+                    local var launchY = lerp(0.12, 0.65, factor)
+
+                    at target {
+                        knockback {
+                            strength = [0.0, launchY, pushZ]
+                        }
+                    }
+                } else if factor > 0.0 {
+                    modifyComboStep {
+                        damageMultiplier = 1.0 + (factor * max_bonus_multiplier)
+                    }
+                }
+            }
+        }
+    }
+}

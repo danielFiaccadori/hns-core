@@ -18,10 +18,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Loads global {@code event_emitter} scripts from {@code data/<namespace>/scripts/event_emitters/}.
- * Stores definitions ordered from highest priority to lowest priority.
- */
 public class EventEmitterLoader extends HnsScriptReloadListener {
 
     private static final Comparator<EventEmitterDefinition> PRIORITY_ORDER =
@@ -71,11 +67,6 @@ public class EventEmitterLoader extends HnsScriptReloadListener {
         HnScriptMod.LOGGER.info("Loaded {} global event emitters from datapacks", this.orderedEmitters.size());
     }
 
-    /**
-     * Atomically replaces all loaded global event emitters and refreshes priority ordering.
-     *
-     * @param replacement New emitter definitions keyed by canonical ID.
-     */
     public void replaceAll(@Nullable Map<ResourceLocation, EventEmitterDefinition> replacement) {
         this.emitters.clear();
         if (replacement != null) {
@@ -85,9 +76,6 @@ public class EventEmitterLoader extends HnsScriptReloadListener {
         rebuildOrderedList();
     }
 
-    /**
-     * Registers a single emitter definition dynamically or from test harnesses.
-     */
     public void registerEmitter(@Nullable EventEmitterDefinition emitter) {
         if (emitter == null || emitter.getId() == null) {
             return;
@@ -108,23 +96,14 @@ public class EventEmitterLoader extends HnsScriptReloadListener {
         this.orderedEmitters = Collections.unmodifiableList(sorted);
     }
 
-    /**
-     * Returns all enabled global event emitters sorted by descending priority.
-     */
     public List<EventEmitterDefinition> getOrderedEmitters() {
         return this.orderedEmitters;
     }
 
-    /**
-     * Returns an unmodifiable snapshot of all loaded emitters by canonical ID.
-     */
     public Map<ResourceLocation, EventEmitterDefinition> getAllEmitters() {
         return Collections.unmodifiableMap(this.emitters);
     }
 
-    /**
-     * Retrieves an emitter by canonical resource ID.
-     */
     @Nullable
     public EventEmitterDefinition getEmitter(@Nullable ResourceLocation id) {
         return id != null ? this.emitters.get(id) : null;

@@ -24,10 +24,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * Unit tests for Phase 1 of Built-in HnScript Standard Libraries:
- * core library immutability/protection, {@code entity} spatial cone math, and HnScript invocation safety.
- */
 public class EntityStandardLibraryTest {
 
     private Map<ResourceLocation, ScriptLibrary> savedLibraries;

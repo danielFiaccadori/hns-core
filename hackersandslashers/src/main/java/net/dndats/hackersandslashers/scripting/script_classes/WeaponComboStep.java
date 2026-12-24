@@ -19,29 +19,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Represents a single combo step (an attack) in a weapon's combo sequence.
- * This structure is nested inside the "combos" or "dualCombos" array of a weapon preset JSON.
- *
- * <p><b>JSON Example:</b></p>
- * <pre>
- * {
- *   "attack": "hackersandslashers:hnsattack_one_handed_leftswing",
- *   "damage_multiplier": 1.0,
- *   "haste": 1.5,
- *   "used_hand": "RIGHT",
- *   "weaponSounds": {
- *     "swing": [
- *       {
- *         "sound": "hackersandslashers:base_whoosh",
- *         "pitch": 0.8,
- *         "volume": 1.0
- *       }
- *     ]
- *   }
- * }
- * </pre>
- */
 public class WeaponComboStep {
 
     @HnsProperty("requiredLevel")
@@ -131,20 +108,10 @@ public class WeaponComboStep {
     private transient JsonObject rawEventsJson = null;
     public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
 
-    /**
-     * Checks whether this combo step carries compiled procedural {@link ScriptEventBlock}s.
-     *
-     * @return {@code true} if at least one compiled event block is present.
-     */
     public boolean hasEventBlocks() {
         return this.eventBlocks != null && !this.eventBlocks.isEmpty();
     }
 
-    /**
-     * Returns the compiled procedural event blocks attached to this combo step.
-     *
-     * @return Map of event trigger names to compiled {@link ScriptEventBlock}s.
-     */
     public Map<String, ScriptEventBlock> getEventBlocks() {
         if (this.eventBlocks == null) {
             this.eventBlocks = new HashMap<>();
@@ -156,14 +123,6 @@ public class WeaponComboStep {
         return this.costSpec != null ? this.costSpec : ResourceCostSpec.EMPTY;
     }
 
-    /**
-     * Resolves an effective copy of this combo step inheriting defaults from the referenced
-     * {@link MoveDefinition} ({@code hitType}, {@code weaponVfx}, and any missing sound layers)
-     * without mutating either object.
-     *
-     * @param move Resolved move definition (may be {@code null}).
-     * @return A shallow-resolved {@link WeaponComboStep} combining step overrides with move defaults.
-     */
     public WeaponComboStep withMoveDefaults(MoveDefinition move) {
         if (move == null) {
             return this;
@@ -203,12 +162,6 @@ public class WeaponComboStep {
         return resolved;
     }
 
-    /**
-     * Creates a shallow mutable copy of this combo step so runtime {@code modifyComboStep} overrides
-     * never mutate shared FightStyle definitions.
-     *
-     * @return Freshly copied {@link WeaponComboStep}.
-     */
     public WeaponComboStep copyShallow() {
         WeaponComboStep copy = new WeaponComboStep();
         copy.requiredLevel = this.requiredLevel;
@@ -237,12 +190,6 @@ public class WeaponComboStep {
         return copy;
     }
 
-    /**
-     * Applies partial overrides from {@code modifyComboStep} onto this step instance,
-     * preserving every field not explicitly specified in {@code params}.
-     *
-     * @param params Parameter block from {@code modifyComboStep { ... }}.
-     */
     public void applyActionParams(ActionParams params) {
         if (params == null) {
             return;

@@ -15,10 +15,6 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 
-/**
- * Server-to-client network packet synchronizing raw dynamic assets (sounds, textures, and Bedrock models/animations)
- * from datapacks to the client's in-memory {@code AssetCache} and {@code VirtualPackResources}.
- */
 public record S2C_PacketSyncAssets(
         int batchIndex,
         int totalBatches,
@@ -62,9 +58,6 @@ public record S2C_PacketSyncAssets(
 
     private static final List<Runnable> CLIENT_POST_SYNC_HOOKS = new CopyOnWriteArrayList<>();
 
-    /**
-     * Registers a client-side callback invoked after all asset batches are applied.
-     */
     public static void registerClientPostSyncHook(Runnable hook) {
         if (hook != null) {
             CLIENT_POST_SYNC_HOOKS.add(hook);
@@ -106,9 +99,6 @@ public record S2C_PacketSyncAssets(
         return TYPE;
     }
 
-    /**
-     * Holder populated on {@code Dist.CLIENT} so dedicated servers never load client-only asset cache classes.
-     */
     public static final class HnsClientAssetSyncBridge {
         private static volatile BiConsumer<S2C_PacketSyncAssets, List<Runnable>> handler;
 

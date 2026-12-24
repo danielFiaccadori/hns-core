@@ -11,9 +11,6 @@ import net.minecraft.world.entity.player.Player;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Data model representing weapon stance animations across perspectives (first-person and third-person).
- */
 public class StancesData {
 
         public static class StanceAnimation {
@@ -68,35 +65,25 @@ public class StancesData {
             }
         }
 
-        /** Idle animation identifier. */
         @HnsProperty("onIdle")
         public StanceAnimation onIdle;
-        /** Walking animation identifier. */
         @HnsProperty("onWalk")
         public StanceAnimation onWalk;
-        /** Sprinting animation identifier. */
         @HnsProperty("onSprint")
         public StanceAnimation onSprint;
-        /** Jump animation identifier (with jump_start, jump_vertex, and jump_end instructions). */
         @HnsProperty("onJump")
         public StanceAnimation onJump;
-        /** Sneaking animation identifier. */
         @HnsProperty("onSneak")
         public StanceAnimation onSneak;
-        /** Dodge roll animation identifier. */
         @HnsProperty("onRoll")
         public StanceAnimation onRoll;
-        /** Air roll animation identifier. */
         @HnsProperty("onAirRoll")
         public StanceAnimation onAirRoll;
-        /** Defense guard stance animation identifier. */
         @HnsProperty("onDefense")
         public StanceAnimation onDefense;
 
-        /** Grapple hold animation identifier. */
         @HnsProperty("onGrappleHold")
         public StanceAnimation onGrappleHold;
-        /** Grapple move animation identifier. */
         @HnsProperty("onGrappleMove")
         public StanceAnimation onGrappleMove;
 
@@ -121,11 +108,6 @@ public class StancesData {
             return player != null && PlayerHelper.isMounted(player);
         }
 
-        /**
-         * Returns the idle animation ID, or {@code null} if not configured.
-         *
-         * @return the idle animation ID
-         */
         public String getOnIdle(Player player) {
             return getOnIdle(player, false);
         }
@@ -135,11 +117,6 @@ public class StancesData {
 
         
 
-        /**
-         * Returns the walking animation ID, falling back to {@code "idle"} if unassigned.
-         *
-         * @return the walking animation ID or fallback
-         */
         public String getOnWalk(Player player) {
             return getOnWalk(player, false);
         }
@@ -149,11 +126,6 @@ public class StancesData {
             return anim;
         }
 
-        /**
-         * Returns the sprinting animation ID, falling back to the walking animation if unassigned.
-         *
-         * @return the sprinting animation ID or fallback
-         */
         public String getOnSprint(Player player) {
             return getOnSprint(player, false);
         }
@@ -163,11 +135,6 @@ public class StancesData {
             return anim;
         }
 
-        /**
-         * Returns the jump animation ID, falling back to null if unassigned.
-         *
-         * @return the jump animation ID or null
-         */
         public String getOnJump(Player player) {
             return getOnJump(player, false);
         }
@@ -177,11 +144,6 @@ public class StancesData {
             return anim;
         }
 
-        /**
-         * Returns the sneaking animation ID, falling back to the idle animation if unassigned.
-         *
-         * @return the sneaking animation ID or fallback
-         */
         public String getOnSneak(Player player) {
             return getOnSneak(player, false);
         }
@@ -221,14 +183,6 @@ public class StancesData {
             return anim;
         }
 
-        /**
-         * Returns the explicitly defined defense guard animation for the given perspective,
-         * without falling back to idle. Returns {@code null} if no animation was configured.
-         *
-         * @param player the player holding the defense stance
-         * @param isFirstPerson true if requesting the first-person variant
-         * @return the defense animation identifier, or null if not explicitly defined
-         */
         public String getExplicitOnDefense(Player player, boolean isFirstPerson) {
             return getContextualAnim(player, isFirstPerson, "onDefense", onDefense);
         }
@@ -263,14 +217,6 @@ public class StancesData {
             return anim;
         }
 
-        /**
-         * Returns the explicitly defined item-use animation for the given perspective,
-         * without falling back to idle. Returns {@code null} if no animation was configured.
-         *
-         * @param player        the player currently using the item
-         * @param isFirstPerson true if requesting the first-person variant
-         * @return the item-use animation identifier, or null if not explicitly defined
-         */
         public String getExplicitOnItemUse(Player player, boolean isFirstPerson) {
             return getContextualAnim(player, isFirstPerson, "onItemUse", onItemUse);
         }
@@ -330,17 +276,6 @@ public class StancesData {
             }
         }
 
-        /**
-         * Merges this stance dataset with a fallback dataset, retaining current values where defined.
-         *
-         * <p><b>Example:</b></p>
-         * <pre>{@code
-         * StancesData mergedStances = customStances.mergeWith(defaultPresetStances);
-         * }</pre>
-         *
-         * @param fallback the fallback stance dataset
-         * @return a new merged {@link StancesData} instance
-         */
         public StancesData mergeWith(StancesData fallback) {
             if (fallback == null) return this;
             StancesData merged = new StancesData();

@@ -14,10 +14,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Stateless helper exposing unified reads, writes, redirection-aware conversions,
- * fallback chains, {@link ResourceCostSpec} evaluation, and client sync for all combat resources.
- */
 public final class CombatResourceHelper {
 
     private CombatResourceHelper() {
@@ -57,11 +53,6 @@ public final class CombatResourceHelper {
         return tryConsume(entity, resourceExpr, amount, simulate, false);
     }
 
-    /**
-     * Attempts to consume {@code amount} units from the first active resource in {@code resourceExpr}.
-     * When no resource in the expression is available/enabled: returns {@code true} (free) unless
-     * {@code requireResource} is {@code true}.
-     */
     public static boolean tryConsume(
             @Nullable LivingEntity entity,
             @Nullable String resourceExpr,
@@ -106,10 +97,6 @@ public final class CombatResourceHelper {
         resolved.provider().set(entity, Math.max(0.0, value * resolved.scale()));
     }
 
-    /**
-     * Atomically evaluates and (unless {@code simulate} is true) deducts all clauses declared inside
-     * a {@link ResourceCostSpec}, honoring ordered fallback chains and the {@code requireResource} flag.
-     */
     public static boolean consumeCostSpec(
             @Nullable LivingEntity entity,
             @Nullable ResourceCostSpec spec,
@@ -157,16 +144,10 @@ public final class CombatResourceHelper {
         return true;
     }
 
-    /**
-     * Checks if {@code entity} can afford all clauses in {@code spec} without mutating state.
-     */
     public static boolean canAffordCostSpec(@Nullable LivingEntity entity, @Nullable ResourceCostSpec spec) {
         return consumeCostSpec(entity, spec, true, false);
     }
 
-    /**
-     * Pushes a player's custom data-driven resource map to their client when connected.
-     */
     public static void syncCustomResourcesToClient(@Nullable ServerPlayer player, @Nullable CustomResourcesData data) {
         if (player == null || data == null || player.connection == null) {
             return;

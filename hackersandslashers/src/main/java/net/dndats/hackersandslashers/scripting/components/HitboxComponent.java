@@ -10,9 +10,6 @@ import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
-/**
- * Component storing weapon OBB hitbox dimensions and trail anchor coordinates.
- */
 @HnsComponent(
         value = "hitboxData",
         targets = {CombatItem.class},

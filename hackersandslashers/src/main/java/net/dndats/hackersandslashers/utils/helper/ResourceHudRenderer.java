@@ -32,10 +32,6 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Stateless client rendering helper drawing all visible data-driven resource HUD bars
- * ({@link ResourceHudType#BAR} and {@link ResourceHudType#PILLS}) stacked vertically above the hotbar.
- */
 @OnlyIn(Dist.CLIENT)
 public final class ResourceHudRenderer {
 
@@ -51,9 +47,6 @@ public final class ResourceHudRenderer {
     private ResourceHudRenderer() {
     }
 
-    /**
-     * Renders every active visible resource HUD bar stacked cleanly upward from the configured base offset.
-     */
     public static void renderResourceOverlays(RenderGuiEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
@@ -155,9 +148,6 @@ public final class ResourceHudRenderer {
         }
     }
 
-    /**
-     * Renders a fixed-width horizontal segmented {@code BAR} element using 1px center stretching.
-     */
     public static void renderBar(
             GuiGraphics gui,
             int startX,
@@ -184,7 +174,7 @@ public final class ResourceHudRenderer {
             gui.setColor(1.0f, 1.0f, 1.0f, alpha);
         }
 
-        // 1. Frame layer (untinted black chevron segments overlapping cleanly at 1px shared divider)
+        // Frame layer (untinted black chevron segments overlapping cleanly at 1px shared divider)
         for (int i = 0; i < layout.segmentCount(); i++) {
             CombatHudHelper.drawThreeSlice(
                     gui,
@@ -200,7 +190,7 @@ public final class ResourceHudRenderer {
             );
         }
 
-        // 2. Colored fill layer clipped proportionally from right to left
+        // Colored fill layer clipped proportionally from right to left
         if (layout.filledPixels() > 0) {
             int barRight = startX + layout.totalWidth();
             int fillLeft = barRight - layout.filledPixels();
@@ -233,9 +223,6 @@ public final class ResourceHudRenderer {
         RenderSystem.enableDepthTest();
     }
 
-    /**
-     * Renders a modular {@code PILLS} element with configurable pill count and internal sub-segments.
-     */
     public static void renderPills(
             GuiGraphics gui,
             int startX,

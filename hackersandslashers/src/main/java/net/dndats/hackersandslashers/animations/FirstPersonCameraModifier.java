@@ -22,32 +22,18 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * First-person camera modifier that locks the animation body to the player's
- * head orientation, applies pivot correction, and adds subtle polish effects:
- * - Pitch dampening so arms stay in view when looking up/down
- * - Smooth crouch arm offset
- * - Idle breathing sway (gentle arm bob, Minecraft Dungeons style)
- * - Look momentum (arms lag very slightly behind camera movement)
- * - Volumetric obstacle pushback (backward linear retraction against frontal walls
- *   and inward arm tucking against lateral walls/pillars in stances)
- */
 public class FirstPersonCameraModifier extends AbstractModifier {
 
-    // ─── Pitch Dampening ────────────────────────────────────────────────────
     private static final float PITCH_DAMPEN = 0.85f;
     private static final float PIVOT_DISTANCE = 15f;
 
-    // ─── Weapon Handling Data ───────────────────────────────────────────────
     public CombatItem.WeaponHandlingData handlingData = new CombatItem.WeaponHandlingData();
 
-    // ─── Hardcoded configs ──────────────────────────────────────────────────
     private static final float CROUCH_SMOOTH_SPEED = 0.35f;
     private static final float BASE_BREATH_FREQ = 0.05f;
     private static final float ARM_OUTWARD_YAW_RAD = (float) Math.toRadians(10.0f);
     private static final float PUSHBACK_SMOOTH_SPEED = 0.35f;
 
-    // ─── Smoothed State (persists between frames) ───────────────────────────
     private float smoothYawDiffRad = 0.0f;
     private float smoothPitchRad = 0.0f;
     private float prevSmoothYawDiffRad = 0.0f;
@@ -55,7 +41,6 @@ public class FirstPersonCameraModifier extends AbstractModifier {
     private float smoothCrouchOffset = 0.0f;
     private float prevSmoothCrouchOffset = 0.0f;
 
-    // ─── Obstacle Pushback State (backward & lateral tuck) ─────────────────
     private float targetPushbackBack = 0.0f;
     private float targetPushbackInward = 0.0f;
     private float smoothPushbackBack = 0.0f;
@@ -64,7 +49,6 @@ public class FirstPersonCameraModifier extends AbstractModifier {
     private float prevSmoothPushbackInward = 0.0f;
     private int lastTickCount = -1;
 
-    // ─── Camera Dynamic Angular Velocity (Mouse Inertia) ─────────────────────
     public static float currentVelocityYaw = 0.0f;
     public static float currentVelocityPitch = 0.0f;
     public static float currentStepWeaponPitch = 0.0f;
@@ -80,10 +64,6 @@ public class FirstPersonCameraModifier extends AbstractModifier {
     private float smoothVelocityPitch = 0.0f;
     private float smoothStrafe = 0.0f;
 
-    /**
-     * Clears transient smoothing and camera delta history so starting a fresh animation
-     * (such as entering defense) does not inherit stale angular velocity from prior states.
-     */
     public void reset() {
         smoothYawDiffRad = 0.0f;
         smoothPitchRad = 0.0f;
@@ -107,11 +87,6 @@ public class FirstPersonCameraModifier extends AbstractModifier {
         smoothStrafe = 0.0f;
     }
 
-    /**
-     * Volumetric cross-raycast in front and to the side of the player:
-     * - Resolves frontal obstacles even when looking up/down (Image 1 fix)
-     * - Resolves side obstacles when walking past walls/pillars (Image 2 fix)
-     */
     private void updateObstaclePushback(AbstractClientPlayer player, boolean isAttacking) {
         if (isAttacking) {
             targetPushbackBack = 0.0f;
@@ -151,10 +126,9 @@ public class FirstPersonCameraModifier extends AbstractModifier {
         Vec3 handPos = chestPos.add(weaponSideVec.scale(0.32));
         Vec3 lookVec = player.getViewVector(1.0f);
 
-        // ── 1. Frontal Checks (View Direction + Body Forward Direction) ──────────
         double minForwardDist = clearanceDistance;
 
-        // 1a. Eyes along lookVec
+        // Eyes along lookVec
         if (lookVec.lengthSqr() > 1e-4) {
             Vec3 eyeEnd = eyePos.add(lookVec.scale(clearanceDistance));
             BlockHitResult eyeHit = player.level().clip(new ClipContext(eyePos, eyeEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -162,7 +136,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 minForwardDist = Math.min(minForwardDist, eyeHit.getLocation().distanceTo(eyePos));
             }
 
-            // 1b. Hand along lookVec
+            // Hand along lookVec
             Vec3 handLookEnd = handPos.add(lookVec.scale(clearanceDistance));
             BlockHitResult handLookHit = player.level().clip(new ClipContext(handPos, handLookEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             if (handLookHit.getType() == HitResult.Type.BLOCK) {
@@ -170,14 +144,14 @@ public class FirstPersonCameraModifier extends AbstractModifier {
             }
         }
 
-        // 1c. Chest along horizontalForward (Fixes looking up/down against a wall - Image 1)
+        // Chest along horizontalForward (Fixes looking up/down against a wall)
         Vec3 bodyForwardEnd = chestPos.add(horizontalForward.scale(clearanceDistance));
         BlockHitResult bodyHit = player.level().clip(new ClipContext(chestPos, bodyForwardEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (bodyHit.getType() == HitResult.Type.BLOCK) {
             minForwardDist = Math.min(minForwardDist, bodyHit.getLocation().distanceTo(chestPos));
         }
 
-        // 1d. Hand along horizontalForward
+        // Hand along horizontalForward
         Vec3 handForwardEnd = handPos.add(horizontalForward.scale(clearanceDistance));
         BlockHitResult handForwardHit = player.level().clip(new ClipContext(handPos, handForwardEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (handForwardHit.getType() == HitResult.Type.BLOCK) {
@@ -189,17 +163,16 @@ public class FirstPersonCameraModifier extends AbstractModifier {
             forwardPenetration = (float) (clearanceDistance - minForwardDist);
         }
 
-        // ── 2. Lateral Checks (Side / Diagonal Direction - Image 2 Fix) ─────────
         double minSideDist = sideClearance;
 
-        // 2a. Direct lateral ray from chest towards weapon side
+        // Direct lateral ray from chest towards weapon side
         Vec3 lateralEnd = chestPos.add(weaponSideVec.scale(sideClearance));
         BlockHitResult lateralHit = player.level().clip(new ClipContext(chestPos, lateralEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (lateralHit.getType() == HitResult.Type.BLOCK) {
             minSideDist = Math.min(minSideDist, lateralHit.getLocation().distanceTo(chestPos));
         }
 
-        // 2b. Diagonal forward-lateral ray from chest
+        // Diagonal forward-lateral ray from chest
         Vec3 diagVec = horizontalForward.add(weaponSideVec).normalize();
         Vec3 diagEnd = chestPos.add(diagVec.scale(sideClearance * 1.15f));
         BlockHitResult diagHit = player.level().clip(new ClipContext(chestPos, diagEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -207,7 +180,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
             minSideDist = Math.min(minSideDist, diagHit.getLocation().distanceTo(chestPos));
         }
 
-        // 2c. Lateral ray directly from the extended blade area
+        // Lateral ray directly from the extended blade area
         Vec3 bladeBasePos = handPos.add(horizontalForward.scale(Math.min(weaponLength * 0.45f, 0.70f)));
         Vec3 bladeLateralEnd = bladeBasePos.add(weaponSideVec.scale(0.35f));
         BlockHitResult bladeHit = player.level().clip(new ClipContext(bladeBasePos, bladeLateralEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -222,7 +195,6 @@ public class FirstPersonCameraModifier extends AbstractModifier {
         }
         float totalLateralPen = Math.max(sidePenetration, bladePenetration);
 
-        // ── 3. Resolve Target Pushback Amounts ─────────────────────────────────
         targetPushbackInward = Mth.clamp(totalLateralPen, 0.0f, maxPushbackInward);
         targetPushbackBack = Mth.clamp(Math.max(forwardPenetration, totalLateralPen * 0.65f), 0.0f, maxPushbackBack);
     }
@@ -254,7 +226,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 boolean isDefending = PlayerHelper.isParrying(player);
                 boolean isCombatAction = isAttacking || isDefending;
 
-                // ── Raw frame values (interpolated for smooth rendering) ─
+                // Raw frame values (interpolated for smooth rendering)
                 float frameBodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
                 float frameHeadYaw = player.getViewYRot(partialTick);
                 float frameYawDiff = (float) Math.toRadians(Mth.wrapDegrees(frameHeadYaw - frameBodyYaw));
@@ -265,7 +237,6 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 if (Float.isNaN(smoothYawDiffRad) || Float.isInfinite(smoothYawDiffRad)) smoothYawDiffRad = 0.0f;
                 if (Float.isNaN(smoothPitchRad) || Float.isInfinite(smoothPitchRad)) smoothPitchRad = 0.0f;
 
-                // ── Tick-aware smoothing (once per game tick) ─────────────
                 if (player.tickCount != lastTickCount) {
                     lastTickCount = player.tickCount;
 
@@ -303,14 +274,13 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 }
 
                 // Sub-tick interpolation between prev and current smooth values.
-                // This is what eliminates jitter — no jumping between smooth and raw.
+                // This is what eliminates jitter - no jumping between smooth and raw.
                 float usedYawRad = Mth.lerp(partialTick, prevSmoothYawDiffRad, smoothYawDiffRad);
                 float usedPitchRad = Mth.lerp(partialTick, prevSmoothPitchRad, smoothPitchRad);
                 float usedPushbackBack = isAttacking ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackBack, smoothPushbackBack);
                 float usedPushbackInward = isAttacking ? 0.0f : Mth.lerp(partialTick, prevSmoothPushbackInward, smoothPushbackInward);
                 float usedCrouchOffset = Mth.lerp(partialTick, prevSmoothCrouchOffset, smoothCrouchOffset);
 
-                // ── Real Camera Angular Velocity (Frame-to-Frame Mouse Delta) ────
                 if (partialTick != lastPartialTick) {
                     lastPartialTick = partialTick;
                     float currentHeadYaw = player.getViewYRot(partialTick);
@@ -346,13 +316,12 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     currentStrafe = smoothStrafe;
                 }
 
-                // ── Adaptive Breathing Sway & Movement Walk Bobbing (Option B) ──
                 float walkSpeed = player.walkAnimation.speed(partialTick);
                 if (Float.isNaN(walkSpeed) || Float.isInfinite(walkSpeed)) walkSpeed = 0.0f;
                 float walkPos = player.walkAnimation.position(partialTick);
                 if (Float.isNaN(walkPos) || Float.isInfinite(walkPos)) walkPos = 0.0f;
 
-                // 1. Organic Breathing Sway (blends smoothly to a 30% baseline during movement rather than freezing)
+                // Organic Breathing Sway (blends smoothly to a 30% baseline during movement rather than freezing)
                 float ageInTicks = player.tickCount + partialTick;
                 float breathWaveY = Mth.sin(ageInTicks * BASE_BREATH_FREQ * handlingData.sway_speed);
                 float breathWaveX = Mth.cos(ageInTicks * BASE_BREATH_FREQ * 0.5f * handlingData.sway_speed);
@@ -363,7 +332,7 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                 if (Float.isNaN(breathY) || Float.isInfinite(breathY)) breathY = 0.0f;
                 if (Float.isNaN(breathX) || Float.isInfinite(breathX)) breathX = 0.0f;
 
-                // 2. Procedural Walk Bobbing (vertical & longitudinal footstep impact)
+                // Procedural Walk Bobbing (vertical & longitudinal footstep impact)
                 float moveIntensity = Mth.clamp(walkSpeed, 0.0f, 1.25f);
                 float stepBobY = 0.0f;
                 float stepBobZ = 0.0f;
@@ -415,7 +384,6 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     // Smooth crouch arm drop (sub-tick interpolated to eliminate jitter)
                     bone.setPosY(bone.getPosY() + usedCrouchOffset);
 
-                    // ── Obstacle Pushback: linear backward retraction along camera view line ──
                     float pushbackY = 0.0f;
                     if (usedPushbackBack > 0.001f) {
                         float pushbackUnits = usedPushbackBack * 16.0f;
@@ -429,7 +397,6 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                         bone.setPosX(bone.getPosX() + pushbackX);
                     }
 
-                    // ── Combined Handling Motion (Breathing + Walk Bobbing) ─────────────
                     float totalHandlingY = breathY + stepBobY;
                     float totalHandlingX = breathX;
                     float totalHandlingZ = stepBobZ;
@@ -448,14 +415,13 @@ public class FirstPersonCameraModifier extends AbstractModifier {
                     }
                 }
 
-                // ── Arms: outward yaw spread + hand inertia + lateral obstacle tuck ───
                 float handTilt = handlingData.hand_inertia_tilt > 0.0f ? handlingData.hand_inertia_tilt : handlingData.inertia_tilt;
                 float weight = handlingData.weight > 0.0f ? handlingData.weight : 1.0f;
                 // Soften inertia response during attacks and parries so swings and guards remain snappy and stable
                 float handMult = isCombatAction ? 0.25f : 1.0f;
 
                 // Inertia angular offsets for the arm (in radians)
-                // Tuned to responsive AAA degrees before converting to radians
+                // Tuned to degrees before converting to radians
                 float armYawLagDeg = Mth.clamp(currentVelocityYaw * handTilt * 12.0f * handMult, -15.0f, 15.0f);
                 float armPitchLagDeg = Mth.clamp(-currentVelocityPitch * handTilt * 10.0f * handMult, -12.0f, 12.0f);
                 float armRollLagDeg = Mth.clamp(-currentVelocityYaw * handTilt * 14.0f * handMult, -14.0f, 14.0f);

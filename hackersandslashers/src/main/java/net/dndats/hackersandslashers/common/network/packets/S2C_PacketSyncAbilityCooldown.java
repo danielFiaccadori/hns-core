@@ -10,10 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Server-to-client packet synchronizing remaining cooldown ticks for a specific ability
- * (using {@code 0} to clear an active cooldown immediately).
- */
 public record S2C_PacketSyncAbilityCooldown(ResourceLocation abilityId, int remainingTicks) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncAbilityCooldown> TYPE =

@@ -20,10 +20,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reload listener responsible for loading and caching combat item configurations from datapacks.
- * Scans {@code data/[modid]/scripts/combat_items/} for {@code .hns} scripts.
- */
 public class CombatItemLoader extends HnsScriptReloadListener {
 
     public static final CombatItemLoader INSTANCE = new CombatItemLoader();

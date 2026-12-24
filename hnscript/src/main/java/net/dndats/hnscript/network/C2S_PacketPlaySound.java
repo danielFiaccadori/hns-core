@@ -15,10 +15,6 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Serverbound packet triggered when a client plays a script-driven sound with {@code ALL} audience,
- * rebroadcasting playback from the server to nearby players.
- */
 public record C2S_PacketPlaySound(String soundId, float volume, float pitch) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketPlaySound> TYPE =

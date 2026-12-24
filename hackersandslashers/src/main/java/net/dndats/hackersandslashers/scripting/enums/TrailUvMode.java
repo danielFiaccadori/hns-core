@@ -2,20 +2,9 @@ package net.dndats.hackersandslashers.scripting.enums;
 
 import java.util.Locale;
 
-/**
- * UV texture mapping modes for weapon trails.
- */
 public enum TrailUvMode {
-    /**
-     * The texture is anchored across the entire attack arc in world space.
-     * The blade reveals the texture as it sweeps from start (U=0) to finish (U=1).
-     */
     ARC_PROGRESS,
 
-    /**
-     * The head of the texture (U=1) is anchored directly to the cutting blade,
-     * with a fixed spatial reference scale extending backwards into the trail.
-     */
     BLADE_RELATIVE;
 
     public static TrailUvMode fromString(String str) {

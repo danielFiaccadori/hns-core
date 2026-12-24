@@ -13,9 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Wraps the local player's first-person third-person-model render pass with the configured fixed FOV projection.
- */
 @Mixin(value = PlayerRenderer.class, priority = 2050)
 public class PlayerRendererFovMixin {
 

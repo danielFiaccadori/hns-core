@@ -20,11 +20,6 @@ import org.joml.Matrix4f;
 
 import java.util.List;
 
-/**
- * Client-side renderer for DummyVfxEntity.
- * Renders either animated Blockbench {@code .geo.json} meshes or custom textured planes
- * with rotation, scaling, and lifecycle channel animations.
- */
 public class DummyVfxRenderer extends EntityRenderer<DummyVfxEntity> {
 
     private static final ResourceLocation DEFAULT_TEXTURE =

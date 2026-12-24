@@ -8,11 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Client-side tooltip component that renders an augment header with centered title using the
- * quinquefive font, flanked by symmetrical decorator flourishes (the right one mirrored horizontally).
- * Title color is controlled strictly by '&amp;' formatting codes inside the name string.
- */
 public class ClientRuneHeaderTooltipComponent implements ClientTooltipComponent {
 
     private static final int ICON_SIZE = 16;

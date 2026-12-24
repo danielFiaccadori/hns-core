@@ -15,41 +15,19 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.function.BooleanSupplier;
 
-/**
- * Modifier applied during combat animations to dynamically compensate for torso, head, and leg
- * rotation relative to camera aim yaw, preventing strafe desynchronization and ensuring
- * smooth tracking at high frame rates.
- */
 public class BodyAlignmentModifier extends AbstractModifier {
     private final AbstractClientPlayer player;
     private final boolean applyInFirstPerson;
     private final BooleanSupplier externalLock;
 
-    /**
-     * Constructs a new BodyAlignmentModifier for the specified client player, active in both
-     * first-person and third-person views.
-     *
-     * @param player The client player instance.
-     */
     public BodyAlignmentModifier(AbstractClientPlayer player) {
         this(player, true, null);
     }
 
-    /**
-     * Constructs a new BodyAlignmentModifier for the specified client player.
-     *
-     * @param player             The client player instance.
-     * @param applyInFirstPerson Whether to apply body yaw compensation during local first-person rendering
-     *                           (set to {@code false} on controllers that already own a {@code FirstPersonCameraModifier}).
-     */
     public BodyAlignmentModifier(AbstractClientPlayer player, boolean applyInFirstPerson) {
         this(player, applyInFirstPerson, null);
     }
 
-    /**
-     * Constructs a new BodyAlignmentModifier with an optional external lock predicate
-     * (used to preserve body alignment lock during attack fade-outs after {@code SPIN} or {@code SLAM}).
-     */
     public BodyAlignmentModifier(AbstractClientPlayer player, boolean applyInFirstPerson, BooleanSupplier externalLock) {
         this.player = player;
         this.applyInFirstPerson = applyInFirstPerson;
@@ -61,12 +39,6 @@ public class BodyAlignmentModifier extends AbstractModifier {
         super.setupAnim(state);
     }
 
-    /**
-     * Applies sub-tick yaw compensation to upper body and leg bones during attacks.
-     *
-     * @param bone The current player animation bone.
-     * @return The transformed bone with yaw alignment applied.
-     */
     @Override
     public PlayerAnimBone get3DTransform(@NotNull PlayerAnimBone bone) {
         super.get3DTransform(bone);

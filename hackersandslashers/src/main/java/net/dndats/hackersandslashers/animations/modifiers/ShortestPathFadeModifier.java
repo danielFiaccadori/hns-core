@@ -7,11 +7,6 @@ import com.zigythebird.playeranimcore.enums.FadeType;
 import it.unimi.dsi.fastutil.floats.Float2FloatFunction;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Custom {@link AbstractFadeModifier} that interpolates the {@code body} bone along the shortest angular
- * path across 2*PI wrap boundaries. Prevents multi-turn spins or flips (e.g. 397.5 deg -> 0 deg) from
- * rewinding backwards during animation transitions or early cancellations.
- */
 public class ShortestPathFadeModifier extends AbstractFadeModifier {
 
     private static final double TWO_PI = Math.PI * 2.0;
@@ -24,13 +19,6 @@ public class ShortestPathFadeModifier extends AbstractFadeModifier {
         this.easingTransformer = resolved.buildTransformer(null);
     }
 
-    /**
-     * Creates a fade-in transition modifier using shortest-path angular wrapping for the {@code body} bone.
-     *
-     * @param length     Transition length in ticks.
-     * @param easingType Easing curve applied to transition progress.
-     * @return Configured {@link ShortestPathFadeModifier} instance.
-     */
     public static ShortestPathFadeModifier fadeIn(int length, EasingType easingType) {
         return new ShortestPathFadeModifier(length, easingType);
     }
@@ -72,14 +60,6 @@ public class ShortestPathFadeModifier extends AbstractFadeModifier {
         return bone.scale(1.0f - alpha).add(toBone.scale(alpha));
     }
 
-    /**
-     * Shifts {@code fromRad} by an integer multiple of {@code 2*PI} so it lies within {@code [-PI, PI]}
-     * of {@code toRad}, preserving visual orientation while ensuring shortest-arc interpolation.
-     *
-     * @param fromRad Source Euler angle in radians.
-     * @param toRad   Destination Euler angle in radians.
-     * @return Wrapped equivalent of {@code fromRad} closest to {@code toRad}.
-     */
     public static float alignAngleToShortestPath(float fromRad, float toRad) {
         double shortestDelta = Math.IEEEremainder(toRad - fromRad, TWO_PI);
         return (float) (toRad - shortestDelta);

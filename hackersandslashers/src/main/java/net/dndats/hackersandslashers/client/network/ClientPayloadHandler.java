@@ -67,11 +67,10 @@ import net.minecraft.world.item.ItemStack;
 import net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 
-
 @OnlyIn(Dist.CLIENT)
 public class ClientPayloadHandler {
 
-    // ⚠ Warning, dear code inspector
+    // Warning, dear code inspector
     // This class is full of overloaded methods. I'm not proud of it, but it works, so... yeah
 
     public static void handle(S2C_PacketClientCancelAnimation message) {
@@ -182,7 +181,6 @@ public class ClientPayloadHandler {
             }
         }
     }
-
 
     public static void handle(S2C_PacketSpawnCritParticle message) {
         ClientLevel level = Minecraft.getInstance().level;

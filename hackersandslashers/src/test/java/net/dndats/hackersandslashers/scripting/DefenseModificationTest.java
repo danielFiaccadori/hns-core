@@ -20,10 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Tests for {@link DefenseModificationHelper}, decoupled {@code parry.hns} execution,
- * optional {@code parry_animation} parameterization, and removal of stance {@code onParryHit}.
- */
 public class DefenseModificationTest {
 
     @Test

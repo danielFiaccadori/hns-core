@@ -12,10 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Stateless utility helper for HnS script extension validation, primitive token conversion,
- * dot-path object merging, and formatting parser diagnostic errors.
- */
 public final class HnsParserHelper {
 
     public static final String HNS_EXTENSION = ".hns";
@@ -24,33 +20,14 @@ public final class HnsParserHelper {
         // Private constructor for stateless utility class
     }
 
-    /**
-     * Checks if the given path has the .hns extension.
-     *
-     * @param path The file path or resource path.
-     * @return True if the path ends with .hns (case-insensitive).
-     */
     public static boolean isHnsFile(String path) {
         return path != null && path.toLowerCase().endsWith(HNS_EXTENSION);
     }
 
-    /**
-     * Checks if the given ResourceLocation represents an .hns resource.
-     *
-     * @param location The ResourceLocation to inspect.
-     * @return True if the path ends with .hns.
-     */
     public static boolean isHnsFile(ResourceLocation location) {
         return location != null && isHnsFile(location.getPath());
     }
 
-    /**
-     * Checks if the given path represents a Bedrock geometry or animation JSON asset
-     * (.geo.json or .animation.json) that should not be parsed as an HnS domain script.
-     *
-     * @param path The file path or resource path.
-     * @return True if the path ends with .geo.json or .animation.json (case-insensitive).
-     */
     public static boolean isBedrockAssetFile(String path) {
         if (path == null) {
             return false;
@@ -59,32 +36,14 @@ public final class HnsParserHelper {
         return lower.endsWith(".geo.json") || lower.endsWith(".animation.json");
     }
 
-    /**
-     * Checks if the given path is a supported HnS script file (.hns).
-     *
-     * @param path The file path or resource path.
-     * @return True if supported script format.
-     */
     public static boolean isSupportedScript(String path) {
         return isHnsFile(path);
     }
 
-    /**
-     * Checks if the given ResourceLocation is a supported HnS script file (.hns).
-     *
-     * @param location The ResourceLocation to inspect.
-     * @return True if supported script format.
-     */
     public static boolean isSupportedScript(ResourceLocation location) {
         return location != null && isSupportedScript(location.getPath());
     }
 
-    /**
-     * Strips the .hns extension from the given path if present.
-     *
-     * @param path The resource path.
-     * @return Cleaned path without extension.
-     */
     public static String stripScriptExtension(String path) {
         if (path == null) {
             return "";
@@ -95,13 +54,6 @@ public final class HnsParserHelper {
         return path;
     }
 
-    /**
-     * Extracts the simple filename without extension and without leading directories.
-     * For example, "weapons/fire_sword/katana.hns" -> "katana".
-     *
-     * @param path The resource path.
-     * @return The simple filename without directories or script extension.
-     */
     public static String extractSimpleFileName(String path) {
         if (path == null) {
             return "";
@@ -114,13 +66,6 @@ public final class HnsParserHelper {
         return stripped;
     }
 
-    /**
-     * Converts an unquoted raw token into its appropriate Gson JsonElement
-     * (boolean, null, integer, floating-point number, or unquoted string).
-     *
-     * @param rawToken The trimmed unquoted token string.
-     * @return The corresponding JsonElement.
-     */
     public static JsonElement parsePrimitiveValue(String rawToken) {
         if (rawToken == null) {
             return JsonNull.INSTANCE;
@@ -160,15 +105,6 @@ public final class HnsParserHelper {
         return new JsonPrimitive(trimmed);
     }
 
-    /**
-     * Inserts a value into a target JsonObject, expanding dot-notation paths for unquoted keys
-     * and deep-merging nested JsonObjects if keys already exist.
-     *
-     * @param target      The target JsonObject.
-     * @param key         The key or dot-separated key path.
-     * @param isQuotedKey True if the key was enclosed in quotes (disables dot-splitting).
-     * @param value       The JsonElement value to assign.
-     */
     public static void putValueWithDotPath(JsonObject target, String key, boolean isQuotedKey, JsonElement value) {
         if (isQuotedKey || !key.contains(".")) {
             putOrMerge(target, key, value);
@@ -198,13 +134,6 @@ public final class HnsParserHelper {
         }
     }
 
-    /**
-     * Inserts a value into a JsonObject, deep-merging if both existing and new values are JsonObjects.
-     *
-     * @param target The target JsonObject.
-     * @param key    The direct property key.
-     * @param value  The JsonElement value to insert.
-     */
     public static void putOrMerge(JsonObject target, String key, JsonElement value) {
         JsonElement existing = target.get(key);
         if (existing != null && existing.isJsonObject() && value != null && value.isJsonObject()) {
@@ -214,27 +143,12 @@ public final class HnsParserHelper {
         }
     }
 
-    /**
-     * Recursively merges all entries from source into target.
-     *
-     * @param target The destination JsonObject.
-     * @param source The source JsonObject whose entries will be merged.
-     */
     public static void deepMergeObjects(JsonObject target, JsonObject source) {
         for (Map.Entry<String, JsonElement> entry : source.entrySet()) {
             putOrMerge(target, entry.getKey(), entry.getValue());
         }
     }
 
-    /**
-     * Formats a syntax error with source file name, line number, and column number.
-     *
-     * @param sourceName Identifier or file name of the script.
-     * @param line       1-based line number where the error occurred.
-     * @param column     1-based column number where the error occurred.
-     * @param detail     Detailed description of the syntax issue.
-     * @return Formatted diagnostic string.
-     */
     public static String formatParseError(String sourceName, int line, int column, String detail) {
         if (line > 0 && column > 0) {
             return String.format("[%s at line %d, col %d]: %s", sourceName, line, column, detail);
@@ -245,10 +159,6 @@ public final class HnsParserHelper {
         return String.format("[%s]: %s", sourceName, detail);
     }
 
-    /**
-     * Converts a {@link JsonElement} into a standard script runtime Java value
-     * ({@code Boolean}, {@code Number}, {@code String}, {@code List}, {@code Map}, or {@code null}).
-     */
     public static Object jsonElementToJavaObject(JsonElement element) {
         if (element == null || element.isJsonNull()) {
             return null;
@@ -278,9 +188,6 @@ public final class HnsParserHelper {
         return null;
     }
 
-    /**
-     * Converts a standard Java value into a {@link JsonElement}.
-     */
     public static JsonElement javaObjectToJsonElement(Object value) {
         if (value == null) {
             return JsonNull.INSTANCE;

@@ -197,7 +197,6 @@ public class LookForTarget extends Goal {
         }
     }
 
-
     @Override
     public void stop() {
         EntityHelper.setAlertState(mob, AlertState.IDLING);

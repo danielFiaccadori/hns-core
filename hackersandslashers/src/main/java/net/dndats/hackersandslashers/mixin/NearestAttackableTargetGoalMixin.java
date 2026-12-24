@@ -28,17 +28,16 @@ public abstract class NearestAttackableTargetGoalMixin extends TargetGoalMixin {
         this.targetConditions.range(dynamicFollowRange);
     }
 
-//    @Inject(method = "canUse", at = @At("RETURN"), cancellable = true)
-//    private void HnS$CanUse(CallbackInfoReturnable<Boolean> cir) {
-//        if (ServerConfig.ENABLE_STEALTH_SYSTEM.get() && cir.getReturnValue()) {
-//
-//            if (target instanceof Player player) {
-//                double alertLevel = EntityHelper.getSightLevel(player, super.mob);
-//                if (alertLevel < 90) {
-//                    cir.setReturnValue(false);
-//                }
-//            }
-//        }
-//    }
+// @Inject(method = "canUse", at = @At("RETURN"), cancellable = true)
+// private void HnS$CanUse(CallbackInfoReturnable<Boolean> cir) {
+// if (ServerConfig.ENABLE_STEALTH_SYSTEM.get() && cir.getReturnValue()) {
+// if (target instanceof Player player) {
+// double alertLevel = EntityHelper.getSightLevel(player, super.mob);
+// if (alertLevel < 90) {
+// cir.setReturnValue(false);
+// }
+// }
+// }
+// }
 
 }

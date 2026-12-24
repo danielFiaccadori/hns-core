@@ -19,11 +19,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
-/**
- * A custom XP orb entity that tracks a specific player and delivers
- * proportional XP from group combat encounters.
- * Visually tinted based on the player's combat role (damage/tank/support).
- */
 public class RewardOrbEntity extends Entity {
 
     private static final EntityDataAccessor<Integer> DATA_XP_VALUE =
@@ -121,10 +116,6 @@ public class RewardOrbEntity extends Entity {
         }
     }
 
-    /**
-     * Finds the target entity by UUID. Supports both real Players and
-     * player-like entities (e.g. fake players from testing mods).
-     */
     private LivingEntity findTargetEntity() {
         if (this.level() instanceof ServerLevel serverLevel) {
             Entity entity = serverLevel.getEntity(this.targetPlayerUUID);
@@ -148,7 +139,6 @@ public class RewardOrbEntity extends Entity {
 
         this.discard();
     }
-
 
     // --- Getters for renderer ---
 

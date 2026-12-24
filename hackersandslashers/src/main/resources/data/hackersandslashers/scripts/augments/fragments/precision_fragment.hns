@@ -1,0 +1,29 @@
+static var additional_crit_multiplier = 0.25
+
+augment {
+    setup {
+        type = "FRAGMENT"
+        name = "&6Precision Fragment"
+        colorModifier = "#499322"
+    }
+
+    runeTooltipNameDecorator = "data/hackersandslashers/icons/rune_flourish.png"
+
+    tooltip {
+        abilities = [
+            {
+                title = "&7Precise Strike"
+                description = "&8Increases Critical Multiplier by &e+${additional_crit_multiplier * 100}%&8 while socketed."
+            }
+        ]
+    }
+
+    attributes = [
+        {
+            attribute = "hackersandslashers:critical_multiplier"
+            amount = additional_crit_multiplier
+            operation = "add_multiplied_base"
+        }
+    ]
+
+}

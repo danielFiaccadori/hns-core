@@ -7,36 +7,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Helper utility for reading and writing typed, scoped persistent script variables
- * to {@link ItemStack} {@link DataComponents#CUSTOM_DATA} components.
- */
 public final class ItemStackScriptHelper {
 
     private ItemStackScriptHelper() {
     }
 
-    /**
-     * Reads a persistent script variable from the given {@link ItemStack} without scope isolation.
-     *
-     * @param stack The weapon or item stack.
-     * @param name  The variable identifier.
-     * @return The stored typed value ({@link Double}, {@link Boolean}, {@link String}), or {@code null} if unset.
-     */
     @Nullable
     public static Object getPersistentVariable(ItemStack stack, String name) {
         return getPersistentVariable(stack, null, name);
     }
 
-    /**
-     * Reads a typed persistent script variable from the given {@link ItemStack}'s {@code CustomData} component,
-     * isolated by the owning script scope when provided.
-     *
-     * @param stack The weapon or item stack.
-     * @param scope Optional script scope prefix isolating variables between scripts.
-     * @param name  The variable identifier.
-     * @return The stored typed value ({@link Double}, {@link Boolean}, {@link String}), or {@code null} if unset.
-     */
     @Nullable
     public static Object getPersistentVariable(ItemStack stack, @Nullable String scope, String name) {
         if (stack == null || stack.isEmpty() || name == null) {
@@ -69,26 +49,10 @@ public final class ItemStackScriptHelper {
         return null;
     }
 
-    /**
-     * Writes a persistent script variable to the given {@link ItemStack} without scope isolation.
-     *
-     * @param stack The weapon or item stack.
-     * @param name  The variable identifier.
-     * @param value The value to persist.
-     */
     public static void setPersistentVariable(ItemStack stack, String name, @Nullable Object value) {
         setPersistentVariable(stack, null, name, value);
     }
 
-    /**
-     * Writes a typed persistent script variable to the given {@link ItemStack}'s {@code CustomData} component,
-     * isolated by the owning script scope when provided. Passing {@code null} removes the key.
-     *
-     * @param stack The weapon or item stack.
-     * @param scope Optional script scope prefix isolating variables between scripts.
-     * @param name  The variable identifier.
-     * @param value The value to persist, or {@code null} to remove.
-     */
     public static void setPersistentVariable(ItemStack stack, @Nullable String scope, String name, @Nullable Object value) {
         if (stack == null || stack.isEmpty() || name == null) {
             return;

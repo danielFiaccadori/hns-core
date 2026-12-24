@@ -1,0 +1,26 @@
+combat_item {
+    setup {
+        fightstyle = crossbow
+        weaponCategory = "RANGED"
+        weaponStyle = "CROSSBOW"
+        applyTo {
+            byKeywords = ["crossbow"]
+        }
+        handedness = "ONE_HANDED"
+        itemCategory = "WEAPON"
+    }
+
+    abilities = [
+        parry
+    ]
+
+    handling {
+        weight = 0.5
+        weaponInertiaTilt = 2
+        handInertiaTilt = 0.1
+        momentumSpeed = 0.5
+        swayAmplitude = 0.2
+        swaySpeed = 1
+        crouchDrop = -2.0
+    }
+}

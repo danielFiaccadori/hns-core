@@ -9,70 +9,36 @@ import org.joml.Vector3f;
 
 import java.util.List;
 
-/**
- * Optional override data for weapon hitbox and trail positioning.
- * All fields are nullable — when absent, the system falls back to
- * the heuristic analyzer ({@link net.dndats.hackersandslashers.impl.combat.mechanics.combo.WeaponAnalyzerCache}).
- *
- * <p><b>JSON Example (manual override):</b></p>
- * <pre>
- * "hitboxData": {
- *     "hitboxStart": [0.0, 0.0, 0.0],
- *     "hitboxEnd": [0.0, 1.5, 0.0],
- *     "visuals": {
- *         "trailStart": [0.0, 0.3, 0.0],
- *         "trailEnd": [0.0, 1.1, 0.0]
- *     }
- * }
- * </pre>
- */
 public class WeaponHitboxData {
 
-    /** Hitbox mesh start point override (model-space). Null = use full weapon bottom (heuristic). */
     @HnsProperty("hitboxStart")
     public List<Float> hitboxStart;
 
-    /** Hitbox mesh end point override (model-space). Null = use full weapon tip (heuristic). */
     @HnsProperty("hitboxEnd")
     public List<Float> hitboxEnd;
 
-    /** Nested trail visual data. Null = use heuristic blade detection for trail. */
     @HnsComponent("visuals")
     public TrailVisualData visuals;
 
-    /** Multiplier to extend the visual trail length and the physical hitbox reach. */
     @HnsProperty("rangeMultiplier")
     public Float rangeMultiplier = null;
 
-    /** Custom radius for the hitbox capsule (in blocks). Null = use default (0.3f). */
     @HnsProperty("hitboxRadius")
     public Float hitboxRadius = null;
 
-    /**
-     * Returns the hitbox start position, or null if not overridden.
-     */
     public Vector3f getHitboxStart() {
         return listToVectorOrNull(hitboxStart);
     }
 
-    /**
-     * Returns the hitbox end position, or null if not overridden.
-     */
     public Vector3f getHitboxEnd() {
         return listToVectorOrNull(hitboxEnd);
     }
 
-    /**
-     * Returns the trail start position, or null if not overridden.
-     */
     public Vector3f getTrailStart() {
         if (visuals == null) return null;
         return listToVectorOrNull(visuals.trailStart);
     }
 
-    /**
-     * Returns the trail end position, or null if not overridden.
-     */
     public Vector3f getTrailEnd() {
         if (visuals == null) return null;
         return listToVectorOrNull(visuals.trailEnd);
@@ -105,10 +71,6 @@ public class WeaponHitboxData {
         return merged;
     }
 
-    /**
-     * Backward compatibility removed for trailParticle here.
-     */
-
     private Vector3f listToVectorOrNull(List<Float> list) {
         if (list == null || list.size() < 3) {
             return null;
@@ -118,10 +80,6 @@ public class WeaponHitboxData {
 
     // --- Inner class ---
 
-    /**
-     * Trail visual data — defines where the trail effect starts and ends on the weapon model.
-     * Only covers the blade portion, not the full weapon.
-     */
     public static class TrailVisualData {
         @HnsProperty("trailStart")
         public List<Float> trailStart;

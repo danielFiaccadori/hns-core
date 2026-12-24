@@ -13,11 +13,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Ephemeral visual effects entity spawned by HnScript or combat abilities.
- * Renders custom Blockbench models/animations or billboard visual effects at world coordinates,
- * strictly handling visual rendering, spatial orientation, and lifetime decay.
- */
 public class DummyVfxEntity extends Entity {
 
     private static final EntityDataAccessor<String> MODEL_ID =
@@ -50,9 +45,6 @@ public class DummyVfxEntity extends Entity {
     private String cachedRenderParamsJson = null;
     private VfxRenderParameters cachedRenderParams = null;
 
-    /**
-     * Marks a VFX instance spawned purely client-side (e.g. {@code for self}) so it self-discards on expiration.
-     */
     private boolean clientLocal = false;
 
     public DummyVfxEntity(EntityType<? extends DummyVfxEntity> type, Level level) {
@@ -165,16 +157,10 @@ public class DummyVfxEntity extends Entity {
         this.entityData.set(ROLL, roll);
     }
 
-    /**
-     * @return Serialized JSON string of the synchronized {@link VfxRenderParameters}.
-     */
     public String getRenderParametersJson() {
         return this.entityData.get(RENDER_PARAMS);
     }
 
-    /**
-     * Sets and synchronizes the shared {@link VfxRenderParameters} for this VFX entity.
-     */
     public void setRenderParameters(VfxRenderParameters params) {
         VfxRenderParameters safe = params != null ? params : VfxRenderParameters.defaults(AnimatableChannelLoader.DEFAULT_LINEAR_FADE_OUT_ID);
         String json = safe.toJson().toString();
@@ -183,9 +169,6 @@ public class DummyVfxEntity extends Entity {
         this.cachedRenderParams = safe;
     }
 
-    /**
-     * Resolves and caches the shared {@link VfxRenderParameters} for rendering.
-     */
     public VfxRenderParameters getRenderParameters() {
         String raw = getRenderParametersJson();
         if (this.cachedRenderParams != null && raw.equals(this.cachedRenderParamsJson)) {

@@ -46,11 +46,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Verifies Phase 3 runtime performance optimizations and HnScript ergonomic/functional features:
- * constant folding with {@link ActionParams}, compound assignments, switch/match, return guard clauses,
- * parameterless actions without braces, built-in math/random functions, spatial AoE selectors, and global {@code event_emitter}.
- */
 public class Phase3FeaturesTest {
 
     private Map<ResourceLocation, EventEmitterDefinition> savedEmitters;

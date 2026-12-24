@@ -33,11 +33,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Core polymorphic event execution pipeline. Coordinates registered {@link CombatEventSourceProvider}s,
- * combo step/move blocks, attached {@link AbilitiesComponent} passives, global {@code event_emitter} scripts,
- * and legacy JSON action fallback without coupling to specific domain or augment implementations.
- */
 public final class CombatEventPipeline {
 
     private static final ThreadLocal<Boolean> CONSUMED_INPUT = ThreadLocal.withInitial(() -> Boolean.FALSE);
@@ -45,39 +40,24 @@ public final class CombatEventPipeline {
     private CombatEventPipeline() {
     }
 
-    /**
-     * Marks the active input dispatch cycle as consumed so fallback handlers do not run.
-     */
     public static void consumeCurrentAttackInput() {
         CONSUMED_INPUT.set(Boolean.TRUE);
     }
 
-    /**
-     * Returns whether the current input dispatch cycle has already been consumed.
-     */
     public static boolean isCurrentInputConsumed() {
         return Boolean.TRUE.equals(CONSUMED_INPUT.get());
     }
 
-    /**
-     * Pushes a fresh input consumption scope and returns the previous value for restoration.
-     */
     public static boolean pushConsumptionScope() {
         boolean previous = isCurrentInputConsumed();
         CONSUMED_INPUT.set(Boolean.FALSE);
         return previous;
     }
 
-    /**
-     * Restores the previously saved input consumption scope.
-     */
     public static void popConsumptionScope(boolean previousState) {
         CONSUMED_INPUT.set(previousState);
     }
 
-    /**
-     * Executes legacy actions, compiled AST blocks across all registered sources, and global event emitters.
-     */
     public static void dispatch(
             @Nullable Player player,
             @Nullable Entity target,
@@ -102,10 +82,6 @@ public final class CombatEventPipeline {
         dispatchEventEmitters(player, target, activeWeapon, context, domain, phase, false);
     }
 
-    /**
-     * Dispatches a combat event on a standalone {@link ScriptableObject} (such as a timed or triggered ability),
-     * followed by global datapack {@code event_emitter} listeners.
-     */
     public static void dispatchScriptableObject(
             @Nullable Player player,
             @Nullable Entity target,
@@ -127,10 +103,6 @@ public final class CombatEventPipeline {
         dispatchEventEmitters(player, target, activeWeapon, context, domain, phase, false);
     }
 
-    /**
-     * Executes step-level blocks, optional move-definition blocks, and all registered {@link CombatEventSourceProvider}
-     * sources for the active player and weapon stack.
-     */
     public static void dispatchRegisteredSources(
             @Nullable Player player,
             @Nullable Entity target,
@@ -187,9 +159,6 @@ public final class CombatEventPipeline {
         );
     }
 
-    /**
-     * Dispatches only weapon-bound registered sources (used when testing secondary/off-hand weapon triggers).
-     */
     public static void dispatchWeaponSources(
             @Nullable Player player,
             @Nullable Entity target,
@@ -206,9 +175,6 @@ public final class CombatEventPipeline {
         );
     }
 
-    /**
-     * Dispatches a single {@link ScriptableObject} owner and any attached {@link AbilitiesComponent} passives.
-     */
     public static void dispatchSingleOwner(
             @Nullable Player player,
             @Nullable Entity target,
@@ -244,9 +210,6 @@ public final class CombatEventPipeline {
         dispatchAttachedAbilities(player, target, weapon, context, sourceKey, owner, dispatchedAbilityIds, domain, phase, stopOnConsumed);
     }
 
-    /**
-     * Dispatches global datapack {@code event_emitter} definitions and any abilities attached to them.
-     */
     public static void dispatchEventEmitters(
             @Nullable Player player,
             @Nullable Entity target,
@@ -271,9 +234,6 @@ public final class CombatEventPipeline {
         );
     }
 
-    /**
-     * Collects static variables exposed by weapon-bound sources for inline {@link WeaponComboStep} blocks.
-     */
     public static Map<String, Object> collectWeaponBoundStatics(@Nullable Player player, @Nullable ItemStack weapon) {
         Map<String, Object> statics = new HashMap<>();
         for (ResolvedEventSource source : CombatEventSourceRegistry.collectWeaponBoundSources(player, weapon)) {
@@ -284,9 +244,6 @@ public final class CombatEventPipeline {
         return statics;
     }
 
-    /**
-     * Builds the effective static parameter scope for an attached {@link Ability} entry.
-     */
     public static Map<String, Object> buildAbilityInstanceStatics(
             Ability ability,
             @Nullable AbilitiesComponent.AbilityEntry entry
@@ -302,9 +259,6 @@ public final class CombatEventPipeline {
         return statics;
     }
 
-    /**
-     * Executes procedural event blocks from all passive {@link Ability} entries attached to a parent {@link ScriptableObject}.
-     */
     public static void dispatchAttachedAbilities(
             @Nullable Player player,
             @Nullable Entity target,
@@ -346,10 +300,6 @@ public final class CombatEventPipeline {
         }
     }
 
-    /**
-     * Resolves and aggregates legacy JSON actions matching the target domain and phase
-     * from combo steps and all registered {@link CombatEventSourceProvider} sources.
-     */
     public static Map<String, JsonObject> resolveLegacyActions(
             @Nullable Player player,
             @Nullable WeaponComboStep step,

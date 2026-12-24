@@ -19,11 +19,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reload listener responsible for loading reusable world-spawned VFX definitions ({@code world_vfx})
- * from {@code .hns} scripts.
- * Scans {@code scripts/world_vfx/}.
- */
 public class WorldVfxLoader extends HnsScriptReloadListener {
 
     public static final WorldVfxLoader INSTANCE = new WorldVfxLoader();
@@ -34,36 +29,18 @@ public class WorldVfxLoader extends HnsScriptReloadListener {
         super("scripts/world_vfx", "world_vfx");
     }
 
-    /**
-     * Looks up a loaded {@link WorldVfxDefinition} by resource identifier.
-     *
-     * @param id Resource identifier.
-     * @return Definition instance, or {@code null} if not loaded.
-     */
     @Nullable
     public WorldVfxDefinition getWorldVfx(ResourceLocation id) {
         if (id == null) return null;
         return worldVfx.get(id);
     }
 
-    /**
-     * Looks up a loaded {@link WorldVfxDefinition} by string identifier, defaulting namespace to {@code hackersandslashers}.
-     *
-     * @param idString Raw identifier string.
-     * @return Definition instance, or {@code null} if invalid or absent.
-     */
     @Nullable
     public static WorldVfxDefinition resolve(String idString) {
         ResourceLocation id = ScriptIdHelper.resolveScriptId(idString);
         return id != null ? INSTANCE.worldVfx.get(id) : null;
     }
 
-    /**
-     * Checks whether a {@code world_vfx} definition is registered under {@code id}.
-     *
-     * @param id Resource identifier.
-     * @return {@code true} if present.
-     */
     public boolean hasWorldVfx(ResourceLocation id) {
         return id != null && worldVfx.containsKey(id);
     }

@@ -9,10 +9,6 @@ import java.util.function.BiFunction;
 
 public class VisualEffects {
 
-    /**
-     * These methods are responsible to call particle effects easier.
-     */
-
     public static <T extends TextureSheetParticle> void spawnParticles(
             Entity entity,
             BiFunction<ClientLevel, Entity, T> particleFactory

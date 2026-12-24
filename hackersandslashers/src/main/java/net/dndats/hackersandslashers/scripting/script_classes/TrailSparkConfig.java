@@ -7,9 +7,6 @@ import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hnscript.utils.FancyPathParser;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Configuration for data-driven physics sparks emitted during attacks, parries, or weapon swings.
- */
 public class TrailSparkConfig {
     public final ResourceLocation texture;
     public final int count;
@@ -25,9 +22,6 @@ public class TrailSparkConfig {
     public final long maxLifetimeMs;
     public final VfxRenderParameters renderParameters;
 
-    /**
-     * Constructs a full spark emission configuration backed by shared {@link VfxRenderParameters}.
-     */
     public TrailSparkConfig(
             ResourceLocation texture,
             int count,
@@ -60,9 +54,6 @@ public class TrailSparkConfig {
                 : VfxRenderParameters.defaults(AnimatableChannelLoader.DEFAULT_FADE_OUT_ID);
     }
 
-    /**
-     * Serializes this spark configuration to JSON.
-     */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
         if (texture != null) obj.addProperty("texture", texture.toString());
@@ -99,9 +90,6 @@ public class TrailSparkConfig {
         return obj;
     }
 
-    /**
-     * Parses spark emitter configuration from JSON, inheriting {@link VfxRenderParameters} from {@code parent}.
-     */
     public static TrailSparkConfig parseWithParent(JsonObject obj, TrailLayer parent) {
         ResourceLocation parsedTex = obj.has("texture")
                 ? FancyPathParser.parseLocation(obj.get("texture").getAsString())

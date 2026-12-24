@@ -40,7 +40,7 @@ public class SwitchButton extends AbstractButton {
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
 
-        // 1. Draw the title above the switch
+        // Draw the title above the switch
         graphics.drawCenteredString(Minecraft.getInstance().font, this.title, this.getX() + this.width / 2, this.getY() - 10, 0xFFFFFF);
 
         // Switch dimensions

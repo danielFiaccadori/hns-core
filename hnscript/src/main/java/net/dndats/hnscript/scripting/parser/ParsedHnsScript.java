@@ -8,12 +8,6 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Represents the parsed output of an .hns script file.
- * Encapsulates the root object type, the root JsonObject payload, static constants,
- * initial local variables, persistent variable declarations, compiled event blocks,
- * optional ability parameter declarations, and {@code public}-qualified variable names.
- */
 public record ParsedHnsScript(
         String rootType,
         JsonObject rootObject,
@@ -53,12 +47,6 @@ public record ParsedHnsScript(
         this(rootType, rootObject, sourceName, staticVariables, initialLocalVariables, persistentVariables, eventBlocks, abilityParameters, Collections.emptySet());
     }
 
-    /**
-     * Checks if this parsed script matches an expected root object type or registered domain alias.
-     *
-     * @param expectedType The expected root type identifier.
-     * @return True if the canonicalized root type matches case-insensitively, false otherwise.
-     */
     public boolean isType(String expectedType) {
         if (expectedType == null || this.rootType == null) {
             return false;

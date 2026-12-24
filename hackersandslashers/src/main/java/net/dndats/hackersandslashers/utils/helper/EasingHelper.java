@@ -4,22 +4,11 @@ import net.minecraft.util.Mth;
 
 import java.util.Locale;
 
-/**
- * Stateless utility providing standard Blockbench/GeckoLib/PAL easing curve evaluation
- * across animation timelines, root motion, and VFX animatable channels.
- */
 public final class EasingHelper {
 
     private EasingHelper() {
     }
 
-    /**
-     * Evaluates a named easing curve for a normalized progress factor in [0, 1].
-     *
-     * @param easingName Easing curve identifier (e.g. {@code "EASE_OUT_QUAD"}, {@code "linear"}).
-     * @param t Normalized progress value in [0.0, 1.0].
-     * @return Eased scalar factor.
-     */
     public static float evaluate(String easingName, float t) {
         float clamped = Mth.clamp(t, 0.0f, 1.0f);
         if (easingName == null || easingName.isEmpty()) {

@@ -12,13 +12,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
-/**
- * Unified sound resolution and asset-registration helper for HnScript.
- * <p>
- * Delegates path normalization and thread-local loading context to {@link FancyPathParser},
- * supporting traditional {@link ResourceLocation} sound IDs as well as script-relative and
- * datapack {@code .ogg} files while disallowing inline Base64 sound payloads.
- */
 public final class HnsSoundHelper {
 
     private static final String OGG_EXTENSION = ".ogg";
@@ -40,24 +33,14 @@ public final class HnsSoundHelper {
     private HnsSoundHelper() {
     }
 
-    /**
-     * Ensures static sound path resolvers are registered with {@link FancyPathParser}.
-     */
     public static void init() {
         // Trigger static initialization cleanly
     }
 
-    /**
-     * Registers a client-side hook so dynamically discovered sound bytes also populate
-     * the client {@code AssetCache} without introducing client classloading references here.
-     */
     public static void registerClientAssetRegistrar(@Nullable BiConsumer<ResourceLocation, byte[]> registrar) {
         clientAssetCacheRegistrar = registrar;
     }
 
-    /**
-     * Runs {@code action} with thread-bound script source and {@link ResourceManager} context.
-     */
     public static <T> T withScriptContext(
             @Nullable ResourceLocation scriptSource,
             @Nullable ResourceManager resourceManager,
@@ -68,9 +51,6 @@ public final class HnsSoundHelper {
         return FancyPathParser.withContext(effectiveSource, effectiveManager, action);
     }
 
-    /**
-     * Runs {@code action} with thread-bound {@link ResourceManager} context.
-     */
     public static void withResourceManager(@Nullable ResourceManager resourceManager, Runnable action) {
         if (resourceManager != null) {
             FancyPathParser.withResourceManager(resourceManager, action);
@@ -97,9 +77,6 @@ public final class HnsSoundHelper {
         return FancyPathParser.parseSourceLocation(rawSourceName, fallbackId);
     }
 
-    /**
-     * Checks if {@code bytes} begins with the Ogg Vorbis container magic bytes ({@code OggS}).
-     */
     public static boolean hasOggHeader(@Nullable byte[] bytes) {
         return bytes != null
                 && bytes.length >= 4
@@ -109,9 +86,6 @@ public final class HnsSoundHelper {
                 && bytes[3] == 'S';
     }
 
-    /**
-     * Registers domain-specific parameter keys that hold sound references so host mods can extend sound resolution.
-     */
     public static void registerSoundParameterKeys(String... keys) {
         if (keys == null) {
             return;
@@ -123,24 +97,15 @@ public final class HnsSoundHelper {
         }
     }
 
-    /**
-     * Checks whether a script parameter key is registered to carry a sound reference.
-     */
     public static boolean isSoundParameterKey(@Nullable String key) {
         return key != null && REGISTERED_SOUND_PARAM_KEYS.contains(key);
     }
 
-    /**
-     * Resolves any sound path using the currently bound loading thread context.
-     */
     @Nullable
     public static String resolveSoundString(@Nullable String rawSound) {
         return resolveSoundString(rawSound, currentScriptSource(), currentResourceManager());
     }
 
-    /**
-     * Resolves any sound path using explicit script source context and {@link ResourceManager}.
-     */
     @Nullable
     public static String resolveSoundString(
             @Nullable String rawSound,
@@ -154,10 +119,6 @@ public final class HnsSoundHelper {
         return resolved != null ? resolved.toString() : rawSound.trim();
     }
 
-    /**
-     * Resolves a sound reference into a playable {@link ResourceLocation}, registering discovered
-     * {@code .ogg} files in {@link AssetLoader} (and client cache if applicable).
-     */
     @Nullable
     public static ResourceLocation resolveAndRegisterSound(
             @Nullable String rawSound,
@@ -195,9 +156,6 @@ public final class HnsSoundHelper {
         return canonicalId;
     }
 
-    /**
-     * Pre-resolves registered sound arguments inside compiled event statements against {@code fallbackId}.
-     */
     public static void resolveEventBlockSounds(
             @Nullable ParsedHnsScript parsed,
             @Nullable ResourceLocation fallbackId,

@@ -7,9 +7,6 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
-/**
- * Per-player attachment storing the causal {@link JumpOrigin} across client and server ticks.
- */
 public class JumpStateData implements INBTSerializable<CompoundTag> {
 
     private static final String TAG_ORIGIN = "jumpOrigin";

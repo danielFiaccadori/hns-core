@@ -28,11 +28,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Server-side reload listener that scans datapack directories for raw audio (.ogg), textures (.png),
- * and Bedrock geometry/animation assets (.geo.json / .animation.json), as well as Base64 declarations under {@code assets/}.
- * Maintains the server asset registry and coordinates client synchronization via {@link S2C_PacketSyncAssets}.
- */
 public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.PreparedAssets> {
 
     public static final int MAX_SYNC_BATCH_BYTES = 512 * 1024;
@@ -60,12 +55,6 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
         return ResourceHelper.lookupAssetBytes(this.textureAssets, id, "textures/", ".png");
     }
 
-    /**
-     * Resolves synchronized Bedrock geometry or animation JSON bytes from the server asset registry.
-     *
-     * @param id Target resource identifier.
-     * @return Raw JSON bytes or {@code null} if absent.
-     */
     public byte[] getModel(ResourceLocation id) {
         return ResourceHelper.lookupAssetBytes(this.modelAssets, id, "", "");
     }
@@ -157,11 +146,6 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
         syncToAll();
     }
 
-    /**
-     * Synchronizes current assets to all connected players (or a specific player) if any script
-     * loader registered additional assets (e.g. script-relative {@code .ogg} or inline Base64 sounds)
-     * after {@link #apply} already completed.
-     */
     public void syncIfDirty(@Nullable ServerPlayer targetPlayer) {
         if (!this.dirtySinceSync) {
             return;
@@ -174,9 +158,6 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
         }
     }
 
-    /**
-     * Synchronizes current assets to all connected players on the dedicated or integrated server.
-     */
     public void syncToAll() {
         if (ServerLifecycleHooks.getCurrentServer() != null) {
             for (S2C_PacketSyncAssets packet : createSyncPackets()) {
@@ -185,11 +166,6 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
         }
     }
 
-    /**
-     * Synchronizes current assets to a specific connecting player.
-     *
-     * @param player Target ServerPlayer.
-     */
     public void syncToPlayer(ServerPlayer player) {
         if (player != null) {
             for (S2C_PacketSyncAssets packet : createSyncPackets()) {
@@ -198,28 +174,16 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
         }
     }
 
-    /**
-     * Splits the current server asset maps into sequential {@link S2C_PacketSyncAssets} batches
-     * within {@link #MAX_SYNC_BATCH_BYTES} to avoid network packet size limits on dedicated servers.
-     *
-     * @return Ordered list of asset sync batches (always containing at least 1 batch).
-     */
     public List<S2C_PacketSyncAssets> createSyncPackets() {
         return createSyncPackets(this.soundAssets, this.textureAssets, this.modelAssets, MAX_SYNC_BATCH_BYTES);
     }
 
-    /**
-     * Splits arbitrary sound and texture maps into size-bounded {@link S2C_PacketSyncAssets} batches.
-     */
     public static List<S2C_PacketSyncAssets> createSyncPackets(Map<ResourceLocation, byte[]> sounds,
                                                                Map<ResourceLocation, byte[]> textures,
                                                                int maxBytesPerBatch) {
         return createSyncPackets(sounds, textures, Map.of(), maxBytesPerBatch);
     }
 
-    /**
-     * Splits sound, texture, and model/animation maps into size-bounded {@link S2C_PacketSyncAssets} batches.
-     */
     public static List<S2C_PacketSyncAssets> createSyncPackets(Map<ResourceLocation, byte[]> sounds,
                                                                Map<ResourceLocation, byte[]> textures,
                                                                Map<ResourceLocation, byte[]> models,

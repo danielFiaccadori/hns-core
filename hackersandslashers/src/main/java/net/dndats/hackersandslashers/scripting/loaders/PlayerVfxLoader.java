@@ -19,11 +19,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reload listener responsible for loading reusable player-attached VFX definitions ({@code player_vfx})
- * from {@code .hns} scripts.
- * Scans {@code scripts/player_vfx/}.
- */
 public class PlayerVfxLoader extends HnsScriptReloadListener {
 
     public static final PlayerVfxLoader INSTANCE = new PlayerVfxLoader();
@@ -34,36 +29,18 @@ public class PlayerVfxLoader extends HnsScriptReloadListener {
         super("scripts/player_vfx", "player_vfx");
     }
 
-    /**
-     * Looks up a loaded {@link PlayerVfxDefinition} by resource identifier.
-     *
-     * @param id Resource identifier.
-     * @return Definition instance, or {@code null} if not loaded.
-     */
     @Nullable
     public PlayerVfxDefinition getPlayerVfx(ResourceLocation id) {
         if (id == null) return null;
         return playerVfx.get(id);
     }
 
-    /**
-     * Looks up a loaded {@link PlayerVfxDefinition} by string identifier, defaulting namespace to {@code hackersandslashers}.
-     *
-     * @param idString Raw identifier string.
-     * @return Definition instance, or {@code null} if invalid or absent.
-     */
     @Nullable
     public static PlayerVfxDefinition resolve(String idString) {
         ResourceLocation id = ScriptIdHelper.resolveScriptId(idString);
         return id != null ? INSTANCE.playerVfx.get(id) : null;
     }
 
-    /**
-     * Checks whether a {@code player_vfx} definition is registered under {@code id}.
-     *
-     * @param id Resource identifier.
-     * @return {@code true} if present.
-     */
     public boolean hasPlayerVfx(ResourceLocation id) {
         return id != null && playerVfx.containsKey(id);
     }

@@ -9,10 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Applies the fixed first-person animation FOV whenever the viewmodel/hand projection queries
- * {@code getFov(..., false)}, ensuring identical framing across vanilla and Iris HandRenderer passes.
- */
 @Mixin(GameRenderer.class)
 public class GameRendererFovMixin {
 

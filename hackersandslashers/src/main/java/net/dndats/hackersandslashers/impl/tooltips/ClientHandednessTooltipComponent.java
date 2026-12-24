@@ -9,7 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.network.chat.Component;
 
-
 public class ClientHandednessTooltipComponent implements ClientTooltipComponent {
 
     private final WeaponHandedness handedness;

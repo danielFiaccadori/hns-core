@@ -40,46 +40,24 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/**
- * Common utility helper for resolving relative resource paths, detecting and cleaning
- * Base64 image payloads, and safely loading raw byte streams from ResourceManagers.
- */
 public class ResourceHelper {
 
     private static final String DATA_IMAGE_PREFIX = "data:image/";
     private static final String BASE64_MARKER = ";base64,";
     private static final List<Function<ResourceLocation, byte[]>> FALLBACK_BYTE_RESOLVERS = new CopyOnWriteArrayList<>();
 
-    /**
-     * Registers a fallback byte resolver (e.g., client-synchronized datapack asset caches)
-     * queried by {@link #readBytes(ResourceManager, ResourceLocation)} when the active
-     * {@link ResourceManager} does not contain the requested location.
-     *
-     * @param resolver Resolver function returning raw bytes or {@code null} when absent.
-     */
     public static void registerFallbackByteResolver(Function<ResourceLocation, byte[]> resolver) {
         if (resolver != null && !FALLBACK_BYTE_RESOLVERS.contains(resolver)) {
             FALLBACK_BYTE_RESOLVERS.add(resolver);
         }
     }
 
-    /**
-     * Unregisters a previously registered fallback byte resolver.
-     *
-     * @param resolver Resolver function to remove.
-     */
     public static void unregisterFallbackByteResolver(Function<ResourceLocation, byte[]> resolver) {
         if (resolver != null) {
             FALLBACK_BYTE_RESOLVERS.remove(resolver);
         }
     }
 
-    /**
-     * Checks if a string represents an embedded Base64 image.
-     *
-     * @param input Raw input string.
-     * @return True if input starts with data URI or appears to be a Base64 image string.
-     */
     public static boolean isBase64Image(String input) {
         if (input == null || input.isBlank()) {
             return false;
@@ -107,12 +85,6 @@ public class ResourceHelper {
         return false;
     }
 
-    /**
-     * Strips data URI metadata from a Base64 string if present, returning pure Base64 content.
-     *
-     * @param input Raw Base64 or Data URI string.
-     * @return Cleaned Base64 string ready for decoding.
-     */
     public static String cleanBase64(String input) {
         if (input == null) {
             return "";
@@ -125,35 +97,10 @@ public class ResourceHelper {
         return trimmed;
     }
 
-    /**
-     * Resolves a path relative to a context ResourceLocation, or parses an absolute ResourceLocation.
-     *
-     * <p>Examples:
-     * <ul>
-     *   <li>Context: any, Path: "data/hackersandslashers/icons/rune_flourish.png"
-     *       -&gt; "hackersandslashers:icons/rune_flourish.png"</li>
-     *   <li>Context: "hackersandslashers:augments/runes/fire_rune", Path: "flourish.png"
-     *       -&gt; "hackersandslashers:augments/runes/flourish.png"</li>
-     *   <li>Context: any, Path: "irons_spellbooks:textures/gui/icon.png"
-     *       -&gt; "irons_spellbooks:textures/gui/icon.png"</li>
-     * </ul>
-     *
-     * @param contextLocation The base ResourceLocation providing namespace and directory folder context.
-     * @param pathString      The path string to resolve.
-     * @return Resolved ResourceLocation or null if invalid.
-     */
     public static ResourceLocation resolvePath(ResourceLocation contextLocation, String pathString) {
         return FancyPathParser.parseLocation(pathString, contextLocation);
     }
 
-    /**
-     * Safely reads all bytes of a resource from the active ResourceManager, registered fallback
-     * byte resolvers (such as synced datapack asset caches), loaded NeoForge mod files, or classpath.
-     *
-     * @param resourceManager The active ResourceManager.
-     * @param location        The target ResourceLocation.
-     * @return Byte array of the resource, or null if not found or read error.
-     */
     public static byte[] readBytes(ResourceManager resourceManager, ResourceLocation location) {
         if (location == null) {
             return null;
@@ -274,13 +221,6 @@ public class ResourceHelper {
         return null;
     }
 
-    /**
-     * Safely reads a resource from the ResourceManager and encodes it to a Base64 string.
-     *
-     * @param resourceManager The active ResourceManager.
-     * @param location        The target ResourceLocation.
-     * @return Base64 encoded string, or null if not found.
-     */
     public static String readAsBase64(ResourceManager resourceManager, ResourceLocation location) {
         byte[] bytes = readBytes(resourceManager, location);
         if (bytes != null && bytes.length > 0) {
@@ -289,14 +229,6 @@ public class ResourceHelper {
         return null;
     }
 
-    /**
-     * Resolves a sound identifier string into a SoundEvent ResourceLocation, supporting
-     * datapack paths (e.g. "data/modid/folder/sound.ogg") as well as canonical IDs
-     * (e.g. "modid:sound" or "modid:folder/sound").
-     *
-     * @param soundId Raw sound identifier or datapack path.
-     * @return Resolved ResourceLocation or null if invalid.
-     */
     public static ResourceLocation resolveSoundLocation(String soundId) {
         if (soundId == null || soundId.isBlank()) {
             return null;
@@ -316,14 +248,6 @@ public class ResourceHelper {
         return ResourceLocation.tryParse(trimmed);
     }
 
-    /**
-     * Normalizes a raw asset path by stripping an optional trailing extension and any leading folder prefixes.
-     *
-     * @param path      Raw resource path.
-     * @param extension File extension to strip (e.g. ".ogg" or ".png").
-     * @param prefixes  Leading directory prefixes to strip repeatedly (e.g. "assets/sounds/", "assets/", "sounds/").
-     * @return Normalized canonical path.
-     */
     public static String normalizeAssetPath(String path, String extension, String... prefixes) {
         if (path == null) {
             return "";
@@ -349,12 +273,6 @@ public class ResourceHelper {
         return normalized;
     }
 
-    /**
-     * Extracts the simple filename without parent directories or extension from an asset path.
-     *
-     * @param normalizedPath Canonical asset path (extension already stripped).
-     * @return Simple name if the path contains a subdirectory, otherwise the input itself.
-     */
     public static String extractSimpleAssetName(String normalizedPath) {
         if (normalizedPath == null) {
             return "";
@@ -366,16 +284,6 @@ public class ResourceHelper {
         return normalizedPath;
     }
 
-    /**
-     * Resolves asset bytes from a ResourceLocation-keyed map using direct match, extension/prefix
-     * stripping (handling nested prefixes such as "sounds/sounds/"), and same-namespace simple-name fallback.
-     *
-     * @param cache     Map of canonical ResourceLocation keys to raw bytes.
-     * @param location  Requested resource location.
-     * @param prefix    Directory prefix associated with this asset type (e.g. "sounds/" or "textures/").
-     * @param extension File extension associated with this asset type (e.g. ".ogg" or ".png").
-     * @return Asset byte array or null if not found.
-     */
     public static byte[] lookupAssetBytes(Map<ResourceLocation, byte[]> cache,
                                           ResourceLocation location,
                                           String prefix,
@@ -435,10 +343,6 @@ public class ResourceHelper {
     );
     private static final Set<String> REGISTERED_DATAPACK_SCAN_DIRS = ConcurrentHashMap.newKeySet();
 
-    /**
-     * Registers extra top-level datapack directories to seed {@link #listResourcesAcrossAllFolders}
-     * when scanning custom or mocked resource managers.
-     */
     public static void registerDatapackScanDirs(String... dirs) {
         if (dirs == null) {
             return;
@@ -450,16 +354,6 @@ public class ResourceHelper {
         }
     }
 
-    /**
-     * Lists resources across all datapack directories without invoking {@code ResourceManager.listResources("", ...)},
-     * which vanilla {@code PathPackResources}/{@code VanillaPackResources} reject via {@code FileUtil.decomposePath("")}.
-     * Discovers top-level directories and root files dynamically from all loaded packs, then delegates to
-     * {@link ResourceManager#listResources(String, Predicate)}.
-     *
-     * @param resourceManager Active server ResourceManager.
-     * @param filter          Predicate matching target resource locations.
-     * @return Aggregated map of discovered ResourceLocations to Resources.
-     */
     public static Map<ResourceLocation, Resource> listResourcesAcrossAllFolders(
             ResourceManager resourceManager,
             Predicate<ResourceLocation> filter

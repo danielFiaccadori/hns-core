@@ -54,23 +54,23 @@ public class VisualSuiteTest {
         ResourceLocation styleA = ResourceLocation.parse("fannamod:katana_awakened");
         ResourceLocation styleB = ResourceLocation.parse("fannamod:katana_void");
 
-        // 1. Initial redirection succeeds
+        // Initial redirection succeeds
         boolean firstApplied = FightStyleManager.setRedirectedStyle(testUuid, styleA);
         Assertions.assertTrue(firstApplied, "Initial redirection should succeed");
         Assertions.assertTrue(FightStyleManager.hasRedirectedStyle(testUuid));
         Assertions.assertEquals(styleA, FightStyleManager.getRedirectedStyle(testUuid));
 
-        // 2. Second redirection is rejected by Depth-1 safety lock
+        // Second redirection is rejected by Depth-1 safety lock
         boolean secondApplied = FightStyleManager.setRedirectedStyle(testUuid, styleB);
         Assertions.assertFalse(secondApplied, "Second redirection must be rejected by Depth-1 lock");
         Assertions.assertEquals(styleA, FightStyleManager.getRedirectedStyle(testUuid));
 
-        // 3. Clear redirection unlocks the player
+        // Clear redirection unlocks the player
         FightStyleManager.clearPlayer(testUuid);
         Assertions.assertFalse(FightStyleManager.hasRedirectedStyle(testUuid));
         Assertions.assertNull(FightStyleManager.getRedirectedStyle(testUuid));
 
-        // 4. Now a new redirection can be set
+        // Now a new redirection can be set
         boolean thirdApplied = FightStyleManager.setRedirectedStyle(testUuid, styleB);
         Assertions.assertTrue(thirdApplied, "Redirection should succeed after clearing previous one");
         Assertions.assertEquals(styleB, FightStyleManager.getRedirectedStyle(testUuid));

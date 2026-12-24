@@ -9,24 +9,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Common interface representing an evaluatable expression within HnS scripts.
- * Produces a typed Object value (typically Double, Boolean, String, or List) against an execution context.
- */
 @FunctionalInterface
 public interface ScriptExpression {
 
-    /**
-     * Evaluates this expression using the provided script execution context.
-     *
-     * @param context The active script execution context.
-     * @return The evaluated result Object (Double, Boolean, String, or List).
-     */
     Object evaluate(ScriptExecutionContext context);
 
-    /**
-     * Literal constant expression representing a fixed numeric, boolean, string, or null value.
-     */
     record LiteralExpression(Object value) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -34,10 +21,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * String interpolation expression concatenating literal fragments and dynamic sub-expressions
-     * defined via {@code ${...}} inside string literals.
-     */
     record InterpolatedStringExpression(List<ScriptExpression> parts) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -52,9 +35,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Array literal expression representing a list of sub-expressions [e1, e2, ...].
-     */
     record ArrayExpression(List<ScriptExpression> elements) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -66,9 +46,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Key-value block / object expression representing nested structured parameters {@code { key = expr; sub { ... } }}.
-     */
     record ObjectExpression(Map<String, ScriptExpression> entries) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -80,9 +57,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Variable reference expression resolving a named variable from the execution context.
-     */
     record VariableExpression(String variableName) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -90,9 +64,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Cross-script {@code public} variable reference expression ({@code scriptId.varName}).
-     */
     record QualifiedVariableExpression(String targetScriptId, String variableName) implements ScriptExpression {
         @Override
         @Nullable
@@ -101,10 +72,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Event parameter reference expression resolving a read-only parameter emitted by the
-     * active combat event (written as {@code event.<param>} in HnScript).
-     */
     record EventParameterExpression(String parameterName) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -112,9 +79,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Built-in math or random helper invocation expression: {@code clamp(val, min, max)}.
-     */
     record BuiltinCallExpression(String functionName, List<ScriptExpression> arguments) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -126,10 +90,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Value-returning invocation of a {@code library} callable inside an expression:
-     * {@code [optional] lib.fn(arg1, arg2)} or {@code [optional] lib.fn { param = expr }}.
-     */
     record LibraryCallExpression(
             String libraryId,
             String functionName,
@@ -155,17 +115,11 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Unary operator types.
-     */
     enum UnaryOp {
         NOT,
         NEGATE
     }
 
-    /**
-     * Unary operation expression applying logical NOT or numeric negation.
-     */
     record UnaryExpression(UnaryOp op, ScriptExpression target) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -179,9 +133,6 @@ public interface ScriptExpression {
         }
     }
 
-    /**
-     * Binary operator types.
-     */
     enum BinaryOp {
         ADD,
         SUBTRACT,
@@ -201,9 +152,6 @@ public interface ScriptExpression {
         PIPE
     }
 
-    /**
-     * Binary operation expression combining two operand expressions.
-     */
     record BinaryExpression(ScriptExpression left, BinaryOp op, ScriptExpression right) implements ScriptExpression {
         @Override
         public Object evaluate(ScriptExecutionContext context) {
@@ -228,10 +176,6 @@ public interface ScriptExpression {
             return apply(this.op, leftVal, rightVal);
         }
 
-        /**
-         * Applies a non-short-circuit binary operator to two evaluated operands.
-         * Shared by {@link BinaryExpression} and compound assignment statements.
-         */
         public static Object apply(BinaryOp op, @Nullable Object leftVal, @Nullable Object rightVal) {
             return switch (op) {
                 case ADD -> {
@@ -268,9 +212,6 @@ public interface ScriptExpression {
             };
         }
 
-        /**
-         * Compares two script values using HnScript loose numeric, boolean, null, and string equality semantics.
-         */
         public static boolean areEqual(@Nullable Object a, @Nullable Object b) {
             if (a == null && b == null) return true;
             if (a == null || b == null) return false;

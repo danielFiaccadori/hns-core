@@ -147,7 +147,6 @@ public class MobNeuralController implements INBTSerializable<CompoundTag> {
         return false;
     }
 
-
     @Override
     public @UnknownNullability CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
         CompoundTag tag = new CompoundTag();

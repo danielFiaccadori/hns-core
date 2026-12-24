@@ -16,7 +16,6 @@ import org.jetbrains.annotations.NotNull;
 import net.minecraft.sounds.SoundEvents;
 import net.dndats.hackersandslashers.client.network.ClientPayloadHandler;
 
-
 public record S2C_PacketStyleSync(byte stylePoints) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketStyleSync> TYPE =

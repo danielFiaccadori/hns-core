@@ -12,10 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Data attachment component storing dynamic script variables per entity (players or mobs).
- * Separates transient in-memory variables (local var) from persistent variables (persistent var).
- */
 public class PlayerScriptData implements INBTSerializable<CompoundTag> {
 
     private final Map<String, Object> persistentVariables = new ConcurrentHashMap<>();
@@ -24,12 +20,6 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
     public PlayerScriptData() {
     }
 
-    /**
-     * Gets a variable value by name, searching transient local memory first, then persistent.
-     *
-     * @param name The variable identifier.
-     * @return The stored value, or null if absent.
-     */
     @Nullable
     public Object getVariable(String name) {
         if (name == null) {
@@ -41,12 +31,6 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         return this.persistentVariables.get(name);
     }
 
-    /**
-     * Sets a transient (in-memory only) variable.
-     *
-     * @param name  The variable identifier.
-     * @param value The value to store.
-     */
     public void setTransientVariable(String name, Object value) {
         if (name == null) {
             return;
@@ -58,12 +42,6 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         }
     }
 
-    /**
-     * Sets a persistent variable that survives across saves and relogs.
-     *
-     * @param name  The variable identifier.
-     * @param value The value to store.
-     */
     public void setPersistentVariable(String name, Object value) {
         if (name == null) {
             return;
@@ -75,12 +53,6 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         }
     }
 
-    /**
-     * Default setter: defaults to transient memory unless variable already exists in persistent memory.
-     *
-     * @param name  The variable identifier.
-     * @param value The value to store.
-     */
     public void setVariable(String name, Object value) {
         if (name == null) {
             return;
@@ -92,23 +64,10 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         }
     }
 
-    /**
-     * Checks if a variable exists in either transient or persistent storage.
-     *
-     * @param name The variable identifier.
-     * @return True if the variable is defined.
-     */
     public boolean hasVariable(String name) {
         return name != null && (this.transientVariables.containsKey(name) || this.persistentVariables.containsKey(name));
     }
 
-    /**
-     * Resolves a variable value by scoped name first, then by unscoped name.
-     *
-     * @param scope Optional scope prefix (e.g. sourceKey).
-     * @param name  The variable identifier.
-     * @return The stored value, or null if absent.
-     */
     @Nullable
     public Object getVariable(@Nullable String scope, @NotNull String name) {
         if (name == null) {
@@ -123,20 +82,10 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         return getVariable(name);
     }
 
-    /**
-     * Formats the scoped storage key for a variable name.
-     */
     public static String scopedKey(@Nullable String scope, @NotNull String name) {
         return (scope != null && !scope.isEmpty()) ? scope + ":" + name : name;
     }
 
-    /**
-     * Sets a transient variable under a specific scope.
-     *
-     * @param scope Optional scope prefix.
-     * @param name  The variable identifier.
-     * @param value The value to store.
-     */
     public void setTransientVariable(@Nullable String scope, @NotNull String name, @Nullable Object value) {
         if (name == null) {
             return;
@@ -144,13 +93,6 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         setTransientVariable(scopedKey(scope, name), value);
     }
 
-    /**
-     * Sets a persistent variable under a specific scope.
-     *
-     * @param scope Optional scope prefix.
-     * @param name  The variable identifier.
-     * @param value The value to store.
-     */
     public void setPersistentVariable(@Nullable String scope, @NotNull String name, @Nullable Object value) {
         if (name == null) {
             return;
@@ -158,9 +100,6 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         setPersistentVariable(scopedKey(scope, name), value);
     }
 
-    /**
-     * Applies a full snapshot or incremental delta synced from the server onto this client attachment.
-     */
     public void applySync(boolean fullSnapshot, @Nullable List<S2C_PacketSyncScriptVars.VarEntry> entries) {
         if (fullSnapshot) {
             clear();
@@ -180,13 +119,6 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         }
     }
 
-    /**
-     * Checks if a variable exists in either scoped or unscoped storage.
-     *
-     * @param scope Optional scope prefix.
-     * @param name  The variable identifier.
-     * @return True if variable is present.
-     */
     public boolean hasVariable(@Nullable String scope, @NotNull String name) {
         if (name == null) {
             return false;
@@ -199,45 +131,23 @@ public class PlayerScriptData implements INBTSerializable<CompoundTag> {
         return hasVariable(name);
     }
 
-    /**
-     * Checks if a variable is specifically persistent.
-     *
-     * @param name The variable identifier.
-     * @return True if stored in persistent variables.
-     */
     public boolean isPersistent(String name) {
         return name != null && this.persistentVariables.containsKey(name);
     }
 
-    /**
-     * Clears all transient in-memory variables (e.g. on unequip or combat reset).
-     */
     public void clearTransient() {
         this.transientVariables.clear();
     }
 
-    /**
-     * Clears all variables (both transient and persistent).
-     */
     public void clear() {
         this.transientVariables.clear();
         this.persistentVariables.clear();
     }
 
-    /**
-     * Retrieves an unmodifiable view of all persistent variables.
-     *
-     * @return Unmodifiable map of persistent variables.
-     */
     public Map<String, Object> getPersistentVariables() {
         return Collections.unmodifiableMap(this.persistentVariables);
     }
 
-    /**
-     * Retrieves an unmodifiable view of all transient variables.
-     *
-     * @return Unmodifiable map of transient variables.
-     */
     public Map<String, Object> getTransientVariables() {
         return Collections.unmodifiableMap(this.transientVariables);
     }

@@ -16,10 +16,6 @@ import org.junit.jupiter.api.Test;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/**
- * Unit tests covering {@link JumpStateManager} state transitions, {@link JumpOrigin} permissions,
- * {@link JumpStateData} NBT serialization, and {@link CombatDodgeManager} feature flags.
- */
 public class JumpAndDodgeLogicTest {
 
     private static HolderLookup.Provider createDummyLookup() {

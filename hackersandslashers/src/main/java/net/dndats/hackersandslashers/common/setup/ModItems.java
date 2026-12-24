@@ -12,9 +12,6 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/**
- * Registers custom items for Hackers &amp; Slashers, including runes and fragments.
- */
 public class ModItems {
 
     public static final DeferredRegister.Items ITEMS =
@@ -26,11 +23,6 @@ public class ModItems {
     public static final DeferredItem<RuneItem> FRAGMENT =
             ITEMS.registerItem("fragment", RuneItem::new, new Item.Properties().stacksTo(1));
 
-    /**
-     * Populates creative mode tabs with augment item stacks for each loaded rune and fragment.
-     *
-     * @param event The build creative mode tab contents event.
-     */
     public static void buildCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT || event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             for (ResourceLocation runeId : RuneDefinitionLoader.INSTANCE.getAllRunes().keySet()) {

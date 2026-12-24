@@ -2,10 +2,6 @@ package net.dndats.hnscript.exception;
 
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Exception thrown when lexing, parsing, or validating an {@code .hns} script fails,
- * carrying a structured {@link ErrorCodeEnum}, source identifier, and 1-based line/column coordinates.
- */
 public class HnsParseException extends Exception {
 
     private final ErrorCodeEnum errorCode;
@@ -88,9 +84,6 @@ public class HnsParseException extends Exception {
         return column;
     }
 
-    /**
-     * Returns the raw detail message without the formatted code/location/suggestion prefix.
-     */
     public String getRawMessage() {
         return (this.detailMessage != null && !this.detailMessage.isBlank())
                 ? this.detailMessage

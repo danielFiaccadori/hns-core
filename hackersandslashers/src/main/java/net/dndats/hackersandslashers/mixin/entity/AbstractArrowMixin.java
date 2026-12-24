@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ProjectileTrailManager;
 import org.spongepowered.asm.mixin.Shadow;
 
-
 @Mixin(AbstractArrow.class)
 public abstract class AbstractArrowMixin {
 

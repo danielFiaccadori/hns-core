@@ -14,9 +14,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Server-to-Client packet syncing all socketed runes for the local player.
- */
 public record S2C_PacketSyncPlayerRunes(List<ItemStack> runes) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncPlayerRunes> TYPE =

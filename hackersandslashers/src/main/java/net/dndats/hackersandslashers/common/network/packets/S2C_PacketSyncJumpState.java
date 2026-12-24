@@ -10,10 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Server-to-Client packet synchronizing a player's {@link net.dndats.hackersandslashers.impl.combat.mechanics.movement.jump.JumpOrigin}
- * when an active jump is interrupted on the server (e.g., by knockback or external damage).
- */
 public record S2C_PacketSyncJumpState(int originOrdinal) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncJumpState> TYPE =

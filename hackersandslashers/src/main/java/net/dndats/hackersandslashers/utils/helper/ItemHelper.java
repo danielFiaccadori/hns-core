@@ -231,12 +231,6 @@ public class ItemHelper {
         return base;
     }
 
-    /**
-     * Resolves the weapon style of an item stack by checking its resolved combat script configuration.
-     *
-     * @param stack the item stack to inspect
-     * @return the associated weapon style identifier, or {@code null} if not a combat item
-     */
     public static String getWeaponStyle(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
         CombatItem resolved = resolveScriptStats(stack);
@@ -308,12 +302,6 @@ public class ItemHelper {
         return enchantmentRegistry.getHolderOrThrow(enchantmentKey);
     }
 
-    /**
-     * Returns {@code true} if the given item defines a defense guard stance ({@code stances.onDefense}).
-     *
-     * @param item the item stack to inspect
-     * @return {@code true} when the item supports the defense stance mechanic
-     */
     public static boolean isDefenseItem(ItemStack item) {
         CombatItem override = resolveScriptStats(item);
         if (override != null && override.stances != null) {
@@ -322,10 +310,6 @@ public class ItemHelper {
         return false;
     }
 
-    /**
-     * Returns {@code true} if the item explicitly allows independent offhand attacks/actions
-     * ({@code canOffhandAttack = true}).
-     */
     public static boolean canOffhandAttack(ItemStack item) {
         if (item == null || item.isEmpty()) {
             return false;
@@ -334,13 +318,6 @@ public class ItemHelper {
         return resolved != null && resolved.canOffhandAttack;
     }
 
-    /**
-     * Checks whether the player currently has a valid basic melee attack moveset
-     * from either their effective main-hand weapon/pair or an offhand item with {@code canOffhandAttack = true}.
-     *
-     * @param player The player to inspect.
-     * @return {@code true} if {@code onBasicAttack} contains at least one attack step.
-     */
     public static boolean hasBasicAttackMoveset(Player player) {
         if (player == null) {
             return false;
@@ -359,12 +336,6 @@ public class ItemHelper {
         return false;
     }
 
-    /**
-     * Checks whether the player holds a vanilla shield (or shield-typed item) in either hand.
-     *
-     * @param player The player to inspect.
-     * @return The equipped shield {@link ItemStack}, or {@link ItemStack#EMPTY} if none.
-     */
     public static ItemStack getEquippedShieldStack(Player player) {
         if (player == null) {
             return ItemStack.EMPTY;
@@ -380,12 +351,6 @@ public class ItemHelper {
         return ItemStack.EMPTY;
     }
 
-    /**
-     * Checks whether a resolved {@link CombatItem} declares at least one basic attack combo step.
-     *
-     * @param stats The resolved combat item statistics (may be null).
-     * @return {@code true} if {@code onBasicAttack} has at least one step.
-     */
     public static boolean hasAttackSteps(CombatItem stats) {
         return stats != null && stats.moveset != null && stats.moveset.hasBasicAttackSteps();
     }
@@ -511,15 +476,6 @@ public class ItemHelper {
         return speed;
     }
 
-    /**
-     * Calculates the baseline attack speed of the weapon combined with the player's base speed,
-     * ignoring any additional external modifiers (such as runes, haste effects, or temporary buffs).
-     * Used for non-basic attacks (power attacks, jump attacks, ultimates).
-     *
-     * @param item The weapon item stack.
-     * @param player The player wielding the weapon.
-     * @return The baseline attack speed (clamped to at least 0.1).
-     */
     public static float getBaseWeaponAttackSpeed(ItemStack item, Player player) {
         if (item == null || player == null) return 0.0f;
 

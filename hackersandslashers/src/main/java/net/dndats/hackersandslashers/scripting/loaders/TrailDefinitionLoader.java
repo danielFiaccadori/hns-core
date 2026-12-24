@@ -17,11 +17,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reload listener responsible for loading unified weapon VFX definitions ({@code weapon_vfx}:
- * swing trails and blade coating envelopments) from {@code .hns} scripts.
- * Scans {@code scripts/weapon_vfx/} (and subdirectories under {@code scripts/}).
- */
 public class TrailDefinitionLoader extends HnsScriptReloadListener {
 
     public static final TrailDefinitionLoader INSTANCE = new TrailDefinitionLoader();
@@ -32,24 +27,12 @@ public class TrailDefinitionLoader extends HnsScriptReloadListener {
         super("scripts/weapon_vfx", "weapon_vfx");
     }
 
-    /**
-     * Looks up a loaded {@link TrailDefinition} by its registry identifier.
-     *
-     * @param id Resource identifier.
-     * @return Loaded definition, or {@code null} if absent.
-     */
     @Nullable
     public TrailDefinition getTrail(ResourceLocation id) {
         if (id == null) return null;
         return trails.get(id);
     }
 
-    /**
-     * Checks whether a {@code weapon_vfx} definition is registered under {@code id}.
-     *
-     * @param id Resource identifier.
-     * @return {@code true} if registered.
-     */
     public boolean hasTrail(ResourceLocation id) {
         return id != null && trails.containsKey(id);
     }

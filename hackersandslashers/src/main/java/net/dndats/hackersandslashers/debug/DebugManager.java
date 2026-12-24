@@ -43,10 +43,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 
-/**
- * Client debug rendering manager providing visual wireframe overlays for weapon collision capsules,
- * oriented bounding boxes (OBBs), lines, mob vision radii, and threat targeting lines.
- */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class DebugManager {
 
@@ -124,10 +120,6 @@ public class DebugManager {
         }
     }
 
-    /**
-     * Adds a debug OBB wireframe visualization.
-     * Transforms the 8 corners of the oriented box into world space.
-     */
     public static void addDebugOBB(Vec3 center, Vector3f halfSize, Matrix3f rotation, int lifetime) {
         Vector3f[] localCorners = {
                 new Vector3f(-halfSize.x, -halfSize.y, -halfSize.z),

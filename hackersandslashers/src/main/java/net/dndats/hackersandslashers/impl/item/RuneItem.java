@@ -13,20 +13,12 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-
 public class RuneItem extends Item {
 
     public RuneItem(Properties properties) {
         super(properties);
     }
 
-    /**
-     * Resolves the display name of the augment dynamically based on its loaded RuneDefinition.
-     * Supports '&amp;' color codes identically to tooltip entry title and description.
-     *
-     * @param stack The augment item stack.
-     * @return The formatted display name component.
-     */
     @Override
     public @NotNull Component getName(@NotNull ItemStack stack) {
         RuneData data = stack.get(ModDataComponents.RUNE_DATA.get());
@@ -39,14 +31,6 @@ public class RuneItem extends Item {
         return super.getName(stack);
     }
 
-    /**
-     * Appends contextual tooltip lines instructing how to socket the augment onto the character.
-     *
-     * @param stack             The augment item stack.
-     * @param context           The tooltip context.
-     * @param tooltipComponents The component list to append into.
-     * @param tooltipFlag       Flags describing tooltip verbosity.
-     */
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context, @NotNull List<Component> tooltipComponents, @NotNull TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);

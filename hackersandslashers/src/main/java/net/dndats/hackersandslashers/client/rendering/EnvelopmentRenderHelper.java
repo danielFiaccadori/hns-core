@@ -16,9 +16,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Utility helper for setting up and wrapping render buffers with active weapon envelopments.
- */
 public class EnvelopmentRenderHelper {
 
     private static final ResourceLocation FALLBACK_TEXTURE =

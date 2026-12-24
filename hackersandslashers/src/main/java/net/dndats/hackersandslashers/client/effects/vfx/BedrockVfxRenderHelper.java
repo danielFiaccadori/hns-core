@@ -31,11 +31,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Shared client-side loader, cache, and renderer for Blockbench Bedrock {@code .geo.json} VFX models,
- * {@code .animation.json} clips, and datapack/asset textures used by both {@link PlayerVfxManager}
- * and {@link net.dndats.hackersandslashers.client.entity.renderer.DummyVfxRenderer}.
- */
 @OnlyIn(Dist.CLIENT)
 public final class BedrockVfxRenderHelper {
 
@@ -46,25 +41,16 @@ public final class BedrockVfxRenderHelper {
     private BedrockVfxRenderHelper() {
     }
 
-    /**
-     * Returns whether a model path references a Blockbench Bedrock geometry asset ({@code .geo.json}).
-     */
     public static boolean isGeoModelPath(@Nullable String modelPath) {
         return modelPath != null && modelPath.trim().toLowerCase(Locale.ROOT).endsWith(".geo.json");
     }
 
-    /**
-     * Clears cached Bedrock geometries, animation clips, and bumps the dynamic texture sync generation.
-     */
     public static void clearCaches() {
         MODEL_CACHE.clear();
         ANIMATION_CACHE.clear();
         SYNC_GENERATION.incrementAndGet();
     }
 
-    /**
-     * Loads or retrieves from cache a parsed {@link BedrockGeoModel} targeting the optional root bone.
-     */
     @Nullable
     public static BedrockGeoModel loadOrParseModel(String modelPath, @Nullable String rootBone) {
         if (modelPath == null || modelPath.isBlank()) {
@@ -90,9 +76,6 @@ public final class BedrockVfxRenderHelper {
         return parsed;
     }
 
-    /**
-     * Loads or retrieves from cache a named {@link AnimationDefinition} clip (or first clip when {@code clipName} is blank).
-     */
     @Nullable
     public static AnimationDefinition loadOrParseAnimation(String animPath, @Nullable String clipName) {
         if (animPath == null || animPath.isBlank()) {
@@ -118,9 +101,6 @@ public final class BedrockVfxRenderHelper {
         return clips.values().iterator().next();
     }
 
-    /**
-     * Resolves a texture path from either synced datapack {@link AssetCache} bytes or client resources.
-     */
     @Nullable
     public static ResourceLocation resolveTextureLocation(String rawTexturePath) {
         if (rawTexturePath == null || rawTexturePath.isBlank()) {
@@ -153,9 +133,6 @@ public final class BedrockVfxRenderHelper {
         return withExt;
     }
 
-    /**
-     * Derives a sibling asset path by replacing {@code .geo.json} or {@code .json} with {@code targetExtension}.
-     */
     public static String deriveSiblingPath(String modelPath, String targetExtension) {
         if (modelPath.endsWith(".geo.json")) {
             return modelPath.substring(0, modelPath.length() - ".geo.json".length()) + targetExtension;
@@ -166,10 +143,6 @@ public final class BedrockVfxRenderHelper {
         return modelPath + targetExtension;
     }
 
-    /**
-     * Animates and renders a {@link BedrockGeoModel} across all resolved {@link RenderType} passes for the active
-     * {@link VfxRenderParameters} channels.
-     */
     public static void renderModel(
             BedrockGeoModel model,
             ResourceLocation texture,

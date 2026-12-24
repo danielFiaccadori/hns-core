@@ -18,11 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Helper utility managing ground slam filled heat blast distortion fields.
- * Uses a dedicated shockwave distortion Core Shader, filling the entire interior of the shockwave,
- * slightly extending past the particle ring, and lingering as residual heat haze on the ground.
- */
 @OnlyIn(Dist.CLIENT)
 public class ShockwaveDistortionHelper {
 
@@ -39,14 +34,6 @@ public class ShockwaveDistortionHelper {
 
     private static final int SEGMENTS = 24;
 
-    /**
-     * Spawns a new planar filled shockwave distortion effect.
-     *
-     * @param x World X coordinate of impact.
-     * @param y World Y surface coordinate of impact.
-     * @param z World Z coordinate of impact.
-     * @param shockwaveRadius Base radius of the shockwave particle ring.
-     */
     public static void spawn(double x, double y, double z, float shockwaveRadius) {
         // Prevent duplicate shockwaves spawned on the exact same spot within 150ms
         long now = Util.getMillis();
@@ -79,23 +66,14 @@ public class ShockwaveDistortionHelper {
         ));
     }
 
-    /**
-     * @return True if any shockwave distortion is currently active and requires screen framebuffer capture.
-     */
     public static boolean hasActiveDistortion() {
         return !DISTORTIONS.isEmpty();
     }
 
-    /**
-     * Clears all active shockwave distortion instances.
-     */
     public static void clear() {
         DISTORTIONS.clear();
     }
 
-    /**
-     * Renders all active ground shockwave filled distortion fields.
-     */
     public static void render(
             PoseStack poseStack,
             MultiBufferSource.BufferSource bufferSource,
@@ -112,12 +90,12 @@ public class ShockwaveDistortionHelper {
         for (ShockwaveDistortion d : DISTORTIONS) {
             float progress = Math.clamp((now - d.startTime) / (float) d.lifetimeMs, 0.0f, 1.0f);
 
-            // Phase 1: Rapid outward blast expansion during first 35% of lifetime
+            // Rapid outward blast expansion during first 35% of lifetime
             float expandProgress = Math.clamp(progress / 0.35f, 0.0f, 1.0f);
             float easedExpansion = (float) (1.0 - Math.pow(1.0 - expandProgress, 3));
             float currentRadius = 0.5f + (d.maxRadius - 0.5f) * easedExpansion;
 
-            // Phase 2: Lingering heat haze dissipation
+            // Lingering heat haze dissipation
             float fade = 1.0f - progress;
             float vertexFade = fade * fade;
 

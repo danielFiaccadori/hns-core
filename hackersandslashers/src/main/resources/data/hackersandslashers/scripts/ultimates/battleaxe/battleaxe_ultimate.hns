@@ -1,0 +1,45 @@
+ability {
+    setup {
+        id = "hackersandslashers:battleaxe_ultimate"
+        type = "ULTIMATE"
+        durationTicks = 60
+
+        description {
+            icon = "data/hackersandslashers/scripts/ultimates/battleaxe/battleaxe_ultimate_icon.png"
+            title = "&bUltimate"
+            description = "&7Executes a powerful slam\n dealing increased damage based on &4hurt&7 stacks."
+        }
+    }
+
+    events {
+        onAbilityCast {
+            triggerAutoAttack {
+                attack = "hackersandslashers:hnsattack_battleaxe_ultimate"
+                hitType = "SLAM"
+                damageMultiplier = 3.5
+                weaponSounds {
+                    swing = [
+                        "hackersandslashers:base_whoosh",
+                        "hackersandslashers:metal_heavy_swing"
+                    ]
+                }
+                tag = "battleaxe_ultimate"
+            }
+        }
+
+        onAttackHit {
+            if event.attackTag == "battleaxe_ultimate" && event.target {
+                at target {
+                    if brutal_strike.stacks > 0 && !time.hasElapsed(brutal_strike.last_hit_tick, brutal_strike.duration_ticks) && entity.hasEffect(event.target, "minecraft:slowness") {
+                        modifyComboStep {
+                            damageMultiplier = 1.0 + brutal_strike.stacks * 0.25
+                        }
+                        brutal_strike.stacks = 0
+                        brutal_strike.last_hit_tick = -1.0
+                        //entity.removeEffect(event.target, "minecraft:slowness")
+                    }
+                }
+            }
+        }
+    }
+}

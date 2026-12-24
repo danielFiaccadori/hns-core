@@ -1,0 +1,26 @@
+fightstyle {
+    setup {
+        stances {
+                onIdle {
+                    thirdPerson = "hackersandslashers:hns_bow_idle"
+                    firstPerson = "hackersandslashers:hns_bow_idle_fp"
+                }
+                onItemUse {
+                    thirdPerson = "hackersandslashers:hns_bow_charge"
+                    firstPerson = "hackersandslashers:hns_bow_charge_fp"
+                }
+                onSprint = "hackersandslashers:hns_bow_sprint"
+                onWalk = "hackersandslashers:hns_bow_walk"
+                onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
+                onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
+                mounted {
+                    onIdle = "hackersandslashers:two_handed_mounted_idle"
+                    onWalk = "hackersandslashers:two_handed_mounted_walk"
+                    onSprint = "hackersandslashers:two_handed_mounted_sprint"
+                }
+            }
+
+        moveset {
+        }
+    }
+}

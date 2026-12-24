@@ -8,11 +8,6 @@ import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.components.ScriptComponent;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Component configuring optional Combat HUD visibility, contextual replacement,
- * keybind badge display, and variable-backed cooldown tracking for any {@link Ability}.
- * Strict {@code hud { ... }} root block only.
- */
 @HnsComponent(
         value = "hud",
         targets = {Ability.class},
@@ -95,13 +90,6 @@ public class AbilityHudComponent implements ScriptComponent {
         return this.replacesSlot;
     }
 
-    /**
-     * Resolves whether a keybind badge should be shown under this HUD slot,
-     * defaulting to {@code !ability.isPassive()} when not explicitly configured.
-     *
-     * @param ability Owning ability instance.
-     * @return {@code true} if a keybind badge should render.
-     */
     public boolean shouldShowKeybind(Ability ability) {
         if (this.showKeybind != null) {
             return this.showKeybind;

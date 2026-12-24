@@ -266,7 +266,7 @@ public class RootMotionAndCameraBoneTest {
     @Test
     @DisplayName("RootMotionHelper preserves instantaneous exit velocity at translationEndTime across trailing hold frames")
     public void testExitMomentumComputation() {
-        // 1. Linear lunge from 0.0s to 0.4s (+2.0 blocks forward Z), followed by static hold until 0.8s
+        // Linear lunge from 0.0s to 0.4s (+2.0 blocks forward Z), followed by static hold until 0.8s
         TreeMap<Float, AnimationTimelineCache.RootMotionData> linearHold = new TreeMap<>();
         AnimationTimelineCache.RootMotionData k0 = new AnimationTimelineCache.RootMotionData();
         k0.zTranslation = 0.0f;

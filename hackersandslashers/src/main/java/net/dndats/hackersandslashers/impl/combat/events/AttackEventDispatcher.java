@@ -13,21 +13,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Specialized dispatcher for {@link CombatEventRegistry#ATTACK} events, including client-side
- * {@code onAttackInput} consumption and off-hand weapon fallback.
- */
 public final class AttackEventDispatcher {
 
     private AttackEventDispatcher() {
     }
 
-    /**
-     * Dispatches an {@code Attack.INPUT} ({@code onAttackInput}) event across all registered
-     * main-hand sources, off-hand weapon-bound sources when unconsumed, and global emitters.
-     *
-     * @return {@code true} if any listener consumed the attack input.
-     */
     public static boolean dispatchAttackInput(
             @Nullable Player player,
             @Nullable ItemStack mainWeapon,
@@ -77,9 +67,6 @@ public final class AttackEventDispatcher {
         }
     }
 
-    /**
-     * Dispatches a non-input {@link CombatEventRegistry#ATTACK} phase ({@code PRE}, {@code POST}, {@code HIT}, {@code CRIT}).
-     */
     public static void dispatch(
             @Nullable Player player,
             @Nullable Entity target,

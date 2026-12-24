@@ -18,10 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Pure audio layer descriptor carrying a sound or {@link SoundEffectDefinition} identifier,
- * relative pitch/volume, and optional {@code param var} overrides for parameterized {@code sound_effect} calls.
- */
 @HnsComponent(allowDynamicKeys = true)
 public class SoundLayer {
 
@@ -118,14 +114,6 @@ public class SoundLayer {
         return value;
     }
 
-    /**
-     * Parses a single {@link SoundLayer} from either a scalar sound string or a structured JSON object,
-     * resolving relative {@code .ogg} paths and inline Base64 payloads via {@link HnsSoundHelper}.
-     *
-     * @param elem   Source JSON element (primitive string or object).
-     * @param schema Optional cached {@link HnsComponentSchema} for {@link SoundLayer}.
-     * @return Populated {@link SoundLayer}, or {@code null} if the element lacks a valid sound identifier.
-     */
     @Nullable
     public static SoundLayer fromJsonElement(
             @Nullable JsonElement elem,
@@ -154,9 +142,6 @@ public class SoundLayer {
         return null;
     }
 
-    /**
-     * Parses {@code elem} into one or more {@link SoundLayer} entries and appends them to {@code targetList}.
-     */
     public static void appendLayersFromElement(
             @Nullable JsonElement elem,
             @Nullable HnsComponentSchema<SoundLayer> schema,

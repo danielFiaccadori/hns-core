@@ -18,19 +18,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Specialized dispatcher for {@link CombatEventRegistry#IMPACT} events ({@code onImpact}),
- * including active weapon trail resolution and parameter override merging.
- */
 public final class ImpactEventDispatcher {
 
     private ImpactEventDispatcher() {
     }
 
-    /**
-     * Dispatches a discrete blade/weapon impact event ({@code onImpact}) across registered sources,
-     * global emitters, and the active weapon trail resolved for the strike.
-     */
     public static void dispatchImpact(
             @Nullable Player player,
             @Nullable Entity target,

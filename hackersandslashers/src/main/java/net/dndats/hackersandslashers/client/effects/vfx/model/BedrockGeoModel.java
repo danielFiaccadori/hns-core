@@ -16,10 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Runtime representation of a parsed Blockbench Bedrock geometry subtree prepared for
- * player-attached VFX rendering and optional keyframe animation playback.
- */
 public class BedrockGeoModel {
 
     private final PlayerBoneAnchor anchor;
@@ -70,9 +66,6 @@ public class BedrockGeoModel {
         return animatedParts;
     }
 
-    /**
-     * Resets all bones in this model back to their parsed rest pose before applying animation or rendering.
-     */
     public void resetToRestPose() {
         resetRecursive(rootNode);
     }
@@ -84,9 +77,6 @@ public class BedrockGeoModel {
         }
     }
 
-    /**
-     * Evaluates an {@link AnimationDefinition} onto this model's bone hierarchy at the given elapsed milliseconds.
-     */
     public void applyAnimation(AnimationDefinition definition, long elapsedMillis, float speed) {
         if (definition == null) {
             return;
@@ -94,9 +84,6 @@ public class BedrockGeoModel {
         KeyframeAnimations.animate(animationProxy, definition, elapsedMillis, speed, scratchVec);
     }
 
-    /**
-     * Renders all cubes in this model subtree into the supplied {@link VertexConsumer}.
-     */
     public void render(
             PoseStack poseStack,
             VertexConsumer consumer,

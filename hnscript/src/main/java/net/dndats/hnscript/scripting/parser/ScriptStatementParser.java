@@ -55,10 +55,6 @@ public final class ScriptStatementParser {
     private static final String EVENT_NAMESPACE_PREFIX = "event.";
     private static final Set<String> SCRIPT_REF_PARAM_KEYS = ConcurrentHashMap.newKeySet();
 
-    /**
-     * Registers parameter keys whose unquoted identifier values inside object blocks
-     * should be treated as script reference literals rather than variable lookups.
-     */
     public static void registerScriptRefParamKeys(String... keys) {
         if (keys == null) {
             return;
@@ -105,27 +101,10 @@ public final class ScriptStatementParser {
         this.extraEventParams = extraEventParams != null ? extraEventParams : Collections.emptySet();
     }
 
-    /**
-     * Parses a block of procedural statements into an executable ScriptEventBlock.
-     *
-     * @param scriptBody The string containing statement code.
-     * @return Compiled ScriptEventBlock.
-     * @throws HnsParseException If a syntax error is encountered.
-     */
     public static ScriptEventBlock parseEventBlock(String scriptBody) throws HnsParseException {
         return parseEventBlock(scriptBody, 1, 1, null, ScriptEventCapability.BIDIRECTIONAL, null);
     }
 
-    /**
-     * Parses a block of procedural statements into an executable ScriptEventBlock, validating
-     * {@code event.<param>} references and {@code at <target>} scopes against the enclosing
-     * event's registered schema when provided.
-     *
-     * @param scriptBody   The string containing statement code.
-     * @param eventTrigger Optional resolved event domain/phase trigger for schema validation.
-     * @return Compiled ScriptEventBlock.
-     * @throws HnsParseException If a syntax or schema error is encountered.
-     */
     public static ScriptEventBlock parseEventBlock(
             String scriptBody,
             @Nullable CombatEventTrigger eventTrigger
@@ -133,10 +112,6 @@ public final class ScriptStatementParser {
         return parseEventBlock(scriptBody, 1, 1, eventTrigger, ScriptEventCapability.BIDIRECTIONAL, null);
     }
 
-    /**
-     * Parses an event block enforcing both event parameter schema validation and the
-     * enclosing object's {@link ScriptEventCapability}.
-     */
     public static ScriptEventBlock parseEventBlock(
             String scriptBody,
             @Nullable CombatEventTrigger eventTrigger,
@@ -172,28 +147,10 @@ public final class ScriptStatementParser {
         return new ScriptEventBlock(statements);
     }
 
-    /**
-     * Parses a single expression string into an evaluatable ScriptExpression.
-     *
-     * @param expressionString The raw expression text.
-     * @return Evaluatable ScriptExpression instance.
-     * @throws HnsParseException If a syntax error is encountered.
-     */
     public static ScriptExpression parseExpression(String expressionString) throws HnsParseException {
         return parseExpression(expressionString, 1, 1, null, null);
     }
 
-    /**
-     * Parses a single expression string with exact source coordinates, event trigger schema, and symbol validation.
-     *
-     * @param expressionString The raw expression text.
-     * @param baseLine         1-based starting line number.
-     * @param baseCol          1-based starting column number.
-     * @param eventTrigger     Optional enclosing event trigger schema.
-     * @param symbolTable      Symbol table validating referenced identifiers.
-     * @return Evaluatable ScriptExpression instance.
-     * @throws HnsParseException If a syntax, schema, or symbol error is encountered.
-     */
     public static ScriptExpression parseExpression(
             String expressionString,
             int baseLine,
@@ -204,10 +161,6 @@ public final class ScriptStatementParser {
         return parseExpression(expressionString, baseLine, baseCol, eventTrigger, symbolTable, null);
     }
 
-    /**
-     * Parses a single expression string with exact source coordinates, event trigger schema,
-     * symbol validation, and optional target parameter key context for unquoted script references.
-     */
     public static ScriptExpression parseExpression(
             String expressionString,
             int baseLine,
@@ -864,9 +817,7 @@ public final class ScriptStatementParser {
         throw error(ErrorCodeEnum.INVALID_EXPRESSION, "Unclosed '(' in " + contextLabel + "; expected ')'");
     }
 
-    // -------------------------------------------------------------
     // Expression Parsing (Recursive Descent Precedence Climbing)
-    // -------------------------------------------------------------
 
     public ScriptExpression parseExpression() throws HnsParseException {
         return parseLogicalOr();

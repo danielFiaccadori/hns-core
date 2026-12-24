@@ -15,15 +15,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-/**
- * Extensible central registry responsible for parsing loose root-level {@link ScriptComponent} blocks
- * from {@link JsonObject} definitions and attaching them to {@link ScriptableObject} instances.
- */
 public final class ScriptComponentRegistry {
 
-    /**
-     * Functional extractor producing an optional {@link ScriptComponent} from an owner and root JSON.
-     */
     @FunctionalInterface
     public interface ComponentExtractor {
         ScriptComponent extract(ScriptableObject owner, JsonObject rootJson);
@@ -36,19 +29,12 @@ public final class ScriptComponentRegistry {
     private ScriptComponentRegistry() {
     }
 
-    /**
-     * Registers a host component extractor invoked when populating loose scriptable components.
-     */
     public static void registerExtractor(ComponentExtractor extractor) {
         if (extractor != null) {
             EXTRACTORS.add(extractor);
         }
     }
 
-    /**
-     * Registers an {@link HnsComponent}-annotated {@link ScriptComponent} class for automatic extraction
-     * on matching {@link ScriptableObject} instances.
-     */
     public static void registerComponentClass(Class<? extends ScriptComponent> componentClass) {
         if (componentClass == null) {
             return;
@@ -76,25 +62,15 @@ public final class ScriptComponentRegistry {
         });
     }
 
-    /**
-     * Returns whether the given {@link ScriptComponent} class has been registered in this registry.
-     */
     public static boolean isComponentClassRegistered(Class<? extends ScriptComponent> componentClass) {
         return componentClass != null && REGISTERED_CLASSES.contains(componentClass);
     }
 
-    /**
-     * Returns an unmodifiable snapshot of globally registered {@link HnsComponentSchema} instances.
-     */
     public static List<HnsComponentSchema<? extends ScriptComponent>> getRegisteredSchemas() {
         HnsBootstrapManager.ensureBootstrapped();
         return List.copyOf(REGISTERED_SCHEMAS);
     }
 
-    /**
-     * Collects all top-level or setup-level JSON keys accepted by globally registered {@link ScriptComponent}s
-     * eligible to attach to {@code owner} within {@code targetScope}.
-     */
     public static void collectAllowedOwnerKeys(
             ScriptableObject owner,
             PropertyScope targetScope,
@@ -111,9 +87,6 @@ public final class ScriptComponentRegistry {
         }
     }
 
-    /**
-     * Extracts all matching loose root-level components from {@code rootJson} and registers them on {@code owner}.
-     */
     public static void populateLooseComponents(ScriptableObject owner, JsonObject rootJson) {
         HnsBootstrapManager.ensureBootstrapped();
         if (owner == null || rootJson == null) {

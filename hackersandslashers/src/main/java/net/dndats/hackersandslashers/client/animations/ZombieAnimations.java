@@ -9,8 +9,7 @@ public class ZombieAnimations {
     public static AnimationDefinition ZOMBIE_ATTACK;
 
     static {
-        // Para a PoC, lemos diretamente do Classpath.
-        // O correto para Data-Driven no futuro seria carregar isso via ResourceManagerReloadListener.
+        // TODO: load via ResourceManagerReloadListener instead of classpath
         try (InputStream is = ZombieAnimations.class.getResourceAsStream("/assets/hackersandslashers/mob_animations/zombie_attack_gecko.json")) {
             if (is != null) {
                 ZOMBIE_ATTACK = VanillaAnimationParser.parse(new InputStreamReader(is)).get("zombie_attack");

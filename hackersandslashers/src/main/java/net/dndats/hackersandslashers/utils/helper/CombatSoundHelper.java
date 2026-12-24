@@ -20,10 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Utility helper responsible for extracting combat-phase sound mappings ({@code swing}, {@code impact},
- * {@code charge}, {@code release}) and expanding/playing layered {@link SoundEffectDefinition} assets.
- */
 public class CombatSoundHelper {
 
     private static final int MAX_SOUND_EFFECT_DEPTH = 4;
@@ -32,24 +28,14 @@ public class CombatSoundHelper {
             "weaponSounds"
     );
 
-    /**
-     * Checks whether a parameter key represents a combat sound reference in HnS scripts/abilities.
-     */
     public static boolean isCombatSoundParameterKey(@Nullable String key) {
         return key != null && COMBAT_SOUND_PARAM_KEYS.contains(key);
     }
 
-    /**
-     * Registers all Hackers 'n Slashers combat sound parameter keys with {@link HnsSoundHelper}.
-     */
     public static void registerSoundParameterKeys() {
         HnsSoundHelper.registerSoundParameterKeys(COMBAT_SOUND_PARAM_KEYS.toArray(new String[0]));
     }
 
-    /**
-     * Recursively resolves relative {@code .ogg} paths and inline Base64 audio payloads inside
-     * combat sound parameter values (such as {@code weaponSounds { swing = [...], impact = [...] }}).
-     */
     @Nullable
     public static Object resolveCombatSoundParameterValue(@Nullable String key, @Nullable Object value) {
         if (!isCombatSoundParameterKey(key) || value == null) {
@@ -92,10 +78,6 @@ public class CombatSoundHelper {
         return value;
     }
 
-    /**
-     * Extracts canonical {@code weaponSounds { swing = [...], impact = [...] }} audio layer lists
-     * from {@code source} into {@code target}, resolving entries through {@link HnsSoundHelper}.
-     */
     public static void populateCombatSoundLayers(@Nullable JsonObject source, @Nullable Map<String, List<SoundLayer>> target) {
         if (source == null || target == null) {
             return;
@@ -124,10 +106,6 @@ public class CombatSoundHelper {
         }
     }
 
-    /**
-     * Expands any {@link SoundLayer} entries that reference a registered {@link SoundEffectDefinition}
-     * into leaf playable {@link SoundLayer} entries with multiplied volume and pitch.
-     */
     public static List<SoundLayer> expandSoundLayers(@Nullable List<SoundLayer> layers) {
         if (layers == null || layers.isEmpty()) {
             return List.of();
@@ -203,9 +181,6 @@ public class CombatSoundHelper {
         }
     }
 
-    /**
-     * Plays all given sound layers (expanding {@link SoundEffectDefinition} references) anchored at {@code anchor}.
-     */
     public static void playSoundLayers(
             @Nullable Entity anchor,
             @Nullable List<SoundLayer> layers,
@@ -229,9 +204,6 @@ public class CombatSoundHelper {
         }
     }
 
-    /**
-     * Plays all given sound layers (expanding {@link SoundEffectDefinition} references) at explicit world coordinates.
-     */
     public static void playSoundLayersAt(
             @Nullable Entity sourceEntity,
             double x,
@@ -257,11 +229,6 @@ public class CombatSoundHelper {
         }
     }
 
-    /**
-     * Routes the script {@code playSound} action through registered {@link SoundEffectDefinition}s first
-     * (supporting both ID strings and parameterized {@code sfx_id { volume = ... }} blocks),
-     * falling back to direct single-sound playback through {@link HnsSoundManager}.
-     */
     public static void playSoundActionWithEffectSupport(
             @Nullable HnsActionContext context,
             @Nullable ActionParams params,

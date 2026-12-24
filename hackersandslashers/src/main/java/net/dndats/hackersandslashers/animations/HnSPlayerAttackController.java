@@ -22,10 +22,6 @@ import net.dndats.hackersandslashers.animations.modifiers.CrouchPostureModifier;
 import net.dndats.hackersandslashers.animations.modifiers.FirstPersonBoneCameraModifier;
 import net.dndats.hackersandslashers.animations.modifiers.ProceduralDashLegModifier;
 
-/**
- * Animation controller driving active melee/ability attack animations, vertical aim spine compensation,
- * and fade-out alignment preservation on {@link PlayerAnimator#ATTACK_LAYER}.
- */
 public class HnSPlayerAttackController extends HnSPlayerBaseController {
 
     public final DynamicAttackSpeedModifier speedModifier;

@@ -13,15 +13,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class ComboHandler {
 
-    /**
-     * Updates movement input impulses during combat actions and attacks.
-     *
-     * @param event The movement input update event.
-     */
     @SubscribeEvent
     public static void onInputUpdate(MovementInputUpdateEvent event) {
         Player player = event.getEntity();
@@ -40,21 +34,11 @@ public class ComboHandler {
         }
     }
 
-    /**
-     * Updates remote attack managers on client post tick.
-     *
-     * @param event The client tick post event.
-     */
     @SubscribeEvent
     public static void updateRemoteAttackManager(ClientTickEvent.Post event) {
         RemoteAttackManager.tick();
     }
 
-    /**
-     * Intercepts left-click block interactions to prevent block breaking during combat or grappling.
-     *
-     * @param event The left-click block interaction event.
-     */
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof LocalPlayer player) {

@@ -31,11 +31,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/**
- * Verifies Option 1 unquoted parameterized object instantiation ({@code ident { params }}),
- * {@link ScriptIdHelper} normalization, {@code onImpact} {@code param var} overrides,
- * Greatsword Ultimate height-based scaling, and clean parsing across all migrated {@code .hns} files.
- */
 public class Option1ObjectSyntaxAndParamVfxTest {
 
     @Test

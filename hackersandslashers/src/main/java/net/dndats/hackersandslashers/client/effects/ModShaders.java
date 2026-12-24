@@ -5,9 +5,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Holder class for custom Core Shaders used in client-side visual effects.
- */
 @OnlyIn(Dist.CLIENT)
 public class ModShaders {
 
@@ -42,8 +39,6 @@ public class ModShaders {
     public static ShaderInstance getShockwaveDistortionShader() {
         return shockwaveDistortionShader;
     }
-
-
 
     private static ShaderInstance critGlowShader;
 

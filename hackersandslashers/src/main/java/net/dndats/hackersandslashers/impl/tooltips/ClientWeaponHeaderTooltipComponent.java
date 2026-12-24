@@ -9,10 +9,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Renders a weapon tooltip header with the item's baked model, title, and category,
- * styled after Minecraft Dungeons.
- */
 public class ClientWeaponHeaderTooltipComponent implements ClientTooltipComponent {
 
     private static final int MODEL_SIZE = 24;
@@ -30,11 +26,6 @@ public class ClientWeaponHeaderTooltipComponent implements ClientTooltipComponen
         this.category = data.category();
     }
 
-    /**
-     * Resolves the subtitle component containing weapon category.
-     *
-     * @return Formatted subtitle component.
-     */
     private Component buildSubtitleComponent() {
         MutableComponent comp = Component.empty();
         if (this.category != null && !this.category.isEmpty()) {

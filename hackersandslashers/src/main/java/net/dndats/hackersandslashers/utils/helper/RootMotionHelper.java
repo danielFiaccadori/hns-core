@@ -17,9 +17,6 @@ public final class RootMotionHelper {
     public static final double MAX_GROUND_SNAP_DROP = 8.0;
     public static final double GROUNDED_TOLERANCE = 0.15;
 
-    /**
-     * Metadata summarizing the vertical jump profile of a root_motion timeline.
-     */
     public record VerticalJumpMetadata(
             float apexTime,
             float originY,
@@ -39,16 +36,10 @@ public final class RootMotionHelper {
     private RootMotionHelper() {
     }
 
-    /**
-     * Evaluates a named Blockbench/GeckoLib/PAL easing function for a normalized progress factor in [0, 1].
-     */
     public static float evaluateEasing(String easingName, float t) {
         return EasingHelper.evaluate(easingName, t);
     }
 
-    /**
-     * Interpolates a single scalar channel from a float-timestamped RootMotionData timeline using keyframe easings.
-     */
     public static float interpolateChannel(
             TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
             float timeSeconds,
@@ -107,9 +98,6 @@ public final class RootMotionHelper {
         return Mth.lerp(easedT, prevVal, nextVal);
     }
 
-    /**
-     * Samples the local-space root_motion translation vector (X, Y, Z in blocks) at a given timestamp in seconds.
-     */
     public static Vec3 sampleLocalTranslation(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline, float timeSeconds) {
         if (timeline == null || timeline.isEmpty()) {
             return Vec3.ZERO;
@@ -120,30 +108,18 @@ public final class RootMotionHelper {
         return new Vec3(x, y, z);
     }
 
-    /**
-     * Samples the root_motion yaw rotation offset in degrees at a given timestamp in seconds.
-     */
     public static float sampleRootYaw(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline, float timeSeconds) {
         return interpolateChannel(timeline, timeSeconds, d -> d.rootYaw, d -> d.rotationEasing, 0.0f);
     }
 
-    /**
-     * Samples the head yaw rotation offset in degrees at a given timestamp in seconds.
-     */
     public static float sampleHeadYaw(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline, float timeSeconds) {
         return interpolateChannel(timeline, timeSeconds, d -> d.headYaw, d -> d.headEasing, 0.0f);
     }
 
-    /**
-     * Samples the head pitch rotation offset in degrees at a given timestamp in seconds.
-     */
     public static float sampleHeadPitch(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline, float timeSeconds) {
         return interpolateChannel(timeline, timeSeconds, d -> d.headPitch, d -> d.headEasing, 0.0f);
     }
 
-    /**
-     * Computes the world-space incremental movement delta between two animation timestamps, rotated by the entity's reference yaw.
-     */
     public static Vec3 computeWorldDelta(
             TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
             float prevTimeSeconds,
@@ -153,10 +129,6 @@ public final class RootMotionHelper {
         return computeWorldDelta(timeline, prevTimeSeconds, currTimeSeconds, referenceYawDegrees, 0.0f, false);
     }
 
-    /**
-     * Computes world-space incremental root motion delta between two timestamps,
-     * optionally pitching local translation along the locked camera pitch before rotating by yaw.
-     */
     public static Vec3 computeWorldDelta(
             TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
             float prevTimeSeconds,
@@ -180,9 +152,6 @@ public final class RootMotionHelper {
         return pitchedDelta.yRot((float) Math.toRadians(-referenceYawDegrees));
     }
 
-    /**
-     * Determines the timestamp in seconds where the root_motion bone first begins translating or rotating.
-     */
     public static float getMotionStartTime(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline) {
         if (timeline == null || timeline.isEmpty()) {
             return 0.0f;
@@ -208,9 +177,6 @@ public final class RootMotionHelper {
         return 0.0f;
     }
 
-    /**
-     * Determines the timestamp in seconds where the root_motion bone finishes its last active translation.
-     */
     public static float getTranslationEndTime(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline, float fallbackLength) {
         if (timeline == null || timeline.isEmpty()) {
             return fallbackLength;
@@ -231,10 +197,6 @@ public final class RootMotionHelper {
         return lastActiveTime > 0.0f ? lastActiveTime : fallbackLength;
     }
 
-    /**
-     * Computes the instantaneous exit velocity (in blocks per game tick) at {@code exitTimeSeconds}
-     * so residual root-motion momentum can be handed off naturally to Minecraft physics.
-     */
     public static Vec3 computeExitVelocity(
             TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
             float exitTimeSeconds,
@@ -263,9 +225,6 @@ public final class RootMotionHelper {
         return delta;
     }
 
-    /**
-     * Determines the timestamp in seconds where the root_motion bone finishes its last active translation or rotation.
-     */
     public static float getMotionEndTime(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline, float fallbackLength) {
         if (timeline == null || timeline.isEmpty()) {
             return fallbackLength;
@@ -291,10 +250,6 @@ public final class RootMotionHelper {
         return lastActiveTime > 0.0f ? lastActiveTime : fallbackLength;
     }
 
-    /**
-     * Analyzes the vertical translation arc of a root_motion timeline to locate its apex timestamp
-     * and classify whether it represents a vertical jump/slam motion.
-     */
     public static VerticalJumpMetadata analyzeVerticalJump(TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline) {
         if (timeline == null || timeline.isEmpty()) {
             return new VerticalJumpMetadata(-1.0f, 0.0f, 0.0f, 0.0f, false);
@@ -317,9 +272,6 @@ public final class RootMotionHelper {
         return new VerticalJumpMetadata(apexTime, originY, maxY, endY, hasVerticalJump);
     }
 
-    /**
-     * Computes normalized [0, 1] upward climb progress between animation start and its vertical apex.
-     */
     public static float computeClimbProgress(
             TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
             float timeSeconds,
@@ -332,9 +284,6 @@ public final class RootMotionHelper {
         return Mth.clamp((currY - meta.originY()) / meta.animApexHeight(), 0.0f, 1.0f);
     }
 
-    /**
-     * Computes normalized [0, 1] downward slam progress after the animation passes its vertical apex.
-     */
     public static float computeDescentProgress(
             TreeMap<Float, AnimationTimelineCache.RootMotionData> timeline,
             float timeSeconds,

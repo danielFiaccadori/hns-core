@@ -1,0 +1,99 @@
+ability {
+    setup {
+        id = "hackersandslashers:double_sweep"
+        type = "ACTIVE"
+
+        description {
+            icon = "data/hackersandslashers/scripts/abilities/katana/double_sweep.png"
+            title = "&bDouble Sweep"
+            description = "&7Executes a lunging thrust. Hitting an enemy unlocks an empowered sweep after &e1s&7.\n"
+        }
+
+        cooldownTicks = 60
+    }
+
+    local var charges = 0
+    local var recastGranted = false
+    local var windowStart = -1.0
+
+    events {
+        onAbilityCast {
+            local var inRecast = charges >= 1 && windowStart >= 0.0 && time.hasElapsed(windowStart, 19) && !time.hasElapsed(windowStart, 60)
+            recastGranted = false
+
+            if !inRecast {
+                charges = 0
+                windowStart = -1.0
+                triggerAutoAttack {
+                    attack = "hackersandslashers:hnsattack_katana_thrust"
+                    hitType = "THRUST"
+                    attackMovespeedReduction {
+                        preAttack = 0.0
+                        duringAttack = 0.0
+                        postAttack = 0.0
+                    }
+                    damageMultiplier = "1.0"
+                    haste = "1"
+                    weaponVfx = trail_thrust
+                    tag = "double_sweep_1"
+                    weaponSounds {
+                        swing = [
+                            "double_sweep1.ogg"
+                        ]
+                        impact = ["hackersandslashers:impact"]
+                    }
+                }
+            } else {
+                charges = 0
+                windowStart = -1.0
+                triggerAutoAttack {
+                    attack = "hackersandslashers:hnsattack_katana_large_rightswing"
+                    hitType = "SLASH"
+                    attackMovespeedReduction {
+                        preAttack = 0.0
+                        duringAttack = 0.0
+                        postAttack = 0.0
+                    }
+                    damageMultiplier = "1.5"
+                    haste = "1"
+                    weaponVfx = trail_slash
+                    tag = "double_sweep_2"
+                    weaponSounds {
+                        swing = [
+                            "double_sweep2.ogg"
+                        ]
+                        impact = ["hackersandslashers:impact"]
+                    }
+                }
+            }
+        }
+
+        onAttackHit {
+            if event.attackTag == "double_sweep_1" {
+                if event.target {
+                    at target {
+                        knockback {
+                            strength = [0.0, 0.02, 0.1]
+                        }
+                    }
+                    if !recastGranted {
+                        recastGranted = true
+                        charges = 1
+                        windowStart = time.gameTime()
+                        resetCooldown {
+                            ticks = 20
+                        }
+                    }
+                }
+            } else if event.attackTag == "double_sweep_2" {
+                if event.target {
+                    at target {
+                        knockback {
+                            strength = [0.0, 0.02, 0.1]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

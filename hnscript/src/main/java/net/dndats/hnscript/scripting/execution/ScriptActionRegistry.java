@@ -12,15 +12,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Host-agnostic registry of procedural HnScript actions, supporting typed {@link ActionParams},
- * multi-audience scoping ({@code for self}/{@code for all}), and {@code CLIENT_SIDE} safety validation.
- */
 public final class ScriptActionRegistry {
 
-    /**
-     * Schema metadata for a single named parameter accepted by a procedural script action.
-     */
     public record ActionParamSpec(
             String name,
             String type,
@@ -38,9 +31,6 @@ public final class ScriptActionRegistry {
         }
     }
 
-    /**
-     * Declarative metadata describing a registered procedural action for schema/IDE introspection.
-     */
     public record ActionMetadata(
             String name,
             boolean supportsAudience,
@@ -62,21 +52,10 @@ public final class ScriptActionRegistry {
     private ScriptActionRegistry() {
     }
 
-    /**
-     * Registers a script action with default audience and visual safety flags ({@code false}).
-     */
     public static void register(String actionName, ParamsActionCallback callback) {
         register(actionName, callback, false, false, List.of());
     }
 
-    /**
-     * Registers a script action callback along with its audience and visual safety metadata.
-     *
-     * @param actionName       Unique action identifier.
-     * @param callback         Typed action executor callback.
-     * @param supportsAudience Whether {@code for self}/{@code for all} clauses are supported.
-     * @param visualSafe       Whether the action is permitted inside {@code CLIENT_SIDE} scripts.
-     */
     public static void register(
             String actionName,
             ParamsActionCallback callback,
@@ -86,9 +65,6 @@ public final class ScriptActionRegistry {
         register(actionName, callback, supportsAudience, visualSafe, List.of());
     }
 
-    /**
-     * Registers a script action callback along with audience, visual safety, and IDE schema parameter metadata.
-     */
     public static void register(
             String actionName,
             ParamsActionCallback callback,
@@ -115,18 +91,12 @@ public final class ScriptActionRegistry {
         }
     }
 
-    /**
-     * Associates IDE/schema parameter descriptors with an action (useful for actions consuming {@link ActionParams}).
-     */
     public static void registerActionParams(String actionName, List<ActionParamSpec> params) {
         if (actionName != null && !actionName.isBlank() && params != null) {
             ACTION_PARAMS.put(actionName, List.copyOf(params));
         }
     }
 
-    /**
-     * Returns read-only metadata for all registered HnScript actions.
-     */
     public static Map<String, ActionMetadata> getAllActionMetadata() {
         HnsBootstrapManager.ensureBootstrapped();
         Map<String, ActionMetadata> snapshot = new LinkedHashMap<>();
@@ -139,42 +109,27 @@ public final class ScriptActionRegistry {
         return Collections.unmodifiableMap(snapshot);
     }
 
-    /**
-     * Marks an already registered action as visually safe for {@code CLIENT_SIDE} scripts.
-     */
     public static void markVisualSafe(String actionName) {
         if (actionName != null && !actionName.isBlank()) {
             VISUAL_SAFE_ACTIONS.add(actionName);
         }
     }
 
-    /**
-     * Returns whether an action identifier is registered in any host or addon mod.
-     */
     public static boolean isRegistered(@Nullable String actionName) {
         HnsBootstrapManager.ensureBootstrapped();
         return actionName != null && REGISTRY.containsKey(actionName);
     }
 
-    /**
-     * Returns whether the given action permits {@code for self}/{@code for all} audience clauses.
-     */
     public static boolean supportsAudience(@Nullable String actionName) {
         HnsBootstrapManager.ensureBootstrapped();
         return actionName != null && MULTI_AUDIENCE_ACTIONS.contains(actionName);
     }
 
-    /**
-     * Returns whether the given action is allowed inside {@code CLIENT_SIDE} VFX scripts.
-     */
     public static boolean isVisualSafeAction(@Nullable String actionName) {
         HnsBootstrapManager.ensureBootstrapped();
         return actionName != null && VISUAL_SAFE_ACTIONS.contains(actionName);
     }
 
-    /**
-     * Executes a registered script action against the supplied host context and evaluated parameters.
-     */
     public static void executeAction(@Nullable HnsActionContext context, @Nullable String actionName, @Nullable ActionParams params) {
         HnsBootstrapManager.ensureBootstrapped();
         if (actionName == null || context == null) {

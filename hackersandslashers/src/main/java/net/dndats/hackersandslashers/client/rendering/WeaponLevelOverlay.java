@@ -15,11 +15,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.IItemDecorator;
 
-/**
- * Renders the weapon bonding level on any item slot (inventory, hotbar, chest).
- * Renders at the top-left corner, at half scale, overlapping the item texture.
- * Only renders if the weapon has at least 1 EXP of bonding data.
- */
 @OnlyIn(Dist.CLIENT)
 public class WeaponLevelOverlay implements IItemDecorator {
 

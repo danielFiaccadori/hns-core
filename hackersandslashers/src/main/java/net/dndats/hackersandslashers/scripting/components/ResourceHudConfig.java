@@ -5,10 +5,6 @@ import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Immutable declarative configuration extracted from a resource's {@code hud { ... }} block.
- * Controls archetype ({@link ResourceHudType}), modular pill subdivision, tint color, fade delay, and stack order.
- */
 public record ResourceHudConfig(
         ResourceHudType type,
         int pills,
@@ -49,14 +45,6 @@ public record ResourceHudConfig(
         return (this.colorRgb & 0xFF) / 255.0f;
     }
 
-    /**
-     * Parses a {@link ResourceHudConfig} from a resource's {@code hud { ... }} JSON block.
-     *
-     * @param hudObj      Parsed {@code hud} JSON object (may be {@code null}).
-     * @param defaultType Fallback archetype when {@code type} / {@code renderer} is omitted.
-     * @param defaultOrder Fallback stack order when {@code order} is omitted.
-     * @return Immutable {@link ResourceHudConfig}.
-     */
     public static ResourceHudConfig fromHudObject(
             @Nullable JsonObject hudObj,
             ResourceHudType defaultType,
@@ -78,9 +66,6 @@ public record ResourceHudConfig(
         return new ResourceHudConfig(type, pills, segmentsPerPill, colorRgb, fadeDelay, order);
     }
 
-    /**
-     * Parses a hex RGB string such as {@code "#FFD700"} or {@code "0xB21AFF"} into a 24-bit integer.
-     */
     public static int parseHexColor(@Nullable String raw, int fallback) {
         if (raw == null || raw.isBlank()) {
             return fallback & 0xFFFFFF;

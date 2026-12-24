@@ -19,16 +19,6 @@ import java.util.List;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.level.LightLayer;
 
-
-/**
- * Manages the ground slam terrain distortion VFX.
- * When a slam (OVERHEAD) attack hits the ground, this manager:
- * 1. Maps blocks in a 5x5 area below the impact point.
- * 2. Replaces them with Barrier blocks (invisible with collision).
- * 3. Spawns BlockDisplay entities to visually represent the original blocks.
- * 4. Animates the displays in a "\_/" shape using interpolation.
- * 5. Reverses the animation and restores the original blocks.
- */
 public class GroundSlamManager {
 
     private static final int RADIUS = 2; // 5x5 = radius 2 from center
@@ -45,10 +35,6 @@ public class GroundSlamManager {
     private static final float EDGE_Y_OFFSET = 0.25f;
     private static final float EDGE_ROTATION_DEG = 10.0f;
 
-    /**
-     * Triggers the full ground slam effect at the given center position.
-     * Must be called on the server side.
-     */
     public static void triggerSlamEffect(ServerLevel level, BlockPos center) {
         if (true) return; // TODO: Re-enable ground slam terrain distortion later
 
@@ -105,7 +91,7 @@ public class GroundSlamManager {
 
         if (entries.isEmpty()) return;
 
-        // Phase 1: Apply distortion (1 tick delay to let displays sync to clients)
+        // Wait 1 tick so display entities sync to clients before animating distortion
         TickScheduler.schedule(() -> {
             for (SlamEntry entry : entries) {
                 if (entry.display.isRemoved()) continue;
@@ -117,7 +103,7 @@ public class GroundSlamManager {
             }
         }, 1);
 
-        // Phase 2: Reverse animation (back to identity)
+        // Reverse back to identity
         int reverseDelay = 1 + DISTORTION_INTERPOLATION_TICKS + HOLD_TICKS;
         TickScheduler.schedule(() -> {
             Transformation identity = new Transformation(
@@ -135,7 +121,7 @@ public class GroundSlamManager {
             }
         }, reverseDelay);
 
-        // Phase 3: Restore original blocks (displays are still visible)
+        // Restore original blocks while displays are still visible
         int restoreDelay = reverseDelay + RESTORE_INTERPOLATION_TICKS;
         TickScheduler.schedule(() -> {
             for (SlamEntry entry : entries) {
@@ -146,7 +132,7 @@ public class GroundSlamManager {
             }
         }, restoreDelay);
 
-        // Phase 4: Fade out displays (flatten into the ground surface)
+        // Flatten displays into the ground surface to fade out
         int fadeOutDelay = restoreDelay + 3; // 3 ticks after blocks are restored
         int fadeOutDuration = 12; // longer fade-out
         TickScheduler.schedule(() -> {
@@ -167,7 +153,6 @@ public class GroundSlamManager {
             }
         }, fadeOutDelay);
 
-        // Phase 5: Discard displays
         int discardDelay = fadeOutDelay + fadeOutDuration + 1;
         TickScheduler.schedule(() -> {
             for (SlamEntry entry : entries) {
@@ -178,11 +163,6 @@ public class GroundSlamManager {
         }, discardDelay);
     }
 
-    /**
-     * Calculates the distortion transformation based on distance from center.
-     * Center blocks sink. Edge blocks rise and tilt outward.
-     * Produces a "\_/" visual shape when viewed from the front.
-     */
     private static Transformation calculateDistortion(int dx, int dz) {
         float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
@@ -229,8 +209,5 @@ public class GroundSlamManager {
         );
     }
 
-    /**
-     * Holds per-block data for one slam effect cycle.
-     */
     private record SlamEntry(BlockPos pos, BlockState originalState, Display.BlockDisplay display, int dx, int dz) {}
 }

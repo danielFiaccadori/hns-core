@@ -8,35 +8,10 @@ import org.joml.Vector3f;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-/**
- * Utility and mathematical helper providing generic collision capsule algorithms,
- * spherical linear interpolation (SLERP), distance calculations, and swept capsule tests
- * against Axis-Aligned Bounding Boxes (AABB).
- *
- * <p>All algorithms in this class are pure, stateless, and thread-safe.</p>
- */
 public class CollisionCapsuleMathHelper {
 
-    /**
-     * An immutable representation of a 3D line segment defined by a base point and a tip point.
-     *
-     * @param base The starting position of the segment (e.g. blade hilt/base).
-     * @param tip The ending position of the segment (e.g. blade tip).
-     */
     public record InterpolatedSegment(Vector3f base, Vector3f tip) {}
 
-    /**
-     * Performs Spherical Linear Interpolation (SLERP) of a 3D position vector around an origin pivot.
-     *
-     * <p>The vector relative to the pivot is rotated along the great circle arc connecting
-     * {@code start} and {@code end}, while linearly interpolating the radial distance from the pivot.</p>
-     *
-     * @param start The initial position vector at {@code t = 0}.
-     * @param end The target position vector at {@code t = 1}.
-     * @param pivot The origin pivot point around which rotation occurs (e.g. player eye position).
-     * @param t The interpolation progress in the range {@code [0.0, 1.0]}.
-     * @return The interpolated 3D position vector in world space.
-     */
     public static Vector3f slerp(Vector3f start, Vector3f end, Vector3f pivot, float t) {
         Vector3f startRel = new Vector3f(start).sub(pivot);
         Vector3f endRel = new Vector3f(end).sub(pivot);
@@ -62,15 +37,6 @@ public class CollisionCapsuleMathHelper {
         return new Vector3f(pivot).add(interpRel);
     }
 
-    /**
-     * Calculates the minimum Euclidean distance between a 3D point and an Axis-Aligned Bounding Box (AABB).
-     *
-     * <p>If the point is contained within the volume of the bounding box, the return value is {@code 0.0}.</p>
-     *
-     * @param point The 3D point coordinate.
-     * @param aabb The target bounding box.
-     * @return The minimum distance in blocks from the point to the closest surface or interior of the AABB.
-     */
     public static double distancePointToAABB(Vector3f point, AABB aabb) {
         double dx = Math.max(0, Math.max(aabb.minX - point.x(), point.x() - aabb.maxX));
         double dy = Math.max(0, Math.max(aabb.minY - point.y(), point.y() - aabb.maxY));
@@ -78,13 +44,6 @@ public class CollisionCapsuleMathHelper {
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    /**
-     * Calculates the minimum Euclidean distance between a 3D {@link Vec3} point and an Axis-Aligned Bounding Box (AABB).
-     *
-     * @param point The 3D point coordinate.
-     * @param aabb The target bounding box.
-     * @return The minimum distance in blocks from the point to the closest surface or interior of the AABB.
-     */
     public static double distancePointToAABB(Vec3 point, AABB aabb) {
         double dx = Math.max(0, Math.max(aabb.minX - point.x, point.x - aabb.maxX));
         double dy = Math.max(0, Math.max(aabb.minY - point.y, point.y - aabb.maxY));
@@ -92,16 +51,6 @@ public class CollisionCapsuleMathHelper {
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    /**
-     * Computes the minimal Axis-Aligned Bounding Box (AABB) containing all four vertices
-     * of a swept polygon formed across two time frames.
-     *
-     * @param p1 First corner vertex (previous blade base).
-     * @param p2 Second corner vertex (previous blade tip).
-     * @param p3 Third corner vertex (current blade base).
-     * @param p4 Fourth corner vertex (current blade tip).
-     * @return An {@link AABB} bounding all four points.
-     */
     public static AABB calculateSweptBoundingBox(Vector3f p1, Vector3f p2, Vector3f p3, Vector3f p4) {
         double minX = Math.min(Math.min(p1.x, p2.x), Math.min(p3.x, p4.x));
         double minY = Math.min(Math.min(p1.y, p2.y), Math.min(p3.y, p4.y));
@@ -112,18 +61,6 @@ public class CollisionCapsuleMathHelper {
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
-    /**
-     * Computes the swept Axis-Aligned Bounding Box (AABB) taking into account rotational arc curvature.
-     * Intermediate points along the spherical arc are sampled to prevent flat chord bounding boxes during fast swings.
-     *
-     * @param lastBase Base position in previous frame.
-     * @param lastTip Tip position in previous frame.
-     * @param currentBase Base position in current frame.
-     * @param currentTip Tip position in current frame.
-     * @param pivot Pivot coordinate for rotational interpolation.
-     * @param isDetached If true, interpolates linearly without arc curvature.
-     * @return An {@link AABB} bounding the entire swept arc volume.
-     */
     public static AABB calculateSweptBoundingBox(
             Vector3f lastBase,
             Vector3f lastTip,
@@ -166,19 +103,6 @@ public class CollisionCapsuleMathHelper {
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
-
-    /**
-     * Interpolates a line segment between its previous and current frame positions.
-     *
-     * @param lastBase Base position in the previous frame.
-     * @param lastTip Tip position in the previous frame.
-     * @param currentBase Base position in the current frame.
-     * @param currentTip Tip position in the current frame.
-     * @param pivot Pivot coordinate for rotational interpolation.
-     * @param t Progress factor {@code [0.0, 1.0]}.
-     * @param isDetached If true, interpolates linearly; if false, rotates spherically around {@code pivot}.
-     * @return The interpolated {@link InterpolatedSegment}.
-     */
     public static InterpolatedSegment interpolateBladeSegment(
             Vector3f lastBase,
             Vector3f lastTip,
@@ -200,19 +124,6 @@ public class CollisionCapsuleMathHelper {
         return new InterpolatedSegment(baseInterp, tipInterp);
     }
 
-    /**
-     * Tests a single line segment capsule against an AABB target.
-     *
-     * <p>The segment is discretized into overlapping spheres of radius {@code capsuleRadius}.
-     * Each sphere center is evaluated for minimum distance to {@code targetBox}.</p>
-     *
-     * @param base Segment base position.
-     * @param tip Segment tip position.
-     * @param capsuleRadius Capsule cylinder/cap radius.
-     * @param targetBox Target bounding box.
-     * @param lineOfSightValidator Optional filter to validate whether the sphere has unoccluded line of sight.
-     * @return An {@link Optional} with the hit position coordinates if a contact occurs, or empty otherwise.
-     */
     public static Optional<Vec3> testSegmentCapsuleAgainstAABB(
             Vector3f base,
             Vector3f tip,
@@ -237,27 +148,6 @@ public class CollisionCapsuleMathHelper {
         return Optional.empty();
     }
 
-    /**
-     * Sweeps a blade capsule across two animation frames and detects collisions against an AABB target.
-     *
-     * <p>This method executes two sweep passes:
-     * <ol>
-     *   <li><b>Arc Sweep:</b> Tests the sweep path over frame time intervals.</li>
-     *   <li><b>Longitudinal Fallback:</b> Tests longitudinal interpolated slices to prevent clipping during severe lag spikes.</li>
-     * </ol>
-     * </p>
-     *
-     * @param lastBase Base position in the previous frame.
-     * @param lastTip Tip position in the previous frame.
-     * @param currentBase Base position in the current frame.
-     * @param currentTip Tip position in the current frame.
-     * @param pivot Pivot coordinate for rotational interpolation.
-     * @param isDetached If true, interpolates linearly.
-     * @param capsuleRadius Radius of the capsule volume.
-     * @param targetBox Target bounding box.
-     * @param lineOfSightValidator Optional predicate to validate line of sight (e.g. terrain occlusion).
-     * @return An {@link Optional} containing the hit position if intercepted, or empty otherwise.
-     */
     public static Optional<Vec3> sweepCapsuleAgainstAABB(
             Vector3f lastBase,
             Vector3f lastTip,
@@ -269,7 +159,7 @@ public class CollisionCapsuleMathHelper {
             AABB targetBox,
             Predicate<Vector3f> lineOfSightValidator
     ) {
-        // 1. Primary Arc Sweep
+        // Primary Arc Sweep
         float tipDistance = lastTip.distance(currentTip);
         int arcSteps = Math.max(3, (int) (tipDistance / 0.15f));
 
@@ -282,7 +172,7 @@ public class CollisionCapsuleMathHelper {
             }
         }
 
-        // 2. Secondary Longitudinal Fallback Sweep
+        // Secondary Longitudinal Fallback Sweep
         float bladeLength = currentBase.distance(currentTip);
         int lengthSteps = Math.max(3, (int) (bladeLength / 0.15f));
 
@@ -300,18 +190,6 @@ public class CollisionCapsuleMathHelper {
         return Optional.empty();
     }
 
-    /**
-     * Sweeps a line segment across two animation frames and tests for clipping intersections with a block AABB.
-     *
-     * @param lastBase Base position in previous frame.
-     * @param lastTip Tip position in previous frame.
-     * @param currentBase Base position in current frame.
-     * @param currentTip Tip position in current frame.
-     * @param pivot Pivot coordinate for rotational interpolation.
-     * @param isDetached If true, interpolates linearly.
-     * @param blockAABB Target block bounding box.
-     * @return An {@link Optional} containing the surface clip point if intercepted, or empty otherwise.
-     */
     public static Optional<Vec3> sweepSegmentClipAABB(
             Vector3f lastBase,
             Vector3f lastTip,

@@ -19,10 +19,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Manager handling transient attribute modifications applied via scripts to any {@link LivingEntity},
- * supporting hit-based charges and duration-based expiration.
- */
 public class TemporaryAttributeManager {
 
     public static class ActiveModifier {
@@ -87,12 +83,6 @@ public class TemporaryAttributeManager {
         return (entity != null && entity.level().isClientSide()) ? CLIENT_MODIFIERS : SERVER_MODIFIERS;
     }
 
-    /**
-     * Checks in O(1) whether the entity currently tracks active temporary modifiers.
-     *
-     * @param entity The living entity to check.
-     * @return {@code true} if tracked modifiers exist.
-     */
     public static boolean hasActiveModifiers(LivingEntity entity) {
         if (entity == null) {
             return false;
@@ -101,18 +91,6 @@ public class TemporaryAttributeManager {
         return mods != null && !mods.isEmpty();
     }
 
-    /**
-     * Applies a transient attribute modifier to any {@link LivingEntity}, with optional charge count and tick duration.
-     * Synchronizes to the client when the target is a {@link ServerPlayer}.
-     *
-     * @param entity        The target living entity.
-     * @param attrId        The attribute identifier.
-     * @param amount        The numerical modifier amount.
-     * @param operation     The calculation operation.
-     * @param charges       Number of attacks this modifier lasts for (0 or less for no charge limit).
-     * @param durationTicks Duration in ticks (0 or less for no tick limit).
-     * @param customId      Optional custom modifier identifier.
-     */
     public static void applyModifier(LivingEntity entity, ResourceLocation attrId, double amount,
                                      AttributeModifier.Operation operation, int charges, int durationTicks,
                                      ResourceLocation customId) {
@@ -159,9 +137,6 @@ public class TemporaryAttributeManager {
         }
     }
 
-    /**
-     * Local client-side receiver for synchronized transient modifiers.
-     */
     public static void applyModifierLocally(LivingEntity entity, ResourceLocation modifierId, ResourceLocation attrId,
                                             double amount, AttributeModifier.Operation operation, int charges, int durationTicks) {
         if (entity == null || modifierId == null || attrId == null) {
@@ -188,10 +163,6 @@ public class TemporaryAttributeManager {
         }
     }
 
-    /**
-     * Consumes one attack charge from all active charge-based modifiers on the entity.
-     * Modifiers whose charges reach zero are removed immediately.
-     */
     public static void consumeAttackCharge(LivingEntity entity) {
         if (entity == null) {
             return;
@@ -218,9 +189,6 @@ public class TemporaryAttributeManager {
         }
     }
 
-    /**
-     * Updates duration timers for active modifiers, removing any that have elapsed.
-     */
     public static void tick(LivingEntity entity) {
         if (entity == null) {
             return;
@@ -247,9 +215,6 @@ public class TemporaryAttributeManager {
         }
     }
 
-    /**
-     * Removes an active modifier from the entity and registry.
-     */
     public static void removeModifier(LivingEntity entity, ResourceLocation modifierId) {
         if (entity == null || modifierId == null) {
             return;
@@ -271,9 +236,6 @@ public class TemporaryAttributeManager {
         }
     }
 
-    /**
-     * Clears all temporary modifiers for the specified living entity.
-     */
     public static void clearEntity(LivingEntity entity) {
         if (entity == null) {
             return;
@@ -293,9 +255,6 @@ public class TemporaryAttributeManager {
         }
     }
 
-    /**
-     * Clears all temporary modifiers for the specified player.
-     */
     public static void clearPlayer(Player player) {
         clearEntity(player);
     }

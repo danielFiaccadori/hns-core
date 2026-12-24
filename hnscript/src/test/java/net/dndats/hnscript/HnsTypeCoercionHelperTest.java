@@ -10,9 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Method;
 import java.util.List;
 
-/**
- * Unit tests for {@link HnsTypeCoercionHelper} parameter coercion and {@link HnsParam} default resolution.
- */
 public class HnsTypeCoercionHelperTest {
 
     @SuppressWarnings("unused")

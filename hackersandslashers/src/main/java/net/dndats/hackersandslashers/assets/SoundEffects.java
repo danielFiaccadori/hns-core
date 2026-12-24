@@ -18,19 +18,8 @@ import java.util.List;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AttackContext;
 
-
 public class SoundEffects {
 
-    /**
-     * These methods are responsible to call sounds easier.
-     * @param entity Every method takes an Entity to play the sound.
-     */
-
-    /**
-     * Plays the critical hit sound effect for script-triggered critical strikes.
-     *
-     * @param entity Target entity at whose position the sound plays.
-     */
     public static void playScriptCriticalSound(LivingEntity entity) {
         if (entity == null || entity.level() == null) {
             return;
@@ -131,7 +120,6 @@ public class SoundEffects {
                 SoundSource.PLAYERS, 1.0F, 1.0F
         );
     }
-
 
     public static void playParrySwingSound(LivingEntity entity) {
         entity.level().playSound(null,

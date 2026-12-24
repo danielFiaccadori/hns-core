@@ -24,7 +24,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.dndats.hackersandslashers.common.setup.ModParticles;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
 
-
 public record C2S_PacketTriggerPlayerDodge(IsDodgingData data, int duration, double forceX, double forceY, double forceZ) implements CustomPacketPayload {
 
     public static final Type<C2S_PacketTriggerPlayerDodge> TYPE =

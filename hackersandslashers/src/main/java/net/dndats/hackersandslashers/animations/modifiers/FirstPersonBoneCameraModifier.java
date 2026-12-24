@@ -17,11 +17,6 @@ import org.joml.Vector3f;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-/**
- * Samples the {@code first_person_camera} Blockbench bone (along with its parent {@code body} and {@code head}
- * hierarchy) before procedural aim-adjustment modifiers execute, forwarding camera offsets and additive
- * Euler angles to {@link ClientCombatState}.
- */
 public class FirstPersonBoneCameraModifier extends AbstractModifier {
 
     private final AbstractClientPlayer player;
@@ -39,10 +34,6 @@ public class FirstPersonBoneCameraModifier extends AbstractModifier {
         this.isMirroredSupplier = isMirroredSupplier;
     }
 
-    /**
-     * Registers the {@code first_person_camera} bone on the given controller (so PAL evaluates its
-     * keyframes) and appends a {@link FirstPersonBoneCameraModifier} instance to its modifier stack.
-     */
     public static void attachTo(
             PlayerAnimationController controller,
             AbstractClientPlayer player,
@@ -131,9 +122,6 @@ public class FirstPersonBoneCameraModifier extends AbstractModifier {
         }
     }
 
-    /**
-     * Resets all bone-driven first-person camera state fields on the given combat state.
-     */
     public static void clearCameraBoneState(ClientCombatState state) {
         state.fpCameraBoneActive = false;
         state.fpCameraBoneHasPosition = false;
@@ -155,10 +143,6 @@ public class FirstPersonBoneCameraModifier extends AbstractModifier {
         return bone;
     }
 
-    /**
-     * Composes bone rotations across {@code body -> head -> first_person_camera} into additive
-     * camera Euler angles in degrees: {@code (pitchDeg, yawDeg, rollDeg)}.
-     */
     public static Vector3f composeCameraEulerDegrees(
             float bodyRotX, float bodyRotY, float bodyRotZ,
             float headRotX, float headRotY, float headRotZ,
@@ -174,10 +158,6 @@ public class FirstPersonBoneCameraModifier extends AbstractModifier {
         return new Vector3f(pitchDeg, yawDeg, rollDeg);
     }
 
-    /**
-     * Computes additive local camera displacement {@code (rightX, upY, forwardZ)} in blocks.
-     * When {@code hasPositionKeyframes} is false, returns only vertical Y displacement with X and Z zeroed.
-     */
     public static Vector3f composeCameraLocalOffset(
             boolean hasPositionKeyframes,
             float bodyPosX, float bodyPosY, float bodyPosZ,

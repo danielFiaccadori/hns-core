@@ -11,10 +11,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Verifies structured {@link ErrorCodeEnum}, source identifier, and line/column metadata
- * surfaced through {@link HnsParseException} across parser, statement parser, string helper, and interpreter.
- */
 public class HnsParseExceptionTest {
 
     @Test

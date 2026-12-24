@@ -21,19 +21,14 @@ import java.util.Random;
 @OnlyIn(Dist.CLIENT)
 public class CameraEffects {
 
-    // ================= GRAPPLE =================
     private static Vec3 smoothedGrapplePos = null;
     private static float currentGrappleZoom = 0f;
-
-    // ================= SHAKE =================
 
     private static int totalShakeDuration = 0;
     private static int activeShakeTicks = 0;
     private static float maxShakeIntensity = 0.0f;
     private static final Random random = new Random();
 
-    // ================= ATTACK SWAY =================
-    //
     // Slightly moves the camera in the attack direction during combo.
     // The direction is extracted from the moveId (leftswing, rightswing, thrust, etc.).
     // This effect is purely visual and does not alter the player's actual aim.
@@ -46,7 +41,7 @@ public class CameraEffects {
         OVERHEAD
     }
 
-    // Maximum amplitudes (in degrees) — kept subtle to avoid disrupting gameplay
+    // Maximum amplitudes (in degrees) - kept subtle to avoid disrupting gameplay
     private static final float SWAY_YAW_AMPLITUDE = 1.5f;
     private static final float SWAY_PITCH_AMPLITUDE = 0.8f;
 
@@ -67,8 +62,6 @@ public class CameraEffects {
     private static float lastSwayYaw = 0f;
     private static float lastSwayPitch = 0f;
 
-    // ================= DODGE ROLL =================
-    //
     // Applies camera roll when player performs a side dodge,
     // and pitch dip when dodging forward/backward.
     // The effect smoothly decays after the dodge ends.
@@ -87,7 +80,6 @@ public class CameraEffects {
     private static float lastDodgeRoll = 0f;
     private static float lastDodgePitch = 0f;
 
-    // ================= HEIGHT SYNC =================
     // Synchronizes camera height and depth with attack animations.
     private static final float ANIM_Y_SMOOTH_SPEED = 0.12f;
     private static final float ANIM_Z_SMOOTH_SPEED = 0.18f;
@@ -112,14 +104,12 @@ public class CameraEffects {
         return currentAnimZOffset;
     }
 
-    // ================= LEAN & PEEK =================
     private static float currentLeanXOffset = 0f;
 
     public static float getCurrentLeanXOffset() {
         return currentLeanXOffset;
     }
 
-    // ================= DAMAGE VIGNETTE =================
     // Muted warm crimson (Minecraft Dungeons / Action RPG style)
     private static final float DAMAGE_VIGNETTE_RED = 0.75f;
     private static final float DAMAGE_VIGNETTE_GREEN = 0.22f;
@@ -133,13 +123,6 @@ public class CameraEffects {
     private static float damageVignetteIntensity = 0.0f;
     private static int lastHurtTime = 0;
 
-    /**
-     * Triggers the damage vignette effect based on damage taken and max health.
-     * Intensity scales proportionally from MIN_DAMAGE_VIGNETTE_ALPHA up to MAX_DAMAGE_VIGNETTE_ALPHA.
-     *
-     * @param damage    The amount of damage taken.
-     * @param maxHealth The maximum health of the entity.
-     */
     public static void triggerDamageVignette(float damage, float maxHealth) {
         if (maxHealth <= 0) maxHealth = 20.0f;
         float damageRatio = Mth.clamp(damage / maxHealth, 0.0f, 1.0f);
@@ -160,11 +143,6 @@ public class CameraEffects {
         return damageVignetteIntensity;
     }
 
-    // ================= PUBLIC API =================
-
-    /**
-     * Called when the attack window starts. Extracts direction from moveId.
-     */
     public static void onAttackStart(String moveId, boolean isMirrored) {
         if (moveId == null) {
             currentAttackDirection = AttackDirection.NONE;
@@ -214,9 +192,6 @@ public class CameraEffects {
         }
     }
 
-    /**
-     * Called when the attack ends (attackSlowdownTicks reaches 0 or combo resets).
-     */
     public static void onAttackEnd() {
         isAttackSwayActive = false;
         currentAttackDirection = AttackDirection.NONE;
@@ -234,8 +209,6 @@ public class CameraEffects {
         maxShakeIntensity = Math.min(intensity, 5.0f);
     }
 
-    // ================= DASH TILT (Dodge, Bash, Power Dash) =================
-    //
     // Applies camera roll when player experiences lateral impulse,
     // and pitch dip when impulse is forward/backward/up/down.
 
@@ -257,8 +230,6 @@ public class CameraEffects {
         dashPitchDirection = pitchDir;
         activeDashTiltTicks = 8; // Sustain the tilt for 8 ticks before decaying
     }
-
-    // ================= TICK (20 TPS) =================
 
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
@@ -358,12 +329,6 @@ public class CameraEffects {
     private static float currentGrapplePitch = 0f;
     private static float lastGrapplePitch = 0f;
 
-    // ================= RENDER (runs every frame) =================
-
-    /**
-     * Unified method that applies all camera effects.
-     * Called in ComputeCameraAngles event.
-     */
     public static void applyCameraEffects(ViewportEvent.ComputeCameraAngles event) {
         float partialTicks = (float) event.getPartialTick();
 
@@ -403,7 +368,7 @@ public class CameraEffects {
                 event.setPitch(event.getPitch() + grapplePitch);
             }
 
-            // 3. Dash Tilt (Roll & Pitch)
+            // Dash Tilt (Roll & Pitch)
             float dashRoll = Mth.lerp(partialTicks, lastDashRoll, currentDashRoll);
             float dashPitch = Mth.lerp(partialTicks, lastDashPitch, currentDashPitch);
 
@@ -415,7 +380,7 @@ public class CameraEffects {
             }
         }
 
-        // 4. Height Sync (Anim Body Y and Z Offset), First-Person Camera Bone & Lean Sync
+        // Height Sync (Anim Body Y and Z Offset), First-Person Camera Bone & Lean Sync
         if (mc.options.getCameraType().isFirstPerson()) {
             ClientCombatState state = ComboManager.getState(mc.player);
             if (state != null) {
@@ -494,10 +459,6 @@ public class CameraEffects {
     public static void applyFovEffects(ViewportEvent.ComputeFov event) {
     }
 
-    /**
-     * Renders the desaturated red damage vignette on screen when taking damage.
-     * Intensity scales proportionally with health lost, identical to parry vignette.
-     */
     public static void renderDamageVignette(RenderGuiEvent.Pre event) {
         float progress = getDamageVignetteProgress((float) Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
         if (progress > 0 && damageVignetteIntensity > 0) {

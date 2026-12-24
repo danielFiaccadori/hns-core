@@ -22,11 +22,6 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/**
- * Handles server/common gameplay and synchronization behavior for {@link ModMobEffects#STAGGER}.
- * Automatically synchronizes stagger state to tracking clients and triggers mob stagger animations
- * regardless of how the effect was applied.
- */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class StaggerBehavior {
 

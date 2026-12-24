@@ -12,10 +12,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
-/**
- * Clientbound packet used to play a script sound strictly locally on a single player's client
- * (e.g., {@code playSound for self} triggered during server-side execution).
- */
 public record S2C_PacketPlaySound(int anchorEntityId, String soundId, float volume, float pitch) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketPlaySound> TYPE =
@@ -44,9 +40,6 @@ public record S2C_PacketPlaySound(int anchorEntityId, String soundId, float volu
         return TYPE;
     }
 
-    /**
-     * Client-side consumer bridge populated on {@code Dist.CLIENT} so server classloading stays isolated.
-     */
     public static final class HnsClientPlaySoundBridge {
         private static volatile Consumer<S2C_PacketPlaySound> handler;
 

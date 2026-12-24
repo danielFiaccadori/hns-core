@@ -1,0 +1,94 @@
+fightstyle {
+    setup {
+        stances {
+                onIdle {
+                    thirdPerson = "hackersandslashers:hns_sword_idle"
+                    firstPerson = "hackersandslashers:hns_sword_idle_fp"
+                }
+                onSprint = "hackersandslashers:one_handed_sprint"
+                // onJump = "hackersandslashers:hns_one_handed_sword_jump"
+                onGrappleHold = "hackersandslashers:hns_one_handed_grapple"
+                onGrappleMove = "hackersandslashers:hns_one_handed_grapple_move"
+                mounted {
+                    onIdle = "hackersandslashers:one_handed_mounted_idle"
+                    onWalk = "hackersandslashers:one_handed_mounted_walk"
+                    onSprint = "hackersandslashers:one_handed_mounted_sprint"
+                }
+                onDefense = "hackersandslashers:hns_sword_parry"
+                onRoll = "hackersandslashers:roll_front"
+                onAirRoll = "hackersandslashers:roll_front"
+                onInspect = "hackersandslashers:hns_sword_inventory_idle"
+            }
+
+        moveset {
+            onMountedAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_one_handed_mounted_leftswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1.0"
+                        haste = "0.8"
+                        weaponVfx = trail_slash
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_medium_swing"
+                            ]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+            ]
+            onBasicAttack = [
+                    {
+                        attack = "hackersandslashers:hnsattack_sword_rightswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1.0"
+                        haste = "1"
+                        weaponVfx = trail_slash
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_medium_swing"
+                            ]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+                    {
+                        attack = "hackersandslashers:hnsattack_sword_leftswing"
+                        hitType = "SLASH"
+                        damageMultiplier = "1.0"
+                        knockbackMultiplier = "2.0"
+                        haste = "1"
+                        weaponVfx = trail_slash
+                        events {
+                            onAttackHit {
+                                knockback {
+                                    strength = [0.0, 0.02, 0.1]
+                                }
+                            }
+                        }
+                        weaponSounds {
+                            swing = [
+                                "hackersandslashers:base_whoosh",
+                                "hackersandslashers:metal_medium_swing"
+                            ]
+                            impact = ["hackersandslashers:impact"]
+                        }
+                    }
+            ]
+        }
+    }
+}

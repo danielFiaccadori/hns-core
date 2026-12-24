@@ -10,10 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Server-to-Client packet that instructs the receiving client to trigger an attack swing.
- * Supports auto-attack counts, power attacks, combo index overrides, and arbitrary custom WeaponComboStep JSON payloads.
- */
 public record S2C_PacketTriggerAutoAttack(int count, boolean isPowerAttack, int comboIndexOverride, String customStepJson) implements CustomPacketPayload {
 
     public S2C_PacketTriggerAutoAttack(int count, boolean isPowerAttack) {

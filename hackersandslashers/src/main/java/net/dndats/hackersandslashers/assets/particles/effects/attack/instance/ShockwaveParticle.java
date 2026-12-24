@@ -106,7 +106,7 @@ public class ShockwaveParticle extends TextureSheetParticle {
             float x2_in  = Mth.cos(angle2) * smoothInnerRadius;
             float z2_in  = Mth.sin(angle2) * smoothInnerRadius;
             
-            // 50 blocks diameter means 25 blocks radius. 
+            // 50 blocks diameter means 25 blocks radius.
             // We use this absolute max radius to map UVs, so the texture maintains exactly 16 pixels per block density!
             float GLOBAL_MAX_RADIUS = 25.0f;
             float rel_x1_out = x1_out / GLOBAL_MAX_RADIUS;

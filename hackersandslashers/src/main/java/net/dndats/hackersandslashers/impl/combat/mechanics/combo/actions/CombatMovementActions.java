@@ -31,10 +31,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
-/**
- * Declarative {@link HnsAction} definitions governing entity velocity impulses, gravity suspension,
- * collision modifiers, flinch stagger, and directional knockback.
- */
 public final class CombatMovementActions {
 
     private CombatMovementActions() {

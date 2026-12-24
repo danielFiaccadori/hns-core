@@ -10,21 +10,11 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
-/**
- * Helper utility responsible for capturing the scene color and depth buffers into dedicated secondary
- * framebuffers for screen-space refraction and distortion shaders, preventing OpenGL feedback loops.
- */
 @OnlyIn(Dist.CLIENT)
 public class DistortionFrameBufferHelper {
 
     private static TextureTarget distortionTarget = null;
 
-    /**
-     * Captures the active scene color and depth buffers into our dedicated distortion target,
-     * keeping the primary target free for feedback-safe refraction, blur, and motion blur passes.
-     *
-     * @param mainTarget The primary Minecraft render target containing the rendered scene.
-     */
     public static void captureScreen(RenderTarget mainTarget) {
         if (mainTarget == null || mainTarget.width <= 0 || mainTarget.height <= 0) {
             return;
@@ -79,32 +69,18 @@ public class DistortionFrameBufferHelper {
         }
     }
 
-    /**
-     * @return OpenGL texture ID of the captured scene, or 0 if uninitialized.
-     */
     public static int getCapturedTextureId() {
         return distortionTarget != null ? distortionTarget.getColorTextureId() : 0;
     }
 
-    /**
-     * @return OpenGL texture ID of the captured scene depth buffer, or 0 if uninitialized.
-     */
     public static int getCapturedDepthTextureId() {
         return distortionTarget != null ? distortionTarget.getDepthTextureId() : 0;
     }
 
-    /**
-     * Detects whether an external shaderpack (such as Iris or Oculus) is active.
-     *
-     * @return True if a third-party shaderpack is actively running.
-     */
     public static boolean isExternalShaderPackActive() {
         return ShaderHelper.isShaderPackInUse();
     }
 
-    /**
-     * Cleans up and frees all framebuffer resources.
-     */
     public static void destroy() {
         if (distortionTarget != null) {
             distortionTarget.destroyBuffers();

@@ -19,10 +19,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reload listener responsible for loading and registering custom move definitions from datapacks.
- * Loads {@code .hns} scripts ({@code move { ... }}) under {@code scripts/moves/}.
- */
 public class MoveDefinitionLoader extends HnsScriptReloadListener {
 
     public static final MoveDefinitionLoader INSTANCE = new MoveDefinitionLoader();
@@ -38,13 +34,6 @@ public class MoveDefinitionLoader extends HnsScriptReloadListener {
         return resolveRelativeScriptId(fileLocation, "scripts/moves", "moves");
     }
 
-    /**
-     * Resolves a registered move definition by string identifier, synthesizing a fallback
-     * move definition with inferred {@link HitType} if none is explicitly registered.
-     *
-     * @param idString Move identifier string (with or without namespace).
-     * @return The resolved or synthesized {@link MoveDefinition}, or {@code null} if {@code idString} is blank.
-     */
     public static MoveDefinition getMove(String idString) {
         if (idString == null || idString.isEmpty()) return null;
         ResourceLocation id = idString.contains(":")
@@ -59,12 +48,6 @@ public class MoveDefinitionLoader extends HnsScriptReloadListener {
         return found;
     }
 
-    /**
-     * Looks up an explicitly registered datapack move definition without synthesizing a fallback instance.
-     *
-     * @param idString Move identifier string (with or without namespace).
-     * @return The registered {@link MoveDefinition}, or {@code null} if absent.
-     */
     public static MoveDefinition getRegisteredMove(String idString) {
         if (idString == null || idString.isEmpty()) {
             return null;

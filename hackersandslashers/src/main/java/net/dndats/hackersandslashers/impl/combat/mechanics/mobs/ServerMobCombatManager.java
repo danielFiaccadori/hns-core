@@ -50,9 +50,6 @@ public class ServerMobCombatManager {
     public static final ThreadLocal<Boolean> ALLOW_VANILLA_ATTACK_SOUND = ThreadLocal.withInitial(() -> false);
     public static final ThreadLocal<Float> CURRENT_MOB_KNOCKBACK_MULTIPLIER = ThreadLocal.withInitial(() -> null);
     
-    /**
-     * Suppresses vanilla mob attack and hurt sounds when custom combat audio is active.
-     */
     @SubscribeEvent
     public static void onPlaySoundAtPosition(PlayLevelSoundEvent.AtPosition event) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
@@ -74,9 +71,6 @@ public class ServerMobCombatManager {
         }
     }
 
-    /**
-     * Suppresses vanilla entity attack and hurt sounds when custom combat audio is active.
-     */
     @SubscribeEvent
     public static void onPlaySoundAtEntity(PlayLevelSoundEvent.AtEntity event) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
@@ -102,10 +96,6 @@ public class ServerMobCombatManager {
     private static final Map<Mob, Long> MOB_LAST_ATTACK_TIME = new WeakHashMap<>();
     private static final Map<Mob, Long> MOB_COOLDOWN_EXPIRY = new WeakHashMap<>();
 
-    /**
-     * Evaluates if a mob is actively performing an attack sequence or locked in recovery cooldown.
-     * Returns false if experimental mob combat is disabled in server config.
-     */
     public static boolean isBusy(Mob attacker) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
             return false;
@@ -113,10 +103,6 @@ public class ServerMobCombatManager {
         return attacker.level().getGameTime() < MOB_COOLDOWN_EXPIRY.getOrDefault(attacker, 0L);
     }
 
-    /**
-     * Schedules a moveset combo attack step for a mob entity.
-     * Bypassed if experimental mob combat is disabled in server config.
-     */
     public static void scheduleAttack(Mob attacker, Entity target, WeaponComboStep step, float defaultAttackRange) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
             return;
@@ -197,10 +183,6 @@ public class ServerMobCombatManager {
     
     private static final ResourceLocation MOB_SLOWDOWN_UUID = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "mob_attack_slowdown");
 
-    /**
-     * Schedules a legacy windup ticks attack for a mob entity.
-     * Bypassed if experimental mob combat is disabled in server config.
-     */
     public static void scheduleAttack(Mob attacker, Entity target, int windupTicks, float attackRange) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
             return;
@@ -211,9 +193,6 @@ public class ServerMobCombatManager {
         MOB_COOLDOWN_EXPIRY.put(attacker, currentTime + windupTicks + 2);
     }
     
-    /**
-     * Returns the current combo index for the mob and increments it for the next attack.
-     */
     public static int getAndIncrementComboStep(Mob attacker, int maxComboSize) {
         long currentTime = attacker.level().getGameTime();
         long lastAttackTime = MOB_LAST_ATTACK_TIME.getOrDefault(attacker, 0L);
@@ -228,9 +207,6 @@ public class ServerMobCombatManager {
         return currentStep;
     }
 
-    /**
-     * Resolves the effective reach range for the mob's next scheduled combo step.
-     */
     public static float getNextAttackRange(Mob attacker) {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType());
         MobModifiersOverride override = MobBehaviorOverrideLoader.INSTANCE.getOverride(id);
@@ -254,16 +230,10 @@ public class ServerMobCombatManager {
         return 2.5f;
     }
 
-    /**
-     * Checks whether the current thread is actively executing a delayed mob attack hit.
-     */
     public static boolean isExecutingDelayed() {
         return IS_EXECUTING_DELAYED.get();
     }
 
-    /**
-     * Updates active attack timelines, root motion, and mob cooldown expirations each tick.
-     */
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
@@ -437,7 +407,6 @@ public class ServerMobCombatManager {
                     attack.attacker.setXRot(targetHeadPitch);
                 }
             }
-            // -------------------
 
             // Hit mark (windupTicks)
             if (attack.currentTick == attack.windupTicks && !attack.hasHit) {
@@ -611,9 +580,6 @@ public class ServerMobCombatManager {
         public float rootMotionStartHeadYaw;
         public float rootMotionStartHeadPitch;
 
-        /**
-         * Creates a new delayed mob attack instance with timeline and root motion state.
-         */
         public DelayedAttack(Mob attacker, Entity target, int windupTicks, int windowEndTicks, int durationTicks, float attackRange, float damageMultiplier, float haste, WeaponComboStep step, MoveDefinition moveDef, TreeMap<Float, AnimationTimelineCache.RootMotionData> rootMotion, float rootMotionStartY, float rootMotionStartYaw, float rootMotionStartHeadYaw, float rootMotionStartHeadPitch) {
             this.attacker = attacker;
             this.target = target;
@@ -633,9 +599,6 @@ public class ServerMobCombatManager {
         }
     }
 
-    /**
-     * Extracts the attack window start time in seconds from an animation timeline.
-     */
     private static float getWindupFromAnimation(String animationId, float defaultWindup) {
         var timeline = AnimationTimelineCache.getTimeline(animationId);
         if (timeline != null) {
@@ -648,9 +611,6 @@ public class ServerMobCombatManager {
         return defaultWindup;
     }
 
-    /**
-     * Extracts the attack window end time in seconds from an animation timeline.
-     */
     private static float getWindowEndFromAnimation(String animationId, float defaultEnd) {
         var timeline = AnimationTimelineCache.getTimeline(animationId);
         if (timeline != null) {
@@ -663,23 +623,14 @@ public class ServerMobCombatManager {
         return defaultEnd;
     }
 
-    /**
-     * Retrieves the duration in seconds for a given animation identifier.
-     */
     private static float getAnimationLength(String animationId) {
         return AnimationTimelineCache.getAnimationLength(animationId);
     }
 
-    /**
-     * Retrieves the float-timestamped root motion keyframes for a given animation identifier.
-     */
     private static TreeMap<Float, AnimationTimelineCache.RootMotionData> getRootMotionFromAnimation(String animationId) {
         return AnimationTimelineCache.getRootMotionTimeline(animationId);
     }
 
-    /**
-     * Cleans up all pending mob attacks and modifiers when the combat system is disabled.
-     */
     private static void clearMobCombatState() {
         for (DelayedAttack attack : DELAYED_ATTACKS) {
             if (attack.attacker != null && attack.attacker.isAlive()) {
@@ -704,10 +655,6 @@ public class ServerMobCombatManager {
         MOB_LAST_ATTACK_TIME.clear();
     }
 
-    /**
-     * Checks if a mob is currently constrained by active root motion rotations.
-     * Returns false if experimental mob combat is disabled in server config.
-     */
     public static boolean isMobUsingRootRotation(Mob mob) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
             return false;

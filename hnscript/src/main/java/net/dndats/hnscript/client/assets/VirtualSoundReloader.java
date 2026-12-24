@@ -28,10 +28,6 @@ import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-/**
- * Lightweight client helper that refreshes Minecraft's SoundManager registry and sound cache
- * with dynamically synchronized datapack sounds without triggering a full resource pack reload.
- */
 public final class VirtualSoundReloader {
 
     private static Method prepareMethod;
@@ -40,10 +36,6 @@ public final class VirtualSoundReloader {
     private VirtualSoundReloader() {
     }
 
-    /**
-     * Schedules an incremental SoundManager refresh on the main client thread so newly
-     * synchronized sounds from AssetCache become immediately playable via SoundEvent lookups.
-     */
     public static void refreshSounds() {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null) {
@@ -101,10 +93,6 @@ public final class VirtualSoundReloader {
         }
     }
 
-    /**
-     * Delegating ResourceManager that overlays VirtualPackResources onto the active client
-     * ResourceManager so newly introduced datapack namespaces are visible to SoundManager.
-     */
     private static class CompositeSoundResourceManager implements ResourceManager {
 
         private final ResourceManager delegate;

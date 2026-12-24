@@ -8,11 +8,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-/**
- * Immutable snapshot of a player's spatial state, model bone poses,
- * equipment, and Player Animation Library (PAL) transforms used to render
- * afterimages and high-speed flurry ghosts.
- */
 public class AfterimageSnapshot {
 
     private final Vec3 position;
@@ -63,9 +58,6 @@ public class AfterimageSnapshot {
     private final ResourceLocation capeTexture;
     private final ResourceLocation elytraTexture;
 
-    /**
-     * Constructs a legacy dodge afterimage snapshot.
-     */
     public AfterimageSnapshot(
             Vec3 position,
             float yRot,
@@ -82,9 +74,6 @@ public class AfterimageSnapshot {
                 ItemStack.EMPTY, ItemStack.EMPTY, false, false, null, null);
     }
 
-    /**
-     * Constructs a dodge afterimage snapshot with custom tint color.
-     */
     public AfterimageSnapshot(
             Vec3 position,
             float yRot,
@@ -102,9 +91,6 @@ public class AfterimageSnapshot {
                 ItemStack.EMPTY, ItemStack.EMPTY, false, false, null, null);
     }
 
-    /**
-     * Constructs an afterimage snapshot with full armor and equipment tracking.
-     */
     public AfterimageSnapshot(
             Vec3 position,
             float yRot,
@@ -132,9 +118,6 @@ public class AfterimageSnapshot {
                 isWearingElytra, hasCape, capeTexture, elytraTexture, AfterimageType.DODGE, 1.0f);
     }
 
-    /**
-     * Constructs an afterimage snapshot with type and alpha support.
-     */
     public AfterimageSnapshot(
             Vec3 position,
             float yRot,
@@ -167,9 +150,6 @@ public class AfterimageSnapshot {
                 null, null, null);
     }
 
-    /**
-     * Full constructor capturing model poses, equipment, and Player Animation Library (PAL) transforms.
-     */
     public AfterimageSnapshot(
             Vec3 position,
             float yRot,

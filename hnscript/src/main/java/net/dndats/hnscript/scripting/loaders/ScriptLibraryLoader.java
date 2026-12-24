@@ -19,10 +19,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
-/**
- * Central registry managing Java-annotated ({@code @HnsLibrary}) and programmatically registered
- * script libraries invoked via {@code <libraryId>.<functionName>(...)}.
- */
 public class ScriptLibraryLoader {
 
     public static final ScriptLibraryLoader INSTANCE = new ScriptLibraryLoader();
@@ -176,9 +172,6 @@ public class ScriptLibraryLoader {
         rebuildLibraryIndex();
     }
 
-    /**
-     * Replaces all non-core libraries in memory (primarily used by test fixtures to save/restore snapshots).
-     */
     public synchronized void replaceAll(@Nullable Map<ResourceLocation, ScriptLibrary> replacement) {
         this.nativeLibraries.clear();
         if (replacement != null) {

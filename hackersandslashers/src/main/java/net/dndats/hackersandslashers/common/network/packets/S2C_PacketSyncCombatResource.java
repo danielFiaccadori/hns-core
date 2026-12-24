@@ -14,9 +14,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Unified server-to-client synchronization packet carrying custom data-driven resource pool values.
- */
 public record S2C_PacketSyncCombatResource(Map<String, Float> resources) implements CustomPacketPayload {
 
     public static final Type<S2C_PacketSyncCombatResource> TYPE =

@@ -26,17 +26,9 @@ import org.joml.Quaternionf;
 
 import java.util.List;
 
-/**
- * Client-side 3D world VFX rendering distorted copies of terrain surface blocks without mutating
- * world block data. Supports radial wave propagation, inward/outward tilt with per-block rotational
- * variation, surface-above packed lighting, biome tinting, and smooth alpha fade-out.
- */
 @OnlyIn(Dist.CLIENT)
 public class TerrainDistortionVfx implements IWorldVfx {
 
-    /**
-     * Immutable snapshot of one distorted surface block and its target displacement/rotation.
-     */
     public record DistortedBlockEntry(
             BlockPos pos,
             BlockState state,
@@ -58,14 +50,6 @@ public class TerrainDistortionVfx implements IWorldVfx {
 
     private int ageTicks = 0;
 
-    /**
-     * Constructs a new terrain distortion visual effect instance.
-     *
-     * @param entries       Sampled surface blocks with precomputed lighting and transforms.
-     * @param inTicks       Ticks to pop/tilt into peak distortion.
-     * @param holdTicks     Ticks to hold peak distortion before fading.
-     * @param fadeOutTicks  Ticks to smoothly fade alpha out while relaxing back.
-     */
     public TerrainDistortionVfx(
             List<DistortedBlockEntry> entries,
             int inTicks,

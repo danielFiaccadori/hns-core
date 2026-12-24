@@ -1,0 +1,49 @@
+combat_item {
+    setup {
+        fightstyle = axe
+        weaponCategory = "MELEE"
+        weaponStyle = "AXE"
+        applyTo {
+            byKeywords = ["axe", "hatchet"]
+        }
+        handedness = "ONE_HANDED"
+        itemCategory = "WEAPON_TOOL"
+    }
+
+    abilities = [
+        vindication,
+        parry,
+        jump_attack
+    ]
+
+    attributes {
+        "hackersandslashers:critical_multiplier" = 1.35
+        "generic.attack_speed" {
+            amount = 1.0
+            operation = "set"
+        }
+    }
+
+    handling {
+        weight = 0.5
+        weaponInertiaTilt = 2
+        handInertiaTilt = 0.1
+        momentumSpeed = 0.5
+        swayAmplitude = 0.2
+        swaySpeed = 1
+        crouchDrop = -2.0
+    }
+
+    visualTransform {
+        scale = 1
+    }
+
+    hitboxData {
+        hitboxStart = [0.0, 0.0, 0.0]
+        hitboxEnd = [0.0, 1.2, 0.0]
+        visuals {
+            trailStart = [0.0, 0.2, 0.0]
+            trailEnd = [0.0, 1.2, 0.0]
+        }
+    }
+}

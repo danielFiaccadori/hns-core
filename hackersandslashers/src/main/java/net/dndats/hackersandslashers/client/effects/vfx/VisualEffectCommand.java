@@ -12,10 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-/**
- * Client-side debug command for visual effects playback and game feel testing.
- * Command usage: /hns testvfx <motion_blur|speedlines|clear> [args...]
- */
 @OnlyIn(Dist.CLIENT)
 public class VisualEffectCommand {
 

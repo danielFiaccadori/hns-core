@@ -57,8 +57,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         isGrappledToBack = grappledToBack;
     }
 
-    // -------- ATTACK ----------
-
     public void tick(ServerPlayer player) {
         // Attack active state is now managed directly by packets, not duration.
     }
@@ -71,7 +69,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         this.isAttackActive = active;
         this.serverAttackTimer = 0;
     }
-    // -------- INDEX ----------
     public int getComboIndex() {
         return comboIndex;
     }
@@ -88,7 +85,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         comboIndex = value;
     }
 
-    // -------- HAND ----------
     public void setLastHandLeft(boolean left) {
         this.lastWasLeftHand = left;
     }
@@ -105,7 +101,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         return this.lastAttackItem;
     }
 
-    // -------- STEP ----------
     public void setLastStep(WeaponComboStep step) {
         this.lastStep = step;
     }
@@ -114,7 +109,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         return lastStep;
     }
 
-    // -------- QUEUE ----------
     public boolean isEmpty() {
         return comboQueue.isEmpty();
     }
@@ -128,8 +122,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         comboQueue.clear();
         comboQueue.addAll(list);
     }
-
-    // ------------ NBT ------------
 
     @Override
     public CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
@@ -158,9 +150,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         return tag;
     }
 
-    /**
-     * Serializes a {@link WeaponComboStep} into an NBT compound for network or persistence transport.
-     */
     public static CompoundTag serializeStep(WeaponComboStep step) {
         CompoundTag stepTag = new CompoundTag();
         stepTag.putString("moveId", step.moveId != null ? step.moveId : "");
@@ -182,9 +171,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         return stepTag;
     }
 
-    /**
-     * Deserializes a {@link WeaponComboStep} from an NBT compound previously written by {@link #serializeStep}.
-     */
     public static WeaponComboStep deserializeStep(CompoundTag stepTag) {
         WeaponComboStep step = new WeaponComboStep();
         step.moveId = stepTag.getString("moveId");
@@ -234,7 +220,6 @@ public class PlayerComboData implements INBTSerializable<CompoundTag> {
         }
     }
 
-    // -------- SYNC ----------
     public void syncData(Entity entity) {
         if (entity instanceof ServerPlayer serverPlayer) {
             PacketDistributor.sendToPlayer(serverPlayer, new C2S_PacketPlayerComboData(this));

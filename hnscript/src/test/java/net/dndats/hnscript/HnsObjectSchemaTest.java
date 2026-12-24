@@ -34,10 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Unit tests for Step 8.1: {@link HnsObject}, {@link HnsComponent}, {@link HnsProperty},
- * {@link HnsPostLoad}, and {@link HnsObjectSchema} reflection binding.
- */
 public class HnsObjectSchemaTest {
 
     public enum QuestRank {
@@ -462,12 +458,12 @@ public class HnsObjectSchemaTest {
         HnsObjectSchema<QuestDefinition> schema = HnsObjectSchema.of(QuestDefinition.class);
         ResourceLocation fileId = ResourceLocation.fromNamespaceAndPath("my_rpg_mod", "strict_quest");
 
-        // 1. Removed root alias rejected
+        // Removed root alias rejected
         String aliasScript = "quests { setup { id = \"my_rpg_mod:a\" title = \"X\" } }";
         Assertions.assertNull(HnsExtensionInterpreter.interpretScript(aliasScript, "alias.hns"));
         Assertions.assertThrows(HnsParseException.class, () -> HnsExtensionParser.parseScript(aliasScript, "alias.hns"));
 
-        // 2. Unknown setup key rejected
+        // Unknown setup key rejected
         ParsedHnsScript unknownSetup = HnsExtensionInterpreter.interpretScript("""
                 quest {
                     setup {
@@ -479,7 +475,7 @@ public class HnsObjectSchemaTest {
                 """, "unknown_setup.hns");
         Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(unknownSetup, fileId));
 
-        // 3. Unknown root key rejected
+        // Unknown root key rejected
         ParsedHnsScript unknownRoot = HnsExtensionInterpreter.interpretScript("""
                 quest {
                     setup {
@@ -491,7 +487,7 @@ public class HnsObjectSchemaTest {
                 """, "unknown_root.hns");
         Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(unknownRoot, fileId));
 
-        // 4. SETUP_ONLY key placed at root rejected
+        // SETUP_ONLY key placed at root rejected
         ParsedHnsScript wrongRootScope = HnsExtensionInterpreter.interpretScript("""
                 quest {
                     setup {
@@ -503,7 +499,7 @@ public class HnsObjectSchemaTest {
                 """, "wrong_root_scope.hns");
         Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(wrongRootScope, fileId));
 
-        // 5. ROOT_ONLY key placed in setup rejected
+        // ROOT_ONLY key placed in setup rejected
         ParsedHnsScript wrongSetupScope = HnsExtensionInterpreter.interpretScript("""
                 quest {
                     setup {
@@ -515,7 +511,7 @@ public class HnsObjectSchemaTest {
                 """, "wrong_setup_scope.hns");
         Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(wrongSetupScope, fileId));
 
-        // 6. Unknown key inside structured component block rejected
+        // Unknown key inside structured component block rejected
         ParsedHnsScript unknownComponentKey = HnsExtensionInterpreter.interpretScript("""
                 quest {
                     setup {
@@ -530,7 +526,7 @@ public class HnsObjectSchemaTest {
                 """, "unknown_component_key.hns");
         Assertions.assertThrows(IllegalArgumentException.class, () -> schema.fromParsedScript(unknownComponentKey, fileId));
 
-        // 7. Root-level id outside setup rejected
+        // Root-level id outside setup rejected
         ParsedHnsScript rootId = HnsExtensionInterpreter.interpretScript("""
                 quest {
                     setup {

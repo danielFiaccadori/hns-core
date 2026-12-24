@@ -27,10 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Unified reload listener responsible for discovering, compiling, and registering all {@link Ability} definitions
- * ({@code PASSIVE}, {@code ACTIVE}, and {@code ULTIMATE}) from datapack {@code abilities/} and {@code ultimates/} directories.
- */
 public class AbilityLoader extends HnsScriptReloadListener {
 
     public static final AbilityLoader INSTANCE = new AbilityLoader();
@@ -43,9 +39,6 @@ public class AbilityLoader extends HnsScriptReloadListener {
         PublicScriptRegistry.replaceCategory("ability", this.abilities.values());
     }
 
-    /**
-     * Preloads built-in base ability scripts from mod resources to guarantee availability prior to world load.
-     */
     public void loadBuiltinFallbackAbilities() {
         loadBuiltinFallbackAbilities(this.abilities);
         PublicScriptRegistry.replaceCategory("ability", this.abilities.values());
@@ -79,12 +72,6 @@ public class AbilityLoader extends HnsScriptReloadListener {
         }
     }
 
-    /**
-     * Looks up a registered ability (passive, active, or ultimate) by its full {@link ResourceLocation} ID.
-     *
-     * @param id The ability identifier.
-     * @return The resolved {@link Ability}, or {@code null} if not registered.
-     */
     @Nullable
     public Ability getAbility(@Nullable ResourceLocation id) {
         if (id == null) {
@@ -93,43 +80,20 @@ public class AbilityLoader extends HnsScriptReloadListener {
         return this.abilities.get(id);
     }
 
-    /**
-     * Looks up a registered ability by string name (auto-prefixing {@code hackersandslashers:} if omitted).
-     *
-     * @param nameOrId Raw ability ID or path.
-     * @return The resolved {@link Ability}, or {@code null} if invalid or absent.
-     */
     @Nullable
     public Ability getAbility(@Nullable String nameOrId) {
         ResourceLocation id = ScriptIdHelper.resolveScriptId(nameOrId);
         return id != null ? getAbility(id) : null;
     }
 
-    /**
-     * Checks whether an ability is registered under the specified ID.
-     *
-     * @param id The ability identifier.
-     * @return {@code true} if present.
-     */
     public boolean hasAbility(@Nullable ResourceLocation id) {
         return id != null && this.abilities.containsKey(id);
     }
 
-    /**
-     * Returns an unmodifiable view of all loaded abilities across all {@link AbilityType} categories.
-     *
-     * @return Map of ability IDs to instances.
-     */
     public Map<ResourceLocation, Ability> getAllAbilities() {
         return Collections.unmodifiableMap(this.abilities);
     }
 
-    /**
-     * Returns all loaded abilities matching the requested {@link AbilityType}.
-     *
-     * @param type Target ability classification.
-     * @return Immutable list of matching abilities.
-     */
     public List<Ability> getAbilitiesByType(@Nullable AbilityType type) {
         if (type == null) {
             return List.of();
@@ -139,11 +103,6 @@ public class AbilityLoader extends HnsScriptReloadListener {
                 .toList();
     }
 
-    /**
-     * Registers or replaces an {@link Ability} instance in memory using its own ID.
-     *
-     * @param ability The ability to register.
-     */
     public void registerAbility(@Nullable Ability ability) {
         if (ability != null && ability.getId() != null) {
             this.abilities.put(ability.getId(), ability);
@@ -192,14 +151,6 @@ public class AbilityLoader extends HnsScriptReloadListener {
         HackersAndSlashers.LOGGER.info("Loaded {} unified abilities from datapacks", this.abilities.size());
     }
 
-    /**
-     * Instantiates and populates a unified {@link Ability} from parsed JSON and optional {@link ParsedHnsScript}.
-     *
-     * @param jsonObj    Root JSON object.
-     * @param parsed     Parsed HnScript AST (may be null for JSON scripts).
-     * @param fallbackId Fallback identifier if omitted.
-     * @return Populated {@link Ability}.
-     */
     public static Ability createAbility(JsonObject jsonObj, @Nullable ParsedHnsScript parsed, @Nullable ResourceLocation fallbackId) {
         return HnsObjectSchema.of(Ability.class)
                 .fromJson(jsonObj, parsed, fallbackId);

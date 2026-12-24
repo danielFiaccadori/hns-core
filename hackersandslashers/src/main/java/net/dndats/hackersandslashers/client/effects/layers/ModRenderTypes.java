@@ -42,10 +42,6 @@ public class ModRenderTypes extends RenderType {
 
     private static final Set<RenderType> DYNAMIC_UV1_RENDER_TYPES = ConcurrentHashMap.newKeySet();
 
-    /**
-     * Returns true when the given {@link RenderType} reads per-vertex {@code additive}/{@code glow}
-     * channel values packed into vertex {@code UV1} instead of standard Minecraft overlay coordinates.
-     */
     public static boolean usesVfxChannelUv1(RenderType renderType) {
         return renderType != null && DYNAMIC_UV1_RENDER_TYPES.contains(renderType);
     }
@@ -197,13 +193,6 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
-    /**
-     * Retrieves the translucent render type for high-speed combat flurry ghosts.
-     * Preserves genuine player skin and armor colors while allowing dynamic alpha fading.
-     *
-     * @param texture The skin or armor texture location.
-     * @return The translucent render type.
-     */
     public static RenderType getGhostTranslucent(ResourceLocation texture) {
         return GHOST_RENDER_TYPE_TRANSLUCENT.apply(texture);
     }
@@ -324,16 +313,12 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
-    /**
-     * Resolves the render type for ground shockwave optical distortion.
-     */
     public static RenderType getShockwaveDistortionRenderType(ResourceLocation texture, float opacity) {
         if (ModShaders.getShockwaveDistortionShader() != null) {
             return SHOCKWAVE_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, opacity));
         }
         return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(new TrailSurfaceKey(texture, false, false));
     }
-
 
     public static final Function<DistortionKey, RenderType> CRIT_RENDER_TYPE_GLOW = Util.memoize((key) ->
             RenderType.create(
@@ -361,17 +346,10 @@ public class ModRenderTypes extends RenderType {
             )
     );
 
-
-    /**
-     * Resolves the render type for critical hit icon kinetic chromatic aberration.
-     */
     public static RenderType getCritAberrationRenderType(ResourceLocation texture, float splitIntensity) {
         return getCritGlowRenderType(texture, splitIntensity);
     }
 
-    /**
-     * Resolves the render type for critical hit icon glow / chromatic aberration.
-     */
     public static RenderType getCritGlowRenderType(ResourceLocation texture, float opacity) {
         if (ModShaders.getCritGlowShader() != null) {
             return CRIT_RENDER_TYPE_GLOW.apply(new DistortionKey(texture, opacity));
@@ -379,49 +357,25 @@ public class ModRenderTypes extends RenderType {
         return RenderType.textSeeThrough(texture);
     }
 
-    /**
-     * Checks if a given render type corresponds to a weapon trail distortion effect.
-     *
-     * @param renderType The render type to check.
-     * @return True if the render type is a distortion pass.
-     */
     public static boolean isDistortionRenderType(RenderType renderType) {
         return renderType != null
                 && (renderType.name.startsWith("weapon_trail_distortion_")
                 || renderType.name.startsWith("shockwave_distortion_"));
     }
 
-    /**
-     * Checks if a blend mode string represents screen-space distortion/refraction.
-     *
-     * @param blendMode The configured blend mode.
-     * @return True if the blend mode requires refraction.
-     */
-    /**
-     * Returns the dedicated distortion {@link RenderType} for the given texture, transparency modifier, opacity, and culling.
-     */
     public static RenderType getDistortionRenderType(ResourceLocation texture, VfxTransparencyModifier modifier, float opacity, boolean cull) {
         return getDistortionRenderType(texture, modifier, opacity, cull, false);
     }
 
-    /**
-     * Returns the dedicated distortion {@link RenderType} for the given texture, transparency modifier, opacity, culling, and texture smoothing.
-     */
     public static RenderType getDistortionRenderType(ResourceLocation texture, VfxTransparencyModifier modifier, float opacity, boolean cull, boolean textureSmoothing) {
         return TRAIL_RENDER_TYPE_DISTORTION.apply(new DistortionKey(texture, modifier, opacity, cull, textureSmoothing));
     }
 
-    /**
-     * Resolves a single {@link RenderType} for the given texture and transparency modifier.
-     */
     public static RenderType getTrailRenderType(ResourceLocation texture, VfxTransparencyModifier modifier,
                                                 float opacity, float sampledAdditive, float sampledGlow, boolean cull) {
         return getTrailRenderType(texture, modifier, opacity, sampledAdditive, sampledGlow, cull, false);
     }
 
-    /**
-     * Resolves a single {@link RenderType} for the given texture, transparency modifier, and texture smoothing flag.
-     */
     public static RenderType getTrailRenderType(ResourceLocation texture, VfxTransparencyModifier modifier,
                                                 float opacity, float sampledAdditive, float sampledGlow,
                                                 boolean cull, boolean textureSmoothing) {
@@ -440,19 +394,11 @@ public class ModRenderTypes extends RenderType {
         return TRAIL_RENDER_TYPE_TRANSLUCENT.apply(surfaceKey);
     }
 
-    /**
-     * Resolves the ordered list of render types for any shared {@link VfxRenderParameters} block,
-     * sampling channels at the start of lifetime.
-     */
     public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, VfxRenderParameters renderParams) {
         VfxRenderParameters safe = renderParams != null ? renderParams : VfxRenderParameters.defaults();
         return getTrailRenderTypes(texture, safe, safe.sampleAdditive(0.0f), safe.sampleGlow(0.0f));
     }
 
-    /**
-     * Resolves the ordered list of render types for a texture, {@link VfxRenderParameters}, and sampled channel values.
-     * Falls back cleanly to standard additive/translucent passes when Iris/Oculus external shader packs are active.
-     */
     public static List<RenderType> getTrailRenderTypes(ResourceLocation texture, VfxRenderParameters renderParams,
                                                        float sampledAdditive, float sampledGlow) {
         VfxRenderParameters safe = renderParams != null ? renderParams : VfxRenderParameters.defaults();
@@ -474,9 +420,6 @@ public class ModRenderTypes extends RenderType {
         return List.of(TRAIL_RENDER_TYPE_TRANSLUCENT.apply(surfaceKey));
     }
 
-    /**
-     * Resolves the weapon envelopment {@link RenderType} matching the configured {@link VfxRenderParameters} and sampled progress.
-     */
     public static RenderType getEnvelopmentRenderType(ResourceLocation texture, VfxRenderParameters renderParams, float progress) {
         VfxRenderParameters safe = renderParams != null ? renderParams : VfxRenderParameters.defaults();
         if (!DistortionFrameBufferHelper.isExternalShaderPackActive() && ModShaders.getVfxDynamicShader() != null) {

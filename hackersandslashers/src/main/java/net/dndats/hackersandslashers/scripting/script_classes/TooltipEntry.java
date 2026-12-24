@@ -6,10 +6,6 @@ import net.dndats.hnscript.api.annotations.HnsPostLoad;
 import net.dndats.hnscript.api.annotations.HnsProperty;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Generic attachable tooltip description entry supporting an optional {@code icon}, {@code title},
- * and {@code description}, shared by abilities, ultimates, augments, and combat items.
- */
 public class TooltipEntry {
 
     @Nullable
@@ -45,11 +41,6 @@ public class TooltipEntry {
         }
     }
 
-    /**
-     * Serializes non-null fields of this tooltip entry to JSON using canonical generic keys.
-     *
-     * @return JSON representation of this tooltip entry.
-     */
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
         if (this.icon != null && !this.icon.isBlank()) {

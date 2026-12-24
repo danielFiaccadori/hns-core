@@ -1,0 +1,32 @@
+ability {
+    setup {
+        id = "hackersandslashers:rapier_ultimate"
+        type = "ULTIMATE"
+        durationTicks = 100
+
+        description {
+            icon = "data/hackersandslashers/scripts/ultimates/rapier/rapier_ultimate_icon.png"
+            title = "&bRapier Flurry"
+            description = "&7Enters a lethal duelist stance for &e5s&7.\n&7Hold attack to unleash a &fthrust flurry&7.\n"
+        }
+    }
+
+    events {
+        onAbilityCast {
+            redirectFightstyle {
+                style = "hackersandslashers:rapier_ultimate_style"
+            }
+            applyAttributeModifier {
+                attribute = "minecraft:generic.attack_speed"
+                amount = 20.0
+                operation = "add_value"
+                duration = 100
+                id = "rapier_ultimate_speed"
+            }
+        }
+
+        onAbilityEnd {
+            resetFightstyle
+        }
+    }
+}

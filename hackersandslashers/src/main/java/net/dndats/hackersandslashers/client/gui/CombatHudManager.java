@@ -35,10 +35,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-/**
- * Client manager centralizing logic, capability inspection, contextual ability evaluation,
- * cooldown tracking, and dynamic layout positioning for the weapon Combat HUD.
- */
 @OnlyIn(Dist.CLIENT)
 public class CombatHudManager {
 
@@ -51,9 +47,6 @@ public class CombatHudManager {
     private static final int TRAY_HEIGHT = 17;
     private static final ResourceLocation PARRY_ABILITY_ID = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "parry");
 
-    /**
-     * Descriptor for a single standard, contextual, or ultimate slot rendered inside the Combat HUD.
-     */
     private record HudSlotSpec(
             String slotId,
             MaskedTexture icon,
@@ -63,9 +56,6 @@ public class CombatHudManager {
     ) {
     }
 
-    /**
-     * Lightweight, texture-free plan entry representing a resolved slot in exact {@code abilities} list order.
-     */
     public record OrderedSlotEntry(
             String slotId,
             AbilityHudFrame frame,
@@ -75,9 +65,6 @@ public class CombatHudManager {
     ) {
     }
 
-    /**
-     * Positioned frame coordinates for a single rendered HUD slot.
-     */
     public record SlotPlacement(
             int index,
             int x,
@@ -87,9 +74,6 @@ public class CombatHudManager {
     ) {
     }
 
-    /**
-     * Computed background tray bounds and per-slot coordinates for dynamic HUD rendering.
-     */
     public record HudLayout(
             int trayX,
             int trayWidth,
@@ -97,13 +81,6 @@ public class CombatHudManager {
     ) {
     }
 
-    /**
-     * Determines whether the Combat HUD has at least one weapon function, contextual ability,
-     * or ultimate to display for the given player.
-     *
-     * @param player The local client player instance.
-     * @return True if enabled and at least one visible HUD entry is active.
-     */
     public static boolean shouldRender(Player player) {
         if (player == null || player.isSpectator()) {
             return false;
@@ -119,12 +96,6 @@ public class CombatHudManager {
         ).isEmpty();
     }
 
-    /**
-     * Evaluates weapon capabilities, contextual abilities, and cooldown states,
-     * and renders the dynamically sized Combat HUD.
-     *
-     * @param event The RenderGuiEvent.Pre event intercepting GUI rendering.
-     */
     public static void render(RenderGuiEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
@@ -150,10 +121,6 @@ public class CombatHudManager {
         renderDynamicHud(event.getGuiGraphics(), hudX, hudY, slots);
     }
 
-    /**
-     * Builds the ordered slot plan from attached abilities, anchoring base attack/defense capabilities
-     * where declared (e.g. {@code power_attack} and {@code parry}) and appending missing base capabilities.
-     */
     public static List<OrderedSlotEntry> buildOrderedSlotPlan(
             List<ResolvedAbility> orderedAbilities,
             boolean hasBasicAttackMoveset,
@@ -260,14 +227,6 @@ public class CombatHudManager {
         return -1;
     }
 
-    /**
-     * Collects all visible HUD slots in exact {@code abilities} declaration order,
-     * preserving Ultimate and base attack/defense positions inline.
-     *
-     * @param player   The local player.
-     * @param mainHand Active main-hand item stack.
-     * @return Ordered list of active {@link HudSlotSpec} entries.
-     */
     private static List<HudSlotSpec> collectOrderedSlots(Player player, ItemStack mainHand) {
         List<OrderedSlotEntry> plan = buildOrderedSlotPlan(
                 AbilityHelper.resolveAllAbilitiesInOrder(player),
@@ -360,13 +319,6 @@ public class CombatHudManager {
         return ability.isActiveTriggerable() || ability.getCooldownTicks() > 0;
     }
 
-    /**
-     * Checks whether the player is currently recovering from an attack whose step tag matches {@code expectedTag}.
-     *
-     * @param player      The local player.
-     * @param expectedTag Configured attack tag from {@link AbilityHudComponent}.
-     * @return {@code true} if an attack with {@code expectedTag} is currently in slowdown recovery.
-     */
     private static boolean isActiveAttackTagMatching(Player player, @Nullable String expectedTag) {
         if (expectedTag == null || expectedTag.isBlank()) {
             return false;
@@ -377,12 +329,6 @@ public class CombatHudManager {
                 && expectedTag.equalsIgnoreCase(state.activeAttackTag);
     }
 
-    /**
-     * Checks whether the player currently holds a weapon capable of defense stance or a blocking shield.
-     *
-     * @param player The player to inspect.
-     * @return {@code true} if weapon defense or vanilla shield blocking is available.
-     */
     private static boolean hasDefenseCapability(Player player) {
         if (!ItemHelper.getEquippedShieldStack(player).isEmpty()) {
             return true;
@@ -393,12 +339,6 @@ public class CombatHudManager {
         return DefenseManager.canDefendWithOffhandItem(player);
     }
 
-    /**
-     * Evaluates basic/power attack readiness progress in [0.0, 1.0].
-     *
-     * @param player The local player.
-     * @return Normalized readiness value (1.0 = ready).
-     */
     private static float resolveBasicAttackProgress(Player player) {
         ClientCombatState state = ComboManager.getState(player);
         if (state == null) {
@@ -414,31 +354,17 @@ public class CombatHudManager {
         return 1.0f;
     }
 
-    /**
-     * Evaluates weapon parry cooldown readiness progress in [0.0, 1.0].
-     *
-     * @param player   The local player.
-     * @param mainHand Active main-hand item stack.
-     * @return Normalized readiness value (1.0 = ready).
-     */
     private static float resolveParryProgress(Player player, ItemStack mainHand) {
         int curParryCd = DefenseKeybindHandler.getCurrentParryCooldown();
         int maxParryCd = DefenseManager.getCooldown(player, mainHand);
         return maxParryCd <= 0 ? 1.0f : Math.clamp((float) curParryCd / maxParryCd, 0.0f, 1.0f);
     }
 
-    /**
-     * Evaluates vanilla shield item cooldown readiness in [0.0, 1.0] (1.0 = ready).
-     */
     private static float resolveVanillaShieldProgress(Player player, ItemStack shieldStack) {
         float percent = player.getCooldowns().getCooldownPercent(shieldStack.getItem(), 0.0f);
         return 1.0f - Math.clamp(percent, 0.0f, 1.0f);
     }
 
-    /**
-     * Evaluates cooldown progress for an ability via script variable tracking or {@link AbilityManager},
-     * returning {@code -1.0f} when the ability defines no cooldown of its own.
-     */
     private static float resolveAbilityProgressOrNegative(
             Player player,
             ResolvedAbility resolved,
@@ -477,28 +403,12 @@ public class CombatHudManager {
         return 1.0f - Math.clamp((float) remaining / maxCd, 0.0f, 1.0f);
     }
 
-    /**
-     * Evaluates Style Points readiness progress in [0.0, 1.0] for the equipped ultimate ability.
-     *
-     * @param player   The local player.
-     * @param ultimate Active ultimate ability definition.
-     * @return Normalized readiness value (1.0 = ready).
-     */
     private static float resolveUltimateProgress(Player player, Ability ultimate) {
         byte stylePoints = StyleResourceHelper.getStylePoints(player);
         int reqPoints = ultimate.getRequiredStylePoints();
         return reqPoints <= 0 ? 1.0f : Math.clamp((float) stylePoints / reqPoints, 0.0f, 1.0f);
     }
 
-    /**
-     * Computes exact pixel positions and 3-slice background bounds for any ordered mix of
-     * standard ability slots ({@code 15x15}) and ultimate slots ({@code 21x21}).
-     *
-     * @param frames Ordered HUD slot frame types.
-     * @param hudX   Base HUD X coordinate.
-     * @param hudY   Base HUD Y coordinate.
-     * @return Computed {@link HudLayout} with tray position/width and slot placements.
-     */
     public static HudLayout computeHudLayout(List<AbilityHudFrame> frames, int hudX, int hudY) {
         if (frames == null || frames.isEmpty()) {
             return new HudLayout(hudX, 0, List.of());
@@ -529,15 +439,6 @@ public class CombatHudManager {
         return new HudLayout(trayX, trayWidth, placements);
     }
 
-    /**
-     * Renders the adaptive Combat HUD frame, sizing the 3-slice tray to fit {@code slots}
-     * in their exact declared order regardless of where an Ultimate slot sits.
-     *
-     * @param guiGraphics Target {@link GuiGraphics} context.
-     * @param hudX        Base X coordinate of the HUD.
-     * @param hudY        Base Y coordinate of the HUD.
-     * @param slots       Ordered list of HUD slots to display.
-     */
     private static void renderDynamicHud(GuiGraphics guiGraphics, int hudX, int hudY, List<HudSlotSpec> slots) {
         List<AbilityHudFrame> frames = new ArrayList<>(slots.size());
         for (HudSlotSpec spec : slots) {

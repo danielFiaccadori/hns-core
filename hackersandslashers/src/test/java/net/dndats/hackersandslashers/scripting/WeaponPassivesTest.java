@@ -31,10 +31,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Integration tests verifying that all 7 weapon style passives parse cleanly from disk,
- * bind to their {@link CombatItem} definitions, preserve tooltips through merges, and execute on {@code onAttackHit}.
- */
 public class WeaponPassivesTest {
 
     private Map<ResourceLocation, Ability> savedAbilities;

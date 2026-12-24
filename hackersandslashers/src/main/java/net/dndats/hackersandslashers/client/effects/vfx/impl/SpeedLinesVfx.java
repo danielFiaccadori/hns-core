@@ -20,9 +20,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
-/**
- * 2D radial anime speed lines visual effect rendered on the viewport.
- */
 @OnlyIn(Dist.CLIENT)
 public class SpeedLinesVfx implements IGuiVfx {
 

@@ -1,0 +1,10 @@
+animatable_channel {
+    setup {
+        id = "hackersandslashers:steady"
+    }
+
+    channels {
+        alpha = 1.0
+    }
+}
+

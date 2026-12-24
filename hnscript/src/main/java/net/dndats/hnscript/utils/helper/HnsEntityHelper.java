@@ -27,7 +27,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
-
 @HnsLibrary(value = "entity", core = true)
 public final class HnsEntityHelper {
 
@@ -40,30 +39,18 @@ public final class HnsEntityHelper {
     private HnsEntityHelper() {
     }
 
-    /**
-     * Registers an additional host-mod blocking predicate (such as weapon guard/parry states)
-     * evaluated by {@link #isBlocking(Entity)}.
-     */
     public static void registerBlockingPredicate(Predicate<LivingEntity> predicate) {
         if (predicate != null) {
             CUSTOM_BLOCKING_CHECKS.add(predicate);
         }
     }
 
-    /**
-     * Registers a host-mod unawareness predicate (such as stealth sight-level or stealth-effect checks)
-     * evaluated by {@link #isUnaware(Entity, Entity)}.
-     */
     public static void registerUnawarePredicate(BiPredicate<LivingEntity, Entity> predicate) {
         if (predicate != null) {
             CUSTOM_UNAWARE_CHECKS.add(predicate);
         }
     }
 
-    /**
-     * Checks whether {@code actor} is positioned behind {@code target} within a horizontal XZ cone
-     * centered opposite {@code target}'s facing yaw.
-     */
     @HnsFunction("isBehind")
     public static boolean isBehind(
             @HnsParam(value = "target", contextFallback = "target") @Nullable Entity target,
@@ -77,9 +64,6 @@ public final class HnsEntityHelper {
         return isBehind(target.position(), yaw, actor.position(), coneDegrees);
     }
 
-    /**
-     * Pure horizontal XZ rear-cone check given target position, target yaw in degrees, and actor position.
-     */
     public static boolean isBehind(
             @Nullable Vec3 targetPos,
             float targetYawDegrees,
@@ -94,10 +78,6 @@ public final class HnsEntityHelper {
         return dot <= -Math.cos(clampedHalfRad);
     }
 
-    /**
-     * Checks whether {@code actor} is positioned in front of {@code target} within a horizontal XZ cone
-     * centered along {@code target}'s facing yaw.
-     */
     @HnsFunction("isInFront")
     public static boolean isInFront(
             @HnsParam(value = "target", contextFallback = "target") @Nullable Entity target,
@@ -111,9 +91,6 @@ public final class HnsEntityHelper {
         return isInFront(target.position(), yaw, actor.position(), coneDegrees);
     }
 
-    /**
-     * Pure horizontal XZ frontal-cone check given target position, target yaw in degrees, and actor position.
-     */
     public static boolean isInFront(
             @Nullable Vec3 targetPos,
             float targetYawDegrees,
@@ -152,9 +129,6 @@ public final class HnsEntityHelper {
         return forwardX * dirX + forwardZ * dirZ;
     }
 
-    /**
-     * Computes Euclidean 3D distance in blocks between two entities in the same level.
-     */
     @HnsFunction("distanceTo")
     public static double distanceBetween(
             @HnsParam("first") @Nullable Entity first,
@@ -169,9 +143,6 @@ public final class HnsEntityHelper {
         return first.distanceTo(second);
     }
 
-    /**
-     * Returns the active amplifier of a {@link MobEffect} on {@code entity}, or {@code -1} if absent.
-     */
     @HnsFunction("getEffectAmplifier")
     public static int getEffectAmplifier(
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity,
@@ -188,9 +159,6 @@ public final class HnsEntityHelper {
         return instance != null ? instance.getAmplifier() : -1;
     }
 
-    /**
-     * Checks whether {@code entity} currently has the specified {@link MobEffect}.
-     */
     @HnsFunction("hasEffect")
     public static boolean hasEffect(
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity,
@@ -199,10 +167,6 @@ public final class HnsEntityHelper {
         return getEffectAmplifier(entity, effectId) >= 0;
     }
 
-    /**
-     * Checks whether {@code entity} is actively blocking with a vanilla shield or via any
-     * host-registered blocking predicate.
-     */
     @HnsFunction("isBlocking")
     public static boolean isBlocking(
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity
@@ -221,9 +185,6 @@ public final class HnsEntityHelper {
         return living.isUsingItem() && living.getUseItem().getItem() instanceof ShieldItem;
     }
 
-    /**
-     * Queries the level of an enchantment on an entity's equipped item without throwing when unregistered.
-     */
     @HnsFunction("getEnchantmentLevel")
     public static int getEnchantmentLevel(
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity,
@@ -256,9 +217,6 @@ public final class HnsEntityHelper {
         };
     }
 
-    /**
-     * Checks whether {@code entity} is currently standing on solid ground.
-     */
     @HnsFunction("isOnGround")
     public static boolean isOnGround(
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity
@@ -266,10 +224,6 @@ public final class HnsEntityHelper {
         return entity != null && entity.onGround();
     }
 
-
-    /**
-     * Checks whether {@code entity} is currently on water.
-     */
     @HnsFunction("isOnWater")
     public static boolean isOnWater(
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity
@@ -277,9 +231,6 @@ public final class HnsEntityHelper {
         return entity != null && entity.isInWater();
     }
 
-    /**
-     * Removes the specified {@link MobEffect} from {@code entity} when active.
-     */
     @HnsFunction("removeEffect")
     public static boolean removeEffect(
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity,
@@ -295,9 +246,6 @@ public final class HnsEntityHelper {
         return living.removeEffect(holder);
     }
 
-    /**
-     * Reads the current numeric value of the specified {@link Attribute} on {@code entity}, or {@code 0.0} if missing.
-     */
     @HnsFunction("getAttribute")
     public static double getAttribute(
             @HnsParam(value = "entity", contextFallback = "subject") @Nullable Entity entity,
@@ -314,10 +262,6 @@ public final class HnsEntityHelper {
         return instance != null ? instance.getValue() : 0.0;
     }
 
-    /**
-     * Evaluates whether {@code target} is unaware of {@code actor} according to registered
-     * host unawareness predicates.
-     */
     @HnsFunction("isUnaware")
     public static boolean isUnaware(
             @HnsParam(value = "target", contextFallback = "target") @Nullable Entity target,

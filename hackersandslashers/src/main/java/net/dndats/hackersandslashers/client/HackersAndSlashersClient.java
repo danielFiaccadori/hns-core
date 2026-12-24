@@ -192,7 +192,6 @@ public class HackersAndSlashersClient {
             HackersAndSlashers.LOGGER.error("[HnS Core] Failed to register shockwave_distortion shader", e);
         }
 
-
         try {
             event.registerShader(
                     new ShaderInstance(

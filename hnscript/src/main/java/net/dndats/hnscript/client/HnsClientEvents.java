@@ -31,10 +31,6 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-/**
- * Client-only runtime integration for HnScript: provides standalone client {@code afterTicks} scheduling
- * and applies synced server script and dynamic asset bundles cleanly on clients.
- */
 @EventBusSubscriber(modid = HnScriptMod.MODID, value = Dist.CLIENT)
 public final class HnsClientEvents {
 
@@ -61,9 +57,6 @@ public final class HnsClientEvents {
     private HnsClientEvents() {
     }
 
-    /**
-     * Schedules a runnable to execute after {@code ticks} client ticks.
-     */
     public static void scheduleClientTicks(Runnable action, int ticks) {
         if (action == null) {
             return;

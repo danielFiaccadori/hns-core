@@ -17,29 +17,16 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 
-/**
- * Manager handling dynamic, velocity-driven motion trails and weapon flourish VFX.
- *
- * <p>Tracks weapon blade displacement and angular velocity in entity-local model space
- * during non-attack animations (such as weapon twirls, inspections, flourishes, sheathing,
- * and rapid draws). Automatically differentiates between rotational spin and linear movement,
- * modulating ribbon opacity smoothly.</p>
- */
 public class DynamicMotionTrailManager {
 
-    /** Minimum tip speed (m/s) in entity local space to begin fading in the motion trail. */
     public static final float DEFAULT_MIN_SPEED = 2.0f;
 
-    /** Tip speed (m/s) in entity local space at which motion trail opacity reaches 100%. */
     public static final float DEFAULT_MAX_SPEED = 6.5f;
 
-    /** Base lifetime for flourish and spin trails in milliseconds. */
     public static final long MOTION_TRAIL_LIFETIME_MS = 200L;
 
-    /** Maximum allowed distance between blade and entity to filter out camera and GUI passes. */
     public static final float MAX_SANITY_DISTANCE = 4.5f;
 
-    /** Per-entity and per-hand motion tracking state. */
     private static final Map<String, HandMotionState> MOTION_STATES = new ConcurrentHashMap<>();
 
     private static class HandMotionState {
@@ -50,18 +37,6 @@ public class DynamicMotionTrailManager {
         boolean hasActiveMotionTrail = false;
     }
 
-    /**
-     * Updates weapon motion analysis and records dynamic motion trails if movement velocity
-     * exceeds threshold during non-attack animations.
-     *
-     * @param entity The living entity holding the weapon.
-     * @param stack The held item stack.
-     * @param isLeftHand True if held in offhand.
-     * @param worldTrailStart Blade base in world coordinates.
-     * @param worldTrailEnd Blade tip in world coordinates.
-     * @param customTrailOverride Optional explicit trail override from script.
-     * @param weaponColor Hexadecimal weapon tint color.
-     */
     public static void updateWeaponMotion(
             LivingEntity entity,
             ItemStack stack,
@@ -162,12 +137,6 @@ public class DynamicMotionTrailManager {
         state.lastTime = now;
     }
 
-    /**
-     * Resets motion tracking state for a specific entity and hand.
-     *
-     * @param entityId ID of the entity.
-     * @param isLeftHand Whether resetting the offhand.
-     */
     public static void reset(int entityId, boolean isLeftHand) {
         String key = entityId + "_" + isLeftHand;
         HandMotionState state = MOTION_STATES.remove(key);
@@ -176,11 +145,6 @@ public class DynamicMotionTrailManager {
         }
     }
 
-    /**
-     * Resets motion tracking state for both hands of an entity.
-     *
-     * @param entityId ID of the entity.
-     */
     public static void reset(int entityId) {
         reset(entityId, false);
         reset(entityId, true);

@@ -9,9 +9,6 @@ import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
 import java.util.List;
 
-/**
- * Component holding item scale overrides and 3D rendering offset values.
- */
 @HnsComponent(
         value = "visualTransform",
         targets = {CombatItem.class},

@@ -12,10 +12,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 @EventBusSubscriber(modid = HnScriptMod.MODID)
 public class TickScheduler {
 
-    /**
-    This class is a scheduler, to provide a function to wait, in ticks.
-    */
-
     private static final Queue<ScheduledTask> workQueue = new ConcurrentLinkedQueue<>();
 
     public static void schedule(Runnable action, int ticks) {
@@ -35,11 +31,6 @@ public class TickScheduler {
         workQueue.clear();
     }
 
-    /**
-     * Processes pending server-scheduled tasks once per server tick.
-     *
-     * @param event NeoForge post server tick event.
-     */
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
         Iterator<ScheduledTask> iterator = workQueue.iterator();

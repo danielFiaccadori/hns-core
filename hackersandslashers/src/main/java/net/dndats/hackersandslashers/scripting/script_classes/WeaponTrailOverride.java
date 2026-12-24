@@ -14,10 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Per-step or per-item override configuration for a {@code weapon_vfx} definition,
- * carrying normalized {@link #base_vfx}, optional visual overrides, and custom {@code param var} overrides.
- */
 @HnsComponent(value = "weaponVfx", allowDynamicKeys = true)
 public class WeaponTrailOverride {
 

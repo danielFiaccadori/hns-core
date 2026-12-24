@@ -29,10 +29,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * Manages client-side player-attached Blockbench {@code .geo.json} VFX instances,
- * tick updates, and bone-inherited rendering.
- */
 public final class PlayerVfxManager {
 
     private static final Map<UUID, List<ActivePlayerVfx>> ACTIVE_EFFECTS = new ConcurrentHashMap<>();
@@ -40,10 +36,6 @@ public final class PlayerVfxManager {
     private PlayerVfxManager() {
     }
 
-    /**
-     * Spawns and attaches a new Blockbench VFX instance (or multi-layer {@code player_vfx} composition)
-     * onto the given anchor entity.
-     */
     public static void spawn(Entity anchor, JsonObject params) {
         if (anchor == null || params == null) {
             return;
@@ -133,9 +125,6 @@ public final class PlayerVfxManager {
         ACTIVE_EFFECTS.computeIfAbsent(anchor.getUUID(), id -> new CopyOnWriteArrayList<>()).add(instance);
     }
 
-    /**
-     * Advances active VFX timers once per client tick and removes expired entries.
-     */
     public static void tick() {
         if (ACTIVE_EFFECTS.isEmpty()) {
             return;
@@ -151,9 +140,6 @@ public final class PlayerVfxManager {
         }
     }
 
-    /**
-     * Renders all active VFX attached to the given living entity inside the player model's render layer.
-     */
     public static void renderForEntity(
             LivingEntity entity,
             PlayerModel<?> playerModel,
@@ -238,9 +224,6 @@ public final class PlayerVfxManager {
         }
     }
 
-    /**
-     * Clears cached models, animations, and bumps the texture sync generation (e.g. on asset sync or reload).
-     */
     public static void clearCaches() {
         BedrockVfxRenderHelper.clearCaches();
     }
@@ -291,9 +274,6 @@ public final class PlayerVfxManager {
         poseStack.translate(0.0f, -1.501f, 0.0f);
     }
 
-    /**
-     * Clears all currently playing player VFX instances (e.g. on disconnect).
-     */
     public static void clearActive() {
         ACTIVE_EFFECTS.clear();
     }

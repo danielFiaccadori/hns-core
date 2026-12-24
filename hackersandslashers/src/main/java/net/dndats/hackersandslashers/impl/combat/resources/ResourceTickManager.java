@@ -14,20 +14,11 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
 
-/**
- * Pure server-side tick manager driving passive regeneration and decay for all data-driven
- * {@link DataDrivenResourceProvider} pools defined via {@code resource { ... }}.
- */
 public final class ResourceTickManager {
 
     private ResourceTickManager() {
     }
 
-    /**
-     * Advances regeneration and decay timers for all custom data-driven resources on {@code player}.
-     *
-     * @param player Server-side acting player.
-     */
     public static void tickCustomResources(Player player) {
         if (player == null || player.level() == null || player.level().isClientSide() || !player.isAlive()) {
             return;
@@ -61,7 +52,7 @@ public final class ResourceTickManager {
             }
             long idleTicks = now - lastUsage;
 
-            // 1. Decay toward 0 after inactivity
+            // Decay toward 0 after inactivity
             if (def.getDecayPerSecond() > 0.0 && current > 0.0f && idleTicks >= def.getDecayDelayTicks()) {
                 float decayPerTick = (float) (def.getDecayPerSecond() / 20.0);
                 float next = Math.max(0.0f, current - decayPerTick);
@@ -72,7 +63,7 @@ public final class ResourceTickManager {
                 }
             }
 
-            // 2. Passive regeneration
+            // Passive regeneration
             RegenerationConfig regen = def.getRegeneration();
             if (regen != null && regen.amount() > 0.0 && current < max) {
                 if (canRegenerate(player, regen, idleTicks)) {

@@ -9,9 +9,6 @@ import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
-/**
- * Component encapsulating mob combat configuration overrides (movesets, parry windows, attack range, windup).
- */
 @HnsComponent(
         value = "combat",
         targets = {MobModifiersOverride.class},

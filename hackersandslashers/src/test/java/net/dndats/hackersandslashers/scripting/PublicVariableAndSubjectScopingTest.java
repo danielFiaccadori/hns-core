@@ -26,11 +26,6 @@ import java.io.InputStream;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Unit tests covering Java-style {@code private}/{@code public} variable visibility modifiers,
- * qualified cross-script reads/writes ({@code script_id.var_name}), immutability/privacy guards,
- * and Battleaxe passive ({@code brutal_strike}) + ultimate ({@code battleaxe_ultimate}) integration.
- */
 public class PublicVariableAndSubjectScopingTest {
 
     @BeforeEach

@@ -20,10 +20,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reload listener loading data-driven {@link CombatResourceDefinition} files from datapacks
- * under {@code data/<namespace>/resources/*.hns} (as well as {@code combat_resources/}).
- */
 public class CombatResourceDefinitionLoader extends HnsScriptReloadListener {
 
     public static final CombatResourceDefinitionLoader INSTANCE = new CombatResourceDefinitionLoader();
@@ -43,12 +39,6 @@ public class CombatResourceDefinitionLoader extends HnsScriptReloadListener {
         return Collections.unmodifiableMap(this.definitions);
     }
 
-    /**
-     * Atomically replaces all loaded datapack resource definitions and notifies
-     * {@link CombatResourceRegistry} while preserving native/IMC resource providers.
-     *
-     * @param loaded New definitions map to apply.
-     */
     public synchronized void replaceAll(@Nullable Map<ResourceLocation, CombatResourceDefinition> loaded) {
         this.definitions.clear();
         if (loaded != null) {

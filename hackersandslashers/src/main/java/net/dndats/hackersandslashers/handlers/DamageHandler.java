@@ -72,12 +72,12 @@ public class DamageHandler {
     @SubscribeEvent
     public static void setInstakillPveFlag(LivingIncomingDamageEvent event) {
         try {
-//            if (event.getEntity() instanceof Mob victim && event.getSource().getEntity() instanceof Player attacker) {
-//                boolean isLethal = event.getAmount() >= victim.getMaxHealth();
-//                if (isLethal) {
-//                    victim.getPersistentData().putBoolean("was_assassinated", true);
-//                }
-//            }
+// if (event.getEntity() instanceof Mob victim && event.getSource().getEntity() instanceof Player attacker) {
+// boolean isLethal = event.getAmount() >= victim.getMaxHealth();
+// if (isLethal) {
+// victim.getPersistentData().putBoolean("was_assassinated", true);
+// }
+// }
         } catch (Exception e) {
             FancyLogger.log(e);
         }

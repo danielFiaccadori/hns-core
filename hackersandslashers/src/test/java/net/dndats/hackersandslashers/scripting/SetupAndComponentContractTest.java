@@ -171,7 +171,7 @@ public class SetupAndComponentContractTest {
     @Test
     @DisplayName("Loose ScriptComponents are parsed, resolved polymorphically, and preserved across toJson/fromJson and mergeWith")
     public void testLooseComponentResolutionAcrossSubtypes() throws Exception {
-        // 1. CombatItem with loose components + rebuildComponents + mergeWith
+        // CombatItem with loose components + rebuildComponents + mergeWith
         JsonObject itemJson = HnsExtensionInterpreter.interpret("""
                 combat_item {
                     setup {
@@ -234,7 +234,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertTrue(copy.hasComponent(VisualTransformComponent.class));
         Assertions.assertTrue(copy.hasComponent(TooltipComponent.class));
 
-        // 2. Augment with loose visuals/tooltip/attributes and toJson/fromJson round-trip
+        // Augment with loose visuals/tooltip/attributes and toJson/fromJson round-trip
         String furyRaw = Files.readString(
                 Path.of("src/main/resources/data/hackersandslashers/scripts/augments/fragments/fury_fragment.hns"),
                 StandardCharsets.UTF_8
@@ -252,7 +252,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertEquals(fury.getAugmentType(), syncedFury.getAugmentType());
         Assertions.assertEquals(fury.getColorModifier(), syncedFury.getColorModifier());
 
-        // 3. Ultimate ability with loose AbilityActivationComponent
+        // Ultimate ability with loose AbilityActivationComponent
         ParsedHnsScript parsedUlt = HnsExtensionParser.parseScript("""
                 ability {
                     setup {
@@ -270,7 +270,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertTrue(ult.hasComponent(AbilityActivationComponent.class));
         Assertions.assertEquals(90, ult.getComponent(AbilityActivationComponent.class).getRequiredStylePoints());
 
-        // 4. weapon_vfx with loose impactParticle array (trail_slash.hns) and toJson/fromJson round-trip
+        // weapon_vfx with loose impactParticle array (trail_slash.hns) and toJson/fromJson round-trip
         String slashTrailRaw = Files.readString(
                 Path.of("src/main/resources/data/hackersandslashers/scripts/weapon_vfx/trail_slash.hns"),
                 StandardCharsets.UTF_8
@@ -281,7 +281,7 @@ public class SetupAndComponentContractTest {
         TrailDefinition roundTrippedTrail = HnsObjectSchema.of(TrailDefinition.class).fromJson(slashTrail.toJson());
         Assertions.assertFalse(roundTrippedTrail.getImpactParticles().isEmpty());
 
-        // 5. MobModifiersOverride with setup + loose perception/combat/stances
+        // MobModifiersOverride with setup + loose perception/combat/stances
         JsonObject mobJson = HnsExtensionInterpreter.interpret("""
                 mob_modifiers {
                     setup {
@@ -314,7 +314,7 @@ public class SetupAndComponentContractTest {
     public void testStrictLiteralModeRejectsRemovedAliasesAndLeakyDomains() {
         ResourceLocation dummyId = ResourceLocation.parse("hackersandslashers:strict_test");
 
-        // 1. duration alias removed on Ability (must be durationTicks)
+        // duration alias removed on Ability (must be durationTicks)
         JsonObject abilityWithDurationAlias = HnsExtensionInterpreter.interpret("""
                 ability {
                     setup {
@@ -327,7 +327,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(Ability.class).fromJson(abilityWithDurationAlias, dummyId));
 
-        // 2. color_modifier snake_case alias removed on RuneDefinition (must be colorModifier)
+        // color_modifier snake_case alias removed on RuneDefinition (must be colorModifier)
         JsonObject runeWithSnakeColor = HnsExtensionInterpreter.interpret("""
                 augment {
                     setup {
@@ -340,7 +340,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(RuneDefinition.class).fromJson(runeWithSnakeColor, dummyId));
 
-        // 3. damage_multiplier alias removed on WeaponComboStep inside FightStyle moveset (must be damageMultiplier)
+        // damage_multiplier alias removed on WeaponComboStep inside FightStyle moveset (must be damageMultiplier)
         JsonObject styleWithSnakeStep = HnsExtensionInterpreter.interpret("""
                 fightstyle {
                     setup {
@@ -359,7 +359,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(FightStyle.class).fromJson(styleWithSnakeStep, dummyId));
 
-        // 4. abilities and triggerItems rejected on FightStyle (domain isolation)
+        // abilities and triggerItems rejected on FightStyle (domain isolation)
         JsonObject styleWithAbilities = HnsExtensionInterpreter.interpret("""
                 fightstyle {
                     setup {
@@ -372,7 +372,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(FightStyle.class).fromJson(styleWithAbilities, dummyId));
 
-        // 5. critAttack removed from CombatItem
+        // critAttack removed from CombatItem
         JsonObject itemWithCritAttack = HnsExtensionInterpreter.interpret("""
                 combat_item {
                     setup {
@@ -386,7 +386,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(CombatItem.class).fromJson(itemWithCritAttack, dummyId));
 
-        // 6. weaponCategory missing on CombatItem rejected
+        // weaponCategory missing on CombatItem rejected
         JsonObject itemWithoutWeaponCategory = HnsExtensionInterpreter.interpret("""
                 combat_item {
                     setup {
@@ -398,7 +398,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(CombatItem.class).fromJson(itemWithoutWeaponCategory, dummyId));
 
-        // 7. Non-object entries directly inside moveset {} rejected (strict MovesetData)
+        // Non-object entries directly inside moveset {} rejected (strict MovesetData)
         JsonObject badMoveset = HnsExtensionInterpreter.interpret("""
                 fightstyle {
                     setup {
@@ -416,7 +416,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(FightStyle.class).fromJson(badMoveset, dummyId));
 
-        // 8. Unknown keys inside literal sound layer objects rejected
+        // Unknown keys inside literal sound layer objects rejected
         JsonObject badSoundLayer = HnsExtensionInterpreter.interpret("""
                 fightstyle {
                     setup {
@@ -442,7 +442,7 @@ public class SetupAndComponentContractTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> HnsObjectSchema.of(FightStyle.class).fromJson(badSoundLayer, dummyId));
 
-        // 9. Legacy sound keys ('sounds', 'swingSound', 'impactSound') and scalar weaponSounds phases rejected
+        // Legacy sound keys ('sounds', 'swingSound', 'impactSound') and scalar weaponSounds phases rejected
         for (String legacyBlock : List.of(
                 "sounds { swing = [\"hackersandslashers:metal_medium_swing\"] }",
                 "swingSound = \"hackersandslashers:metal_medium_swing\"",

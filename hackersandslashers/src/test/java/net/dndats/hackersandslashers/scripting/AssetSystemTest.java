@@ -62,21 +62,21 @@ public class AssetSystemTest {
         String testText = "OggS_Audio_Bytes_Test";
         String rawBase64 = Base64.getEncoder().encodeToString(testText.getBytes(StandardCharsets.UTF_8));
 
-        // 1. Raw Base64
+        // Raw Base64
         byte[] decoded1 = AssetLoader.decodeBase64Safe(rawBase64);
         Assertions.assertEquals(testText, new String(decoded1, StandardCharsets.UTF_8));
 
-        // 2. Data URI prefix
+        // Data URI prefix
         String dataUri = "data:audio/ogg;base64," + rawBase64;
         byte[] decoded2 = AssetLoader.decodeBase64Safe(dataUri);
         Assertions.assertEquals(testText, new String(decoded2, StandardCharsets.UTF_8));
 
-        // 3. Newlines and whitespace
+        // Newlines and whitespace
         String formatted = "\n  " + rawBase64 + "  \r\n";
         byte[] decoded3 = AssetLoader.decodeBase64Safe(formatted);
         Assertions.assertEquals(testText, new String(decoded3, StandardCharsets.UTF_8));
 
-        // 4. Null and empty
+        // Null and empty
         Assertions.assertEquals(0, AssetLoader.decodeBase64Safe(null).length);
         Assertions.assertEquals(0, AssetLoader.decodeBase64Safe("").length);
     }
@@ -135,7 +135,7 @@ public class AssetSystemTest {
         PackLocationInfo info = new PackLocationInfo("test_pack", Component.literal("Test"), PackSource.BUILT_IN, Optional.empty());
         VirtualPackResources pack = new VirtualPackResources(info);
 
-        // 1. Request synthetic sounds.json
+        // Request synthetic sounds.json
         IoSupplier<InputStream> soundsJsonSupplier = pack.getResource(PackType.CLIENT_RESOURCES, ResourceLocation.parse("custommod:sounds.json"));
         Assertions.assertNotNull(soundsJsonSupplier);
         try (InputStream stream = soundsJsonSupplier.get()) {
@@ -143,27 +143,27 @@ public class AssetSystemTest {
             Assertions.assertTrue(content.contains("cast_sound"));
         }
 
-        // 2. Request sound stream
+        // Request sound stream
         IoSupplier<InputStream> soundStreamSupplier = pack.getResource(PackType.CLIENT_RESOURCES, ResourceLocation.parse("custommod:sounds/cast_sound.ogg"));
         Assertions.assertNotNull(soundStreamSupplier);
         try (InputStream stream = soundStreamSupplier.get()) {
             Assertions.assertArrayEquals(mockOgg, stream.readAllBytes());
         }
 
-        // 3. Request texture stream
+        // Request texture stream
         IoSupplier<InputStream> texStreamSupplier = pack.getResource(PackType.CLIENT_RESOURCES, ResourceLocation.parse("custommod:textures/ring_fx.png"));
         Assertions.assertNotNull(texStreamSupplier);
         try (InputStream stream = texStreamSupplier.get()) {
             Assertions.assertArrayEquals(mockPng, stream.readAllBytes());
         }
 
-        // 4. Unknown resource should safely return null
+        // Unknown resource should safely return null
         Assertions.assertNull(pack.getResource(PackType.CLIENT_RESOURCES, ResourceLocation.parse("custommod:sounds/unknown.ogg")));
 
-        // 5. Server data pack type should safely return null
+        // Server data pack type should safely return null
         Assertions.assertNull(pack.getResource(PackType.SERVER_DATA, ResourceLocation.parse("custommod:sounds/cast_sound.ogg")));
 
-        // 6. Namespaces
+        // Namespaces
         Set<String> namespaces = pack.getNamespaces(PackType.CLIENT_RESOURCES);
         Assertions.assertTrue(namespaces.contains("custommod"));
     }
@@ -230,14 +230,14 @@ public class AssetSystemTest {
             }
         };
 
-        // 1. Scan via AssetLoader.prepare -> apply
+        // Scan via AssetLoader.prepare -> apply
         TestableAssetLoader testableLoader = new TestableAssetLoader();
         testableLoader.runReload(stubManager);
 
         Assertions.assertArrayEquals(katanaOgg, testableLoader.getSound(ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate")));
         Assertions.assertArrayEquals(katanaOgg, testableLoader.getSound(ResourceLocation.parse("hackersandslashers:katana_ultimate")));
 
-        // 2. Populate client AssetCache and verify synthetic sounds.json + VirtualPackResources lookup
+        // Populate client AssetCache and verify synthetic sounds.json + VirtualPackResources lookup
         AssetCache.INSTANCE.populate(testableLoader.getSoundAssets(), testableLoader.getTextureAssets());
         byte[] soundsJsonBytes = AssetCache.INSTANCE.getSyntheticSoundsJson("hackersandslashers");
         Assertions.assertNotNull(soundsJsonBytes);
@@ -250,7 +250,7 @@ public class AssetSystemTest {
                 json.getAsJsonObject("katana_ultimate").getAsJsonArray("sounds").get(0).getAsString()
         );
 
-        // 3. Verify nested Sound.SOUND_LISTER path resolution ("sounds/sounds/<path>.ogg")
+        // Verify nested Sound.SOUND_LISTER path resolution ("sounds/sounds/<path>.ogg")
         VirtualPackResources pack = new VirtualPackResources(info);
         Assertions.assertNotNull(pack.getResource(PackType.CLIENT_RESOURCES,
                 ResourceLocation.parse("hackersandslashers:sounds/sounds/ultimates/katana_ultimate.ogg")));
@@ -260,7 +260,7 @@ public class AssetSystemTest {
         Assertions.assertTrue(listedPaths.containsKey(ResourceLocation.parse("hackersandslashers:sounds/ultimates/katana_ultimate.ogg")));
         Assertions.assertTrue(listedPaths.containsKey(ResourceLocation.parse("hackersandslashers:sounds/sounds/ultimates/katana_ultimate.ogg")));
 
-        // 4. Verify ResourceHelper sound location path normalization
+        // Verify ResourceHelper sound location path normalization
         Assertions.assertEquals(
                 ResourceLocation.parse("hackersandslashers:ultimates/katana_ultimate"),
                 ResourceHelper.resolveSoundLocation("data/hackersandslashers/ultimates/katana_ultimate.ogg")

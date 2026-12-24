@@ -9,10 +9,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-/**
- * Client-side event handler that intercepts HUD and ChatScreen rendering/input events
- * and delegates execution to {@link FancyToastManager}.
- */
 @EventBusSubscriber(modid = HnScriptMod.MODID, value = Dist.CLIENT)
 public final class FancyToastHudHandler {
 

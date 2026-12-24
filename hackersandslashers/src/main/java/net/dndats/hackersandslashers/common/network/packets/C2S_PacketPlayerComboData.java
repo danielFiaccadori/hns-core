@@ -65,5 +65,4 @@ public record C2S_PacketPlayerComboData(PlayerComboData data) implements CustomP
         return TYPE;
     }
 
-
 }

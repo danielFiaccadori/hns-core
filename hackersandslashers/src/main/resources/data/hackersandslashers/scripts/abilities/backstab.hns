@@ -1,0 +1,25 @@
+ability {
+    setup {
+        id = "hackersandslashers:backstab"
+        type = "PASSIVE"
+
+        description {
+            title = "&6Backstab"
+            description = "&7Attacks from behind deals a critical hit\n"
+        }
+
+        param var crit_multiplier = 2.0
+        param var angle = 130.0
+    }
+
+    events {
+        onAttackHit {
+            if entity.isBehind(event.target, event.player, angle) {
+                modifyComboStep {
+                    damageMultiplier = crit_multiplier
+                    isCrit = true
+                }
+            }
+        }
+    }
+}

@@ -29,19 +29,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-
 public class RuneManager {
 
     private static final String MODIFIER_PREFIX = "augment_slot_";
 
-    /**
-     * Creates an ItemStack representing a specific rune or fragment augment.
-     * Uses the amethyst shard-backed fragment item when the definition is of type FRAGMENT.
-     *
-     * @param runeId The identifier of the augment definition.
-     * @param count  The stack size.
-     * @return Configured augment ItemStack.
-     */
     public static ItemStack createRuneStack(ResourceLocation runeId, int count) {
         RuneDefinition def = RuneDefinitionLoader.INSTANCE.getRune(runeId);
         Item baseItem = (def != null && def.augmentType() == AugmentType.FRAGMENT)
@@ -52,12 +43,6 @@ public class RuneManager {
         return stack;
     }
 
-    /**
-     * Resolves the RuneDefinition from an augment item stack.
-     *
-     * @param runeStack The item stack to inspect.
-     * @return The corresponding RuneDefinition or null.
-     */
     public static RuneDefinition getRuneDefinition(ItemStack runeStack) {
         if (runeStack == null || runeStack.isEmpty()) {
             return null;
@@ -69,12 +54,6 @@ public class RuneManager {
         return RuneDefinitionLoader.INSTANCE.getRune(data.runeId());
     }
 
-    /**
-     * Resolves the AugmentType of the given item stack.
-     *
-     * @param stack The item stack to check.
-     * @return The resolved AugmentType, or null if not a valid augment item.
-     */
     public static AugmentType getAugmentType(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof RuneItem)) {
             return null;
@@ -86,14 +65,6 @@ public class RuneManager {
         return stack.is(ModItems.FRAGMENT.get()) ? AugmentType.FRAGMENT : AugmentType.RUNE;
     }
 
-    /**
-     * Validates whether the given augment stack can be socketed into the target slot index.
-     * Slot 0 only accepts RUNE augments; slots 1, 2, and 3 only accept FRAGMENT augments.
-     *
-     * @param stack     The item stack being equipped.
-     * @param slotIndex The target inspect slot index (0 to 3).
-     * @return True if the augment fits in the target slot, false otherwise.
-     */
     public static boolean canEquipInSlot(ItemStack stack, int slotIndex) {
         AugmentType type = getAugmentType(stack);
         if (type == null) {
@@ -108,13 +79,6 @@ public class RuneManager {
         return false;
     }
 
-    /**
-     * Resolves an Attribute holder from BuiltInRegistries, transparently supporting
-     * both modern 1.21.1 flat paths (e.g. "attack_damage") and legacy/1.20 "generic." prefixes.
-     *
-     * @param attrId The ResourceLocation identifier of the attribute.
-     * @return Optional containing the resolved Attribute reference holder, or empty.
-     */
     public static Optional<Holder.Reference<Attribute>> resolveAttributeHolder(ResourceLocation attrId) {
         if (attrId == null) {
             return Optional.empty();
@@ -146,18 +110,12 @@ public class RuneManager {
         return Optional.empty();
     }
 
-    /**
-     * Refreshes all active attribute modifiers granted by the player's equipped runes and fragments.
-     * Removes any stale augment modifiers and applies transient modifiers for currently socketed augments.
-     *
-     * @param player The player whose augment attributes should be updated.
-     */
     public static void refreshPlayerRuneAttributes(Player player) {
         if (player == null) {
             return;
         }
 
-        // 1. Remove all existing augment attribute modifiers from the player
+        // Remove all existing augment attribute modifiers from the player
         for (Holder<Attribute> attributeHolder : BuiltInRegistries.ATTRIBUTE.asHolderIdMap()) {
             if (player.getAttributes().hasAttribute(attributeHolder)) {
                 AttributeInstance instance = player.getAttribute(attributeHolder);
@@ -176,7 +134,7 @@ public class RuneManager {
             }
         }
 
-        // 2. Apply attribute modifiers from all currently equipped runes and fragments
+        // Apply attribute modifiers from all currently equipped runes and fragments
         PlayerRuneData data = player.getData(ModDataAttachments.PLAYER_RUNE_DATA);
         if (data == null || !data.hasAnyRunes()) {
             return;
@@ -221,12 +179,6 @@ public class RuneManager {
         }
     }
 
-    /**
-     * Retrieves all active RuneDefinitions equipped on the player.
-     *
-     * @param player The player to query.
-     * @return List of equipped RuneDefinitions.
-     */
     public static List<RuneDefinition> getPlayerEquippedRunes(Player player) {
         if (player == null) {
             return Collections.emptyList();
@@ -248,10 +200,6 @@ public class RuneManager {
         return definitions;
     }
 
-    /**
-     * Retrieves all equipped player augments mapped by slot index as generic {@link ScriptableObject}s,
-     * keeping rune storage details encapsulated from event dispatchers.
-     */
     public static Map<Integer, ScriptableObject> getEquippedAugmentSlots(Player player) {
         if (player == null) {
             return Collections.emptyMap();

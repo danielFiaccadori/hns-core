@@ -137,8 +137,6 @@ public class SweepingWaveEntity extends Projectile {
         }
     }
 
-
-
     @Override
     protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {}
 

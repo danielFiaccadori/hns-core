@@ -57,10 +57,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Tests verifying the unified {@link AbilityManager} & {@link AbilityHelper} lifecycle refactoring
- * (active skills, ultimates, cooldowns, non-hardcoded resource checks, and passive vs active separation).
- */
 public class AbilityManagerTest {
 
     private Map<ResourceLocation, CombatResourceDefinition> savedDefinitions;

@@ -15,10 +15,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Unified C2S trigger packet activating whichever active ability or ultimate is bound to {@code keybind},
- * carrying the client's instantaneous movement input and attack state at trigger time.
- */
 public record C2S_PacketTriggerAbility(
         String keybind,
         float moveForward,

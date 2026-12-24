@@ -14,15 +14,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Abstract base class for scriptable objects that represent or augment items.
- * Centralizes item attributes, category classification, and tooltip metadata.
- */
 public abstract class ItemScriptableObject extends CombatScriptableObject implements TooltipComponent.TooltipTarget {
 
-    /**
-     * Represents an attribute modifier entry defined in item scripts or augments.
-     */
     public static class ScriptAttributeModifier {
         public ResourceLocation attribute;
         public double amount;
@@ -42,13 +35,6 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
             this.isSet = isSet;
         }
 
-        /**
-         * Parses a modifier from a key-value entry (where the key is the attribute ID).
-         *
-         * @param key     The attribute {@link ResourceLocation} string.
-         * @param element The JSON element defining value or full modifier block.
-         * @return The parsed {@link ScriptAttributeModifier}, or {@code null} if invalid.
-         */
         public static ScriptAttributeModifier parseFromEntry(String key, JsonElement element) {
             boolean keySet = false;
             String cleanKey = key;
@@ -75,12 +61,6 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
             return null;
         }
 
-        /**
-         * Parses a modifier from a standard {@link JsonObject}.
-         *
-         * @param obj The JSON object containing attribute, amount, operation, and slot.
-         * @return The parsed {@link ScriptAttributeModifier}, or {@code null} if invalid.
-         */
         public static ScriptAttributeModifier parseFromObject(JsonObject obj) {
             if (!obj.has("attribute")) return null;
             ResourceLocation attrId = ResourceLocation.parse(obj.get("attribute").getAsString());
@@ -92,12 +72,6 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
             return new ScriptAttributeModifier(attrId, amount, op, slot, isSet);
         }
 
-        /**
-         * Parses an attribute modifier operation string.
-         *
-         * @param op The string name of the operation.
-         * @return The matching AttributeModifier.Operation.
-         */
         public static AttributeModifier.Operation parseOperation(String op) {
             if (op == null) return AttributeModifier.Operation.ADD_VALUE;
             return switch (op.toLowerCase()) {
@@ -108,12 +82,6 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
             };
         }
 
-        /**
-         * Parses an equipment slot group from a string.
-         *
-         * @param slot The slot string identifier.
-         * @return The matching EquipmentSlotGroup.
-         */
         public static EquipmentSlotGroup parseSlot(String slot) {
             if (slot == null) return EquipmentSlotGroup.MAINHAND;
             return switch (slot.toLowerCase()) {
@@ -130,9 +98,6 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
         }
     }
 
-    /**
-     * Custom tooltip metadata, lore, category titles, and attachable tooltip entries for item tooltips.
-     */
     public static class TooltipData {
         @HnsProperty("category")
         public String tooltipItemCategory = null;
@@ -157,12 +122,6 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
         super(id);
     }
 
-    /**
-     * Gets the amount for a specific attribute if present in this item definition.
-     *
-     * @param attrId The attribute ResourceLocation.
-     * @return The attribute value amount, or null if not defined.
-     */
     public Double getAttributeAmount(ResourceLocation attrId) {
         if (attrId == null) {
             return null;
@@ -175,20 +134,10 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
         return null;
     }
 
-    /**
-     * Record-style getter for the attributes list.
-     *
-     * @return List of attribute modifiers.
-     */
     public List<ScriptAttributeModifier> attributes() {
         return this.attributes;
     }
 
-    /**
-     * Record-style getter for tooltip entries.
-     *
-     * @return List of tooltip entries.
-     */
     public List<TooltipEntry> tooltipAbilities() {
         return this.tooltipData != null ? this.tooltipData.tooltipItemAbilities : Collections.emptyList();
     }

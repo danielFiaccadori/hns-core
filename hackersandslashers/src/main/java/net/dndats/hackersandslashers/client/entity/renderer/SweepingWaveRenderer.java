@@ -23,7 +23,6 @@ import java.util.Map;
 import net.minecraft.world.entity.player.Player;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
-
 public class SweepingWaveRenderer extends EntityRenderer<SweepingWaveEntity> {
 
     private static final Map<Integer, TrailSystem.TrailInstance> cachedTrails = new HashMap<>();

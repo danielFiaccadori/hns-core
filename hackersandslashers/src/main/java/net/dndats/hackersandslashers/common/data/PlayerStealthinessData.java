@@ -12,10 +12,6 @@ import org.jetbrains.annotations.UnknownNullability;
 
 public class PlayerStealthinessData implements INBTSerializable<CompoundTag> {
 
-    /**
-     * This class stores the data related to the stealth mechanic for players, specifically the visibility
-     */
-
     private double visibilityLevel = 0;
 
     public double getVisibilityLevel() {

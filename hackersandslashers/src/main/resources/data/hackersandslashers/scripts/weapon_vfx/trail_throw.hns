@@ -1,0 +1,186 @@
+weapon_vfx {
+    setup {
+        layers = [
+            {
+                id = "sharpness"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_throw"
+                ]
+                durationMultiplier = 0.5
+                condition = "minecraft:sharpness"
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    opacity = 1.0
+                    color {
+                        time = 0.0
+                        colors = [
+                            "#ffffff",
+                            "#ffffff",
+                            "#8fb0ff"
+                        ]
+                        gradientRotation = 0.0
+                        next {
+                            time = 0.5
+                            colors = [
+                                "#ffffff",
+                                "#8fb0ff",
+                                "#004bff"
+                            ]
+                            next {
+                                time = 0.8
+                                colors = [
+                                    "#4a6bb8",
+                                    "#002a80",
+                                    "#001640"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                id = "fire_aspect"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_fire.png"
+                ]
+                durationMultiplier = 5.0
+                condition = "minecraft:fire_aspect"
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    color {
+                        time = 0.0
+                        colors = [
+                            "#ffffff",
+                            "#ffdfa8",
+                            "#ff9a36"
+                        ]
+                        gradientRotation = 0.0
+                        next {
+                            time = 0.5
+                            colors = [
+                                "#ffdfa8",
+                                "#ff9a36",
+                                "#bd0000"
+                            ]
+                            next {
+                                time = 0.8
+                                colors = [
+                                    "#cc7a00",
+                                    "#802b00",
+                                    "#4d0000"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                id = "base"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_throw.png"
+                ]
+                durationMultiplier = 3.0
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    opacity = 1.0
+                }
+            },
+            {
+                id = "fire_aspect_motion"
+                condition = "minecraft:fire_aspect"
+                textures = [
+                    "hackersandslashers:textures/vfx/trail_throw.png"
+                ]
+                durationMultiplier = 1.0
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    opacity = 1.0
+                    color {
+                        time = 0.0
+                        colors = [
+                            "#ff9a36",
+                            "#ffdfa8",
+                            "#ffffff"
+                        ]
+                        gradientRotation = 0.0
+                        next {
+                            time = 0.5
+                            colors = [
+                                "#bd0000",
+                                "#ff9a36",
+                                "#ffdfa8"
+                            ]
+                            next {
+                                time = 0.8
+                                colors = [
+                                    "#4d0000",
+                                    "#802b00",
+                                    "#cc7a00"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    }
+
+    terrainSliceParticles {
+        id = "terrain"
+        textures = [
+            "hackersandslashers:textures/vfx/terrain_slice.png"
+        ]
+        durationMultiplier = 1.0
+        scaleMultiplier = 3.0
+        renderParameters {
+            textureSmoothing = true
+            channels = fade_out
+            opacity = 0.6
+        }
+    }
+
+    impactParticles {
+        id = "impact"
+        renderParameters {
+            textureSmoothing = true
+            channels = additive_steady
+            opacity = 1.0
+        }
+        variants = [
+            {
+                condition = "minecraft:sharpness"
+                textures = [
+                    "hackersandslashers:textures/vfx/sharpness_slice.png"
+                ]
+                durationMultiplier = 0.25
+                scaleMultiplier = 1.0
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_fade_out
+                    color = [
+                        "#ffffff",
+                        "#8fb0ff",
+                        "#004bff"
+                    ]
+                }
+            },
+            {
+                textures = [
+                    "hackersandslashers:textures/vfx/slash_impact_slice1.png",
+                    "hackersandslashers:textures/vfx/slash_impact_slice2.png",
+                    "hackersandslashers:textures/vfx/slash_impact_slice3.png"
+                ]
+                durationMultiplier = 0.1
+                scaleMultiplier = 1.0
+                renderParameters {
+                    textureSmoothing = true
+                    channels = additive_grow_fade
+                }
+            }
+        ]
+    }
+}

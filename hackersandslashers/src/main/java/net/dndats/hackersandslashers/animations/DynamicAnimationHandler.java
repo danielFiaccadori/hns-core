@@ -42,10 +42,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Client-side animation handler responsible for dynamically updating player poses,
- * defense stances, and first-person weapon handling each client tick.
- */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class DynamicAnimationHandler {
 
@@ -101,13 +97,6 @@ public class DynamicAnimationHandler {
         }
     }
 
-
-    /**
-     * Restarts the idle animations for the player, respecting custom timeline
-     * instructions (such as "unsheathe_end") if present, or falling back to 0.0s.
-     *
-     * @param player The client player whose idle animations should be refreshed.
-     */
     public static void restartIdleAnimation(AbstractClientPlayer player) {
         var poseLayer = PlayerAnimationAccess.getPlayerAnimationLayer(player, PlayerAnimator.POSE_LAYER);
         if (poseLayer instanceof IHnSPoseController poseCtrl && poseCtrl.getCurrentPoseAnim() != null) {
@@ -428,7 +417,6 @@ public class DynamicAnimationHandler {
 
         int fadeTicks = 5;
 
-        // ─── THIRD PERSON LAYER ───
         boolean isDefaultIdleTp = animPathTp.equals("idle");
         poseLayer.combatModifier.enabled = !isDefaultIdleTp;
         poseLayer.aimModifier.enabled = isUsingItem && !isDefaultIdleTp;
@@ -465,7 +453,6 @@ public class DynamicAnimationHandler {
             poseLayer.replaceAnimationWithFade(actualFade, targetAnimTp, startTicks);
         }
         
-        // ─── FIRST PERSON LAYER ───
         if (customIdle != null && customIdle.handling != null) {
             fpPoseLayer.cameraModifier.handlingData = customIdle.handling;
         } else {
@@ -500,10 +487,8 @@ public class DynamicAnimationHandler {
         }
     }
 
-    // ─── Watchdog: Cleanup Orphaned Layers ─────────────────────────────────────
-    //
     // Safety net that runs every tick. Detects layers that are still isActive()
-    // but have no real animation (currentAnim == null — set by cancelLayerSafe).
+    // but have no real animation (currentAnim == null - set by cancelLayerSafe).
     // During the idle.json fade-out period (~7 ticks), the controller stays active
     // and its modifiers/FirstPersonConfig persist. This method ensures those
     // properties are cleaned up even if the cancel was interrupted by a new input.
@@ -555,9 +540,6 @@ public class DynamicAnimationHandler {
         return true;
     }
 
-    /**
-     * Checks if solid ground (collider) is within the specified distance directly below the player's feet.
-     */
     private static boolean isGroundNear(Player player, double distance) {
         if (player.level() == null) return true;
         Vec3 feetPos = player.position();
@@ -575,15 +557,6 @@ public class DynamicAnimationHandler {
         return CombatHelper.computeJumpTakeoffSpeed(baseStrength, jumpBoostLevel);
     }
 
-    /**
-     * Resolves an explicitly configured {@code onItemUse} animation from the currently used item
-     * (mainhand or offhand), returning {@code null} when none is configured or the animation asset
-     * is not loaded so callers fall back cleanly to the vanilla pose.
-     *
-     * @param player        The player currently using an item.
-     * @param isFirstPerson Whether the first-person variant should be resolved.
-     * @return The animation ID if configured and loaded, otherwise {@code null}.
-     */
     @Nullable
     private static String resolveItemUseAnimation(Player player, boolean isFirstPerson) {
         ItemStack useItem = player.getUseItem();

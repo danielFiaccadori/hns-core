@@ -41,11 +41,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 
-
-/**
- * Central animation controller and dispatcher for Player Animation Library (PAL) layers,
- * managing attack, defense, dodge, action, and pose animation lifecycles.
- */
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
 public class PlayerAnimator {
 
@@ -60,9 +55,6 @@ public class PlayerAnimator {
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
 
-    /**
-     * Registers all PAL animation layer factories and sound keyframe callbacks on client setup.
-     */
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
@@ -161,24 +153,14 @@ public class PlayerAnimator {
         }
     }
 
-    /**
-     * Plays a player animation on the default automatically resolved layer.
-     */
     public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed, boolean shouldMirror) {
         playAnimation(world, player, animationId, speed, shouldMirror, null);
     }
 
-    /**
-     * Plays a player animation on the specified or automatically resolved layer across client or server.
-     */
     public static void playAnimation(LevelAccessor world, Player player, String animationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         playAnimation(world, player, animationId, null, speed, shouldMirror, explicitLayer);
     }
 
-    /**
-     * Plays a player animation on the specified or automatically resolved layer across client or server,
-     * optionally pairing a dedicated first-person animation variant on {@link #FIRST_PERSON_POSE_LAYER}.
-     */
     public static void playAnimation(LevelAccessor world, Player player, String animationId, @Nullable String firstPersonAnimationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         try {
             if (world.isClientSide()) {
@@ -191,9 +173,6 @@ public class PlayerAnimator {
         }
     }
 
-    /**
-     * Cancels active animations on the specified layer (or all layers when null) across client or server.
-     */
     public static void cancelAnimation(LevelAccessor world, Entity entity, @Nullable ResourceLocation layerId) {
         try {
             if (world.isClientSide()) {
@@ -206,9 +185,6 @@ public class PlayerAnimator {
         }
     }
 
-    /**
-     * Strips the root_motion bone from a loaded PAL Animation so that physical root motion never causes double visual translation.
-     */
     public static void stripVisualRootMotion(@Nullable Animation animation) {
         if (animation == null) {
             return;
@@ -219,9 +195,6 @@ public class PlayerAnimator {
         animation.parents().remove(RootMotionHelper.ROOT_MOTION_BONE);
     }
 
-    /**
-     * Configures and triggers the animation on the appropriate client PAL controller layer.
-     */
     private static void playClientAnimation(Player player, String animationId, @Nullable String firstPersonAnimationId, float speed, boolean shouldMirror, @Nullable ResourceLocation explicitLayer) {
         if (!(player instanceof AbstractClientPlayer clientPlayer)) return;
 
@@ -367,9 +340,6 @@ public class PlayerAnimator {
         }
     }
 
-    /**
-     * Cancels active animations on the client player for the specified layer or all layers when null.
-     */
     public static void cancelClientAnimation(Entity entity, @Nullable ResourceLocation layerId) {
         if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
 
@@ -385,9 +355,6 @@ public class PlayerAnimator {
         }
     }
 
-    /**
-     * Safely resets and fades out a specific animation layer on a client player.
-     */
     private static void cancelLayerSafe(AbstractClientPlayer player, ResourceLocation layerId) {
         clearScriptedFirstPersonOverrideIfOwnedBy(player, layerId);
         var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId);
@@ -407,9 +374,6 @@ public class PlayerAnimator {
         }
     }
 
-    /**
-     * Broadcasts an animation playback packet from the server to all players tracking the entity.
-     */
     private static void playServerAnimation(LevelAccessor world, Entity entity, String animationName, float speed, boolean shouldMirror) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
@@ -417,9 +381,6 @@ public class PlayerAnimator {
         }
     }
 
-    /**
-     * Broadcasts an animation cancellation packet from the server to all players tracking the entity.
-     */
     private static void cancelServerAnimation(LevelAccessor world, Entity entity, @Nullable ResourceLocation layerId) {
         if (!world.isClientSide() && entity instanceof Player) {
             PacketDistributor.sendToPlayersTrackingEntity(entity,
@@ -427,9 +388,6 @@ public class PlayerAnimator {
         }
     }
 
-    /**
-     * Determines the appropriate PAL FirstPersonMode for the given animation category and mod compatibility state.
-     */
     private static FirstPersonMode determineFirstPersonMode(boolean isAction, boolean isDefense, boolean isCharge, boolean isDodge) {
         if (isDodge || isCharge) {
             return FirstPersonMode.NONE;

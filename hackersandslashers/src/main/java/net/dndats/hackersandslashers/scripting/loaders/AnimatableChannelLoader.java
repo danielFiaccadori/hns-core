@@ -22,12 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Reload listener loading reusable {@link AnimatableChannelProfile} presets from datapacks
- * under {@code data/<namespace>/scripts/vfx_channels/*.hns}.
- * Also preloads standard built-in presets (e.g. {@code fade_out}, {@code bright_fade_out})
- * so references resolve cleanly both in-game and in unit tests.
- */
 public class AnimatableChannelLoader extends HnsScriptReloadListener {
 
     public static final String DEFAULT_FADE_OUT_ID = HackersAndSlashers.MODID + ":fade_out";
@@ -45,9 +39,6 @@ public class AnimatableChannelLoader extends HnsScriptReloadListener {
         preloadBuiltins(this.profiles);
     }
 
-    /**
-     * Resolves a channel profile by string ID (auto-prefixing {@code hackersandslashers:} when unqualified).
-     */
     @Nullable
     public static AnimatableChannelProfile get(@Nullable String idString) {
         ResourceLocation loc = ScriptIdHelper.resolveScriptId(idString);
@@ -57,17 +48,11 @@ public class AnimatableChannelLoader extends HnsScriptReloadListener {
         return INSTANCE.profiles.get(loc);
     }
 
-    /**
-     * Resolves a channel profile by resource location.
-     */
     @Nullable
     public static AnimatableChannelProfile get(@Nullable ResourceLocation id) {
         return id != null ? INSTANCE.profiles.get(id) : null;
     }
 
-    /**
-     * Preloads standard built-in fallback presets into the target registry map.
-     */
     public static void preloadBuiltins(Map<ResourceLocation, AnimatableChannelProfile> target) {
         registerBuiltin(target, DEFAULT_FADE_OUT_ID, Map.of(
                 AnimatableChannelProfile.CHANNEL_ALPHA, fadeCurve(1.0f, 0.0f, "EASE_OUT_QUAD")
@@ -144,9 +129,6 @@ public class AnimatableChannelLoader extends HnsScriptReloadListener {
         target.put(loc, new AnimatableChannelProfile(id, new LinkedHashMap<>(tracks)));
     }
 
-    /**
-     * Parses and resolves the canonical identifier of a loaded channel script entry.
-     */
     public static ResourceLocation resolveProfileId(ResourceLocation fileId, JsonObject rootObj) {
         String rawId = null;
         if (rootObj.has("id") && rootObj.get("id").isJsonPrimitive()) {

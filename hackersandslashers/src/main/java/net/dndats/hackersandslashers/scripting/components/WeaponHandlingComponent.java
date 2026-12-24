@@ -9,9 +9,6 @@ import net.dndats.hnscript.scripting.components.ScriptComponent;
 import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
 
-/**
- * Component defining weapon camera and inertia handling behavior.
- */
 @HnsComponent(
         value = "handling",
         targets = {CombatItem.class},

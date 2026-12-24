@@ -24,23 +24,6 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import java.util.*;
 import net.dndats.hackersandslashers.common.setup.ModTags;
 
-//                                                              .---.
-//                                                               /  .  \
-//                                                              |\_/|   |
-//                                                              |   |  /|
-//   .----------------------------------------------------------------' |
-//  /  .-.                                                              |
-// |  /   \                                                             |
-// | |\_.  |                                                            |
-// |\|  | /|                                                            |
-// | `---' |                                                            |
-// |       |                                                            |
-// |       |                                                           /
-// |       |----------------------------------------------------------'
-// \       |
-//  \     /
-//   `---'
-
 public class StealthManager {
 
     public static void stealthBehaviorByTargeting(LivingChangeTargetEvent event) {
@@ -146,15 +129,6 @@ public class StealthManager {
         }
     }
 
-    /**
-     * This method calculates the probability of the player being targeted based on its environment.
-     * The amount is calculated by points, where the default base score is of 10.
-     *
-     * @param player : the player in context
-     * @param mob:   the mob in context
-     * @return the amount of points, or "visibility" of the player to the mob in context
-     */
-
     private static double calculateSightPoints(Player player, Mob mob) {
         double points = 0;
 
@@ -177,14 +151,6 @@ public class StealthManager {
         return Math.clamp(points, 0, 100);
     }
 
-    /**
-     * This is a method that changes the visibility level data attachment of the player
-     * The data attachment is purely used for a visual feedback of the detection overlay, although it needs a server side behavior too
-     *
-     * @param player: the player in context
-     */
-
-
     public static void updatePlayerVisibility(Player player) {
         if (player == null) return;
 
@@ -198,12 +164,6 @@ public class StealthManager {
     }
 
     private static final double UPDATE_RANGE = 64.0;
-
-    /**
-     * This method manages the continuity of alert level to aggressive mobs
-     *
-     * @param event: the event responsible by managing the alert state
-     */
 
     public static void decayMobAlert(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide()) {
@@ -250,10 +210,6 @@ public class StealthManager {
             }
         }
     }
-
-    /**
-     * Those methods manage multiple behaviors related to stealth
-     */
 
     public static void onHitBehavior(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Player player && event.getEntity() instanceof Mob mob) {

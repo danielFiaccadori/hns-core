@@ -5,9 +5,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pure unit tests for base defense directional cone validation and post-mitigation energy cost calculation.
- */
 public class DefenseLogicTest {
 
     @Test

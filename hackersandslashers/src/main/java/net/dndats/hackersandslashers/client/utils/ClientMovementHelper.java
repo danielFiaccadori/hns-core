@@ -20,10 +20,6 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 @OnlyIn(Dist.CLIENT)
 public class ClientMovementHelper {
 
-    /**
-     * Calculates the frame-interpolated world position where the player should be attached to the target mob.
-     * Continuously interpolates mob translation and rotation using partialTick for 60/144+ FPS precision.
-     */
     public static Vec3 getInterpolatedGrapplePos(LivingEntity target, Vec3 grappleLocalOffset, float partialTick) {
         if (target == null) return Vec3.ZERO;
         
@@ -41,57 +37,34 @@ public class ClientMovementHelper {
         return new Vec3(targetX, targetY + (target.getBbHeight() * 0.6), targetZ);
     }
 
-    /**
-     * Calculates the frame-interpolated eye position of the grappled player.
-     */
     public static Vec3 getInterpolatedGrappleEyePos(Player player, LivingEntity target, Vec3 grappleLocalOffset, float partialTick) {
         Vec3 pos = getInterpolatedGrapplePos(target, grappleLocalOffset, partialTick);
         return player != null ? pos.add(0, player.getEyeHeight(), 0) : pos;
     }
 
-    /**
-     * Applies an impulse to the player and triggers all associated dash visual effects
-     * (camera dash tilt, action smoke particles, speed lines, and procedural animation timers).
-     *
-     * @param player The local player.
-     * @param impulse The impulse vector.
-     * @param isInvulnerable Whether to grant invulnerability (in ticks).
-     * @param invulnDuration Invulnerability duration in ticks.
-     * @param spawnSpeedLines Whether to spawn speedlines on screen (first-person only).
-     */
     public static void applyDashEffects(Player player, Vec3 impulse, boolean isInvulnerable, int invulnDuration, boolean spawnSpeedLines) {
         if (player == null) return;
 
-        // 1. Apply Impulse
+        // Apply Impulse
         player.setDeltaMovement(impulse);
         player.hasImpulse = true;
 
         triggerDashVisuals(player, impulse, isInvulnerable, invulnDuration, spawnSpeedLines);
     }
 
-    /**
-     * Triggers camera dash tilt, smoke particles, speed lines, and procedural animation timers
-     * without overwriting the player's current velocity vector.
-     *
-     * @param player The local player.
-     * @param impulse The impulse direction vector used for particle trails and sprint dust VFX.
-     * @param isInvulnerable Whether to grant invulnerability (in ticks).
-     * @param invulnDuration Invulnerability duration in ticks.
-     * @param spawnSpeedLines Whether to spawn speedlines on screen (first-person only).
-     */
     public static void triggerDashVisuals(Player player, Vec3 impulse, boolean isInvulnerable, int invulnDuration, boolean spawnSpeedLines) {
         if (player == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
-        // 2. Trigger Procedural Dash Leg Timer
+        // Trigger Procedural Dash Leg Timer
         ClientCombatState state = ComboManager.getState(player);
         if (state != null) {
             state.proceduralDashLegTicks = 8;
             state.proceduralDashLegMaxTicks = 8;
         }
 
-        // 3. Smoke Particles (Explosion simulating momentum/speed)
+        // Smoke Particles (Explosion simulating momentum/speed)
         for (int i = 0; i < 5; i++) {
             double offsetX = (mc.level.random.nextDouble() - 0.5) * 0.4;
             double offsetY = (mc.level.random.nextDouble() - 0.5) * 0.4;
@@ -105,12 +78,12 @@ public class ClientMovementHelper {
             );
         }
 
-        // 4. Speed Lines (If first-person and enabled via parameter)
+        // Speed Lines (If first-person and enabled via parameter)
         if (spawnSpeedLines && mc.options.getCameraType().isFirstPerson()) {
             SpeedLineRenderer.triggerSpeedLines(15);
         }
 
-        // 5. Dash Tilt (Calculate roll and pitch based on player input direction)
+        // Dash Tilt (Calculate roll and pitch based on player input direction)
         boolean up = mc.options.keyUp.isDown();
         boolean down = mc.options.keyDown.isDown();
         boolean left = mc.options.keyLeft.isDown();
@@ -129,24 +102,17 @@ public class ClientMovementHelper {
         
         CameraEffects.triggerDashTilt(rollDir, pitchDir);
 
-        // 6. Invulnerability
+        // Invulnerability
         if (isInvulnerable && invulnDuration > 0) {
             PlayerHelper.setInvulnerable(player, invulnDuration);
         }
 
-        // 7. Sprint VFX (Spawns ground spikes/dust trail when sprinting)
+        // Sprint VFX (Spawns ground spikes/dust trail when sprinting)
         if (player.isSprinting()) {
             RollVfxManager.startRoll(player, impulse);
         }
     }
 
-    /**
-     * Triggers smooth impulse braking on the player when contacting a target.
-     * Cushions initial horizontal momentum immediately and starts an exponential decay timer.
-     *
-     * @param player The local player.
-     * @param state The client combat state.
-     */
     public static void triggerImpulseBraking(Player player, ClientCombatState state) {
         if (player == null || state == null) return;
         Vec3 delta = player.getDeltaMovement();

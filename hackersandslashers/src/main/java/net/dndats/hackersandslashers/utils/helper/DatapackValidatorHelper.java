@@ -35,14 +35,6 @@ import java.util.Optional;
 
 public class DatapackValidatorHelper {
 
-    /**
-     * Performs a complete validation sweep across all loaded datapacks, checking for
-     * broken references, missing abilities/styles/moves, invalid timing, or missing textures.
-     * Flushes the resulting diagnostic box to FancyLogger.
-     *
-     * @param server Optional MinecraftServer instance for accessing custom registries.
-     * @param triggeringPlayer Optional player who triggered the reload.
-     */
     public static void validateAll(@Nullable MinecraftServer server, @Nullable Player triggeringPlayer) {
         validateWeaponPresets(server);
         validateFightStyles(server);
@@ -55,9 +47,6 @@ public class DatapackValidatorHelper {
         FancyLogger.flushDatapackDiagnostics(triggeringPlayer);
     }
 
-    /**
-     * Validates weapon presets and overrides against defined fight styles, abilities, moves, and trails.
-     */
     private static void validateWeaponPresets(@Nullable MinecraftServer server) {
         Optional<Registry<TrailDefinition>> trailRegistry = getTrailRegistry(server);
 
@@ -122,9 +111,6 @@ public class DatapackValidatorHelper {
         }
     }
 
-    /**
-     * Validates loaded fight styles against attached abilities, moves, and trails.
-     */
     private static void validateFightStyles(@Nullable MinecraftServer server) {
         Optional<Registry<TrailDefinition>> trailRegistry = getTrailRegistry(server);
 
@@ -142,9 +128,6 @@ public class DatapackValidatorHelper {
         }
     }
 
-    /**
-     * Validates attached abilities on loaded rune and fragment augments.
-     */
     private static void validateAugments() {
         for (Map.Entry<ResourceLocation, RuneDefinition> entry : RuneDefinitionLoader.INSTANCE.runes.entrySet()) {
             ResourceLocation runeId = entry.getKey();
@@ -170,9 +153,6 @@ public class DatapackValidatorHelper {
         }
     }
 
-    /**
-     * Validates attached abilities on loaded global event emitters.
-     */
     private static void validateEventEmitters() {
         for (Map.Entry<ResourceLocation, EventEmitterDefinition> entry : EventEmitterLoader.INSTANCE.getAllEmitters().entrySet()) {
             ResourceLocation emitterId = entry.getKey();
@@ -204,9 +184,6 @@ public class DatapackValidatorHelper {
         validateComboSteps(category, ownerId, "onMountedAttack", moveset.onMountedAttack, trailRegistry);
     }
 
-    /**
-     * Validates a list of combo steps for missing move references or unregistered trails.
-     */
     private static void validateComboSteps(String category, ResourceLocation ownerId, String actionName,
                                            List<WeaponComboStep> steps, Optional<Registry<TrailDefinition>> trailRegistry) {
         if (steps == null) return;
@@ -238,11 +215,6 @@ public class DatapackValidatorHelper {
         }
     }
 
-    /**
-     * Validates loaded move definitions for missing animations, inverted attack windows, or unregistered trails.
-     *
-     * @param server Optional MinecraftServer instance.
-     */
     private static void validateMoves(@Nullable MinecraftServer server) {
         Optional<Registry<TrailDefinition>> trailRegistry = getTrailRegistry(server);
 
@@ -285,11 +257,6 @@ public class DatapackValidatorHelper {
         return TrailDefinitionLoader.INSTANCE.trails.isEmpty();
     }
 
-    /**
-     * Validates loaded trail definitions for missing layers or textures.
-     *
-     * @param server Optional MinecraftServer instance.
-     */
     private static void validateTrails(@Nullable MinecraftServer server) {
         Optional<Registry<TrailDefinition>> trailRegistry = getTrailRegistry(server);
         if (trailRegistry.isEmpty()) return;

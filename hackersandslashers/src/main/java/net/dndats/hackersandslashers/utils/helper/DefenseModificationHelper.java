@@ -4,10 +4,6 @@ import com.google.gson.JsonObject;
 import net.dndats.hnscript.scripting.ast.ActionParams;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Helper centralizing script-driven defense outcome modifications ({@code modifyDefense})
- * during {@code onDefenseHit} evaluation.
- */
 public final class DefenseModificationHelper {
 
     private static final ThreadLocal<DefenseModifierState> ACTIVE_DEFENSE_MODIFIER = new ThreadLocal<>();
@@ -15,9 +11,6 @@ public final class DefenseModificationHelper {
     private DefenseModificationHelper() {
     }
 
-    /**
-     * Mutable per-hit defense accumulator shared across all scripts handling the current block or parry.
-     */
     public static final class DefenseModifierState {
         private double energyCostMultiplier = 1.0;
         private Double overrideEnergyCost = null;
@@ -94,9 +87,6 @@ public final class DefenseModificationHelper {
                     : "hackersandslashers:energy";
         }
 
-        /**
-         * Resolves the final energy cost to consume for defending against a strike.
-         */
         public float resolveEnergyCost(float baseMitigatedDamage) {
             double result = overrideEnergyCost != null
                     ? overrideEnergyCost
@@ -104,9 +94,6 @@ public final class DefenseModificationHelper {
             return (float) Math.max(0.0, result);
         }
 
-        /**
-         * Resolves the final item durability loss for defending against a strike.
-         */
         public int resolveDurabilityCost(float baseMitigatedDamage) {
             if (overrideDurabilityCost != null) {
                 return Math.max(0, overrideDurabilityCost);
@@ -116,9 +103,6 @@ public final class DefenseModificationHelper {
         }
     }
 
-    /**
-     * Pushes a fresh {@link DefenseModifierState} onto the current thread and returns the previous state to restore.
-     */
     @Nullable
     public static DefenseModifierState pushDefenseModifierScope(DefenseModifierState newState) {
         DefenseModifierState previous = ACTIVE_DEFENSE_MODIFIER.get();
@@ -126,9 +110,6 @@ public final class DefenseModificationHelper {
         return previous;
     }
 
-    /**
-     * Restores a previously saved {@link DefenseModifierState} scope on the current thread.
-     */
     public static void popDefenseModifierScope(@Nullable DefenseModifierState previous) {
         if (previous == null) {
             ACTIVE_DEFENSE_MODIFIER.remove();
@@ -142,11 +123,6 @@ public final class DefenseModificationHelper {
         return ACTIVE_DEFENSE_MODIFIER.get();
     }
 
-    /**
-     * Applies parameters from an HnScript {@code modifyDefense} action block onto the active defense state.
-     *
-     * @return {@code true} if an active defense modifier scope was present and updated.
-     */
     public static boolean applyModifyDefenseParams(@Nullable ActionParams params) {
         DefenseModifierState state = ACTIVE_DEFENSE_MODIFIER.get();
         if (state == null || params == null) {
@@ -156,18 +132,10 @@ public final class DefenseModificationHelper {
         return true;
     }
 
-    /**
-     * Applies parameters from a JSON {@code modifyDefense} action block onto the active defense state.
-     *
-     * @return {@code true} if an active defense modifier scope was present and updated.
-     */
     public static boolean applyModifyDefenseParams(@Nullable JsonObject params) {
         return applyModifyDefenseParams(params != null ? ActionParams.fromJson(params) : null);
     }
 
-    /**
-     * Parses and applies {@code modifyDefense} parameters directly onto a target {@link DefenseModifierState}.
-     */
     public static void applyParamsToState(DefenseModifierState state, ActionParams params) {
         if (state == null || params == null) {
             return;

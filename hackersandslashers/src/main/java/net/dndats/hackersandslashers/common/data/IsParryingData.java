@@ -10,9 +10,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnknownNullability;
 
-/**
- * Player data attachment storing active defense state and start timestamp.
- */
 public class IsParryingData implements INBTSerializable<CompoundTag> {
 
     private boolean isParrying = false;
