@@ -45,7 +45,7 @@ public class MoveDefinition extends CombatScriptableObject {
     @HnsProperty("trailBones")
     public List<String> trailBones = new ArrayList<>();
 
-    @HnsProperty("visuals")
+    @HnsProperty("hitboxData")
     public WeaponHitboxData visuals;
 
     @HnsPostLoad

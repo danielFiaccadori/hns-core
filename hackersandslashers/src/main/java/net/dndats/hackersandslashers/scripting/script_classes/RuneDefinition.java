@@ -74,8 +74,7 @@ public class RuneDefinition extends ItemScriptableObject {
             String itemTexture,
             String runeTooltipNameDecorator,
             List<? extends TooltipEntry> tooltipAbilities,
-            List<ScriptAttributeModifier> attributes,
-            Map<String, Map<String, JsonObject>> events
+            List<ScriptAttributeModifier> attributes
     ) {
         super(id);
         this.itemCategory = ItemCategory.TOOL;
@@ -93,10 +92,6 @@ public class RuneDefinition extends ItemScriptableObject {
         if (attributes != null) {
             this.attributes.addAll(attributes);
         }
-
-        if (events != null) {
-            this.events.putAll(events);
-        }
     }
 
     public RuneDefinition(
@@ -105,22 +100,17 @@ public class RuneDefinition extends ItemScriptableObject {
             int colorModifier,
             String itemTexture,
             String runeTooltipNameDecorator,
-            List<? extends TooltipEntry> tooltipAbilities,
-            Map<String, Map<String, JsonObject>> events
+            List<? extends TooltipEntry> tooltipAbilities
     ) {
-        this(id, AugmentType.RUNE, name, colorModifier, itemTexture, runeTooltipNameDecorator, tooltipAbilities, new ArrayList<>(), events);
+        this(id, AugmentType.RUNE, name, colorModifier, itemTexture, runeTooltipNameDecorator, tooltipAbilities, new ArrayList<>());
     }
 
-    public RuneDefinition(ResourceLocation id, String name, int colorModifier, String itemTexture, Map<String, Map<String, JsonObject>> events) {
-        this(id, AugmentType.RUNE, name, colorModifier, itemTexture, null, new ArrayList<>(), new ArrayList<>(), events);
-    }
-
-    public RuneDefinition(ResourceLocation id, String name, int colorModifier, Map<String, Map<String, JsonObject>> events) {
-        this(id, AugmentType.RUNE, name, colorModifier, null, null, new ArrayList<>(), new ArrayList<>(), events);
+    public RuneDefinition(ResourceLocation id, String name, int colorModifier, String itemTexture) {
+        this(id, AugmentType.RUNE, name, colorModifier, itemTexture, null, new ArrayList<>(), new ArrayList<>());
     }
 
     public RuneDefinition(ResourceLocation id, String name, int colorModifier) {
-        this(id, AugmentType.RUNE, name, colorModifier, null, null, new ArrayList<>(), new ArrayList<>(), new HashMap<>());
+        this(id, AugmentType.RUNE, name, colorModifier, null, null, new ArrayList<>(), new ArrayList<>());
     }
 
     public AugmentType getAugmentType() {
@@ -234,7 +224,7 @@ public class RuneDefinition extends ItemScriptableObject {
             );
         }
         if (!this.augmentType.allowsEvents()
-                && (json.has("events") || !this.events.isEmpty() || !getEventBlocks().isEmpty())) {
+                && (json.has("events") || !getEventBlocks().isEmpty())) {
             throw new IllegalArgumentException(
                     "Augment of type '" + this.augmentType + "' cannot declare combat 'events'; SHARD/FRAGMENT augments only hold attribute modifiers."
             );
@@ -292,18 +282,6 @@ public class RuneDefinition extends ItemScriptableObject {
         AbilitiesComponent abilitiesComponent = getComponent(AbilitiesComponent.class);
         if (abilitiesComponent != null && !abilitiesComponent.getAbilityIds().isEmpty()) {
             json.add("abilities", abilitiesComponent.toJsonArray());
-        }
-
-        if (!this.events.isEmpty()) {
-            JsonObject eventsObj = new JsonObject();
-            for (Map.Entry<String, Map<String, JsonObject>> eventEntry : this.events.entrySet()) {
-                JsonObject actionsObj = new JsonObject();
-                for (Map.Entry<String, JsonObject> actionEntry : eventEntry.getValue().entrySet()) {
-                    actionsObj.add(actionEntry.getKey(), actionEntry.getValue());
-                }
-                eventsObj.add(eventEntry.getKey(), actionsObj);
-            }
-            json.add("events", eventsObj);
         }
 
         return json;

@@ -188,11 +188,6 @@ public class Phase1StabilityTest {
 
         Assertions.assertTrue(step.hasEventBlocks(), "Combo step must compile procedural ScriptEventBlocks");
 
-        // Ensure legacy resolveActions skips steps that carry compiled AST blocks
-        Map<String, JsonObject> legacyResolved = CombatEventDispatcher.resolveActions(
-                null, step, null, CombatEventRegistry.ATTACK, EventPhase.HIT);
-        Assertions.assertTrue(legacyResolved.isEmpty(), "resolveActions must skip steps that already have compiled AST blocks");
-
         ScriptEventBlock hitBlock = step.getEventBlocks().get("onAttackHit");
         Assertions.assertNotNull(hitBlock);
 
@@ -213,7 +208,10 @@ public class Phase1StabilityTest {
     @Test
     @DisplayName("MoveDefinitionLoader and MobBehaviorOverrideLoader load .hns scripts, preserve subpaths, and prefer higher priority")
     public void testMoveAndMobBehaviorHnsLoaders(@TempDir Path tempPackRoot) throws Exception {
-        Path movePath = tempPackRoot.resolve("data/custompack/scripts/moves/mobs/custom_lunge.hns");
+        Path packLowRoot = tempPackRoot.resolve("pack_low");
+        Path packHighRoot = tempPackRoot.resolve("pack_high");
+
+        Path movePath = packLowRoot.resolve("data/custompack/scripts/moves/mobs/custom_lunge.hns");
         Files.createDirectories(movePath.getParent());
         Files.writeString(movePath, """
                 move {
@@ -223,7 +221,7 @@ public class Phase1StabilityTest {
                 }
                 """, StandardCharsets.UTF_8);
 
-        Path mobLowPath = tempPackRoot.resolve("data/custompack/scripts/mob_behavior_override/zombie.hns");
+        Path mobLowPath = packLowRoot.resolve("data/custompack/scripts/mob_modifiers/zombie.hns");
         Files.createDirectories(mobLowPath.getParent());
         Files.writeString(mobLowPath, """
                 mob_modifiers {
@@ -237,7 +235,7 @@ public class Phase1StabilityTest {
                 }
                 """, StandardCharsets.UTF_8);
 
-        Path mobHighPath = tempPackRoot.resolve("data/custompack/scripts/mob_modifiers/zombie.hns");
+        Path mobHighPath = packHighRoot.resolve("data/custompack/scripts/mob_modifiers/zombie.hns");
         Files.createDirectories(mobHighPath.getParent());
         Files.writeString(mobHighPath, """
                 mob_modifiers {
@@ -254,9 +252,11 @@ public class Phase1StabilityTest {
         TestableMoveLoader moveLoader = new TestableMoveLoader();
         TestableMobLoader mobLoader = new TestableMobLoader();
 
-        PackLocationInfo packInfo = new PackLocationInfo("temp_pack", Component.literal("Temp"), PackSource.WORLD, Optional.empty());
-        try (PathPackResources pack = new PathPackResources(packInfo, tempPackRoot);
-             MultiPackResourceManager resourceManager = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(pack))) {
+        PackLocationInfo lowInfo = new PackLocationInfo("temp_pack_low", Component.literal("TempLow"), PackSource.WORLD, Optional.empty());
+        PackLocationInfo highInfo = new PackLocationInfo("temp_pack_high", Component.literal("TempHigh"), PackSource.WORLD, Optional.empty());
+        try (PathPackResources lowPack = new PathPackResources(lowInfo, packLowRoot);
+             PathPackResources highPack = new PathPackResources(highInfo, packHighRoot);
+             MultiPackResourceManager resourceManager = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(lowPack, highPack))) {
             moveLoader.runReload(resourceManager);
             mobLoader.runReload(resourceManager);
         }

@@ -5,7 +5,6 @@ import com.mojang.math.Axis;
 import net.dndats.hackersandslashers.client.animations.ActiveRenderEntity;
 import net.dndats.hackersandslashers.client.animations.ClientMobAnimationManager;
 import net.dndats.hackersandslashers.client.animations.ClientMobAnimationRegistry;
-import net.dndats.hackersandslashers.client.animations.MobAnimationConfig;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.minecraft.client.animation.AnimationDefinition;
@@ -16,8 +15,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -65,24 +62,13 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
             EntityModel<?> model = this.getModel();
 
             AnimationDefinition animDef = null;
-            MobAnimationConfig.AnimationData animData = null;
 
             if (attackInfo.animationId != null) {
-                // New System
                 MoveDefinition moveDef = MoveDefinitionLoader.INSTANCE.getMove(attackInfo.animationId);
                 if (moveDef != null && moveDef.animation != null) {
                     animDef = ClientMobAnimationRegistry.INSTANCE.getAnimation(moveDef.animation);
                 } else {
-                    // It's not a MoveDefinition, just a raw animation ID (like a stance)
                     animDef = ClientMobAnimationRegistry.INSTANCE.getAnimation(attackInfo.animationId.toString());
-                }
-            } else {
-                // Fallback (old system)
-                ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-                MobAnimationConfig config = ClientMobAnimationRegistry.INSTANCE.getConfig(entityId);
-                if (config != null && config.animations.containsKey("attack")) {
-                    animData = config.animations.get("attack");
-                    animDef = ClientMobAnimationRegistry.INSTANCE.getFirstAnimation(animData.file);
                 }
             }
 
@@ -97,8 +83,8 @@ public abstract class MobAnimationRendererMixin<T extends LivingEntity, M extend
                 }
 
                 float fadeWeight = 1.0F;
-                long fadeInMs = animData != null ? animData.fadeInMs : 50;
-                long fadeOutMs = animData != null ? animData.fadeOutMs : 150;
+                long fadeInMs = 50;
+                long fadeOutMs = 150;
 
                 if (fadeInMs > 0 && currentMs < fadeInMs) {
                     fadeWeight = currentMs / (float) fadeInMs;

@@ -1,0 +1,12 @@
+move {
+    animation = "hackersandslashers:husk_attack2"
+    weaponVfx = trail_zombie
+    trailBones = ["left_arm"]
+    hitboxData {
+        visuals {
+            trailStart = [0.0, 0.0, 0.0]
+            trailEnd = [0.0, 0.8, 0.0]
+            trailThickness = 0.2
+        }
+    }
+}

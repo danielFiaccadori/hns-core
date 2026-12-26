@@ -150,7 +150,7 @@ public class CrossModSoftReferenceTest {
                     }
 
                     abilities = [
-                        "mod_x:super_parry" | parry {
+                        mod_x:super_parry | parry {
                             parry_animation = "mod_x:custom_clash"
                         },
                         mod_x:void_edge | ignition_strike,

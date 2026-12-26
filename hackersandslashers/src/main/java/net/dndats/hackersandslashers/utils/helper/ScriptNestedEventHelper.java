@@ -22,7 +22,6 @@ public final class ScriptNestedEventHelper {
 
     public static void parseNestedEvents(
             JsonObject eventsObj,
-            Map<String, Map<String, JsonObject>> eventsOut,
             Map<String, ScriptEventBlock> eventBlocksOut
     ) {
         if (eventsObj == null) {
@@ -34,7 +33,6 @@ public final class ScriptNestedEventHelper {
                 continue;
             }
             JsonObject eventActionsObj = eventElem.getAsJsonObject();
-            Map<String, JsonObject> actions = new HashMap<>();
             String hnsSource = null;
             int hnsLine = 1;
             int hnsCol = 1;
@@ -73,14 +71,10 @@ public final class ScriptNestedEventHelper {
                         }
                     }
                     default -> {
-                        if (actionElem.isJsonObject()) {
-                            actions.put(actionName, actionElem.getAsJsonObject());
-                        }
                     }
                 }
             }
 
-            eventsOut.put(eventName, actions);
             if (hnsSource != null) {
                 try {
                     CombatEventTrigger trigger = CombatEventParser.parse(eventName);

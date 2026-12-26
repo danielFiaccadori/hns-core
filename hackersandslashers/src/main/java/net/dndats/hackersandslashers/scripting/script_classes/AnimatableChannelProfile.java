@@ -184,14 +184,6 @@ public class AnimatableChannelProfile extends ScriptableObject {
                             list.add(Keyframe.parseKeyframe(item.getAsJsonObject()));
                         }
                     }
-                } else if (obj.has("from") || obj.has("to")) {
-                    float from = obj.has("from") ? obj.get("from").getAsFloat() : 1.0f;
-                    float to = obj.has("to") ? obj.get("to").getAsFloat() : from;
-                    String easing = obj.has("easing") ? obj.get("easing").getAsString() : "linear";
-                    list.add(new Keyframe(0.0f, from, "linear"));
-                    list.add(new Keyframe(1.0f, to, easing));
-                } else if (obj.has("value")) {
-                    list.add(new Keyframe(0.0f, obj.get("value").getAsFloat(), "linear"));
                 }
             }
             return new ChannelTrack(list);

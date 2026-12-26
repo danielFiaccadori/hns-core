@@ -311,7 +311,6 @@ public final class HnsObjectSchema<T extends ScriptableObject> {
 
             // Populate loose components, event blocks, and script-relative playSound parameters
             instance.populateLooseComponents(rootJson);
-            instance.parseEventsFromJson(rootJson);
             if (parsed != null) {
                 FancyPathParser.resolveEventBlockPaths(parsed, scriptSource, FancyPathParser.currentResourceManager());
                 instance.populateFromParsedScript(parsed);

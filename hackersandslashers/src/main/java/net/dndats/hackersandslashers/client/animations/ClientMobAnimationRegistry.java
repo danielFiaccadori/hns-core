@@ -1,9 +1,9 @@
 package net.dndats.hackersandslashers.client.animations;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hnscript.utils.FancyLogger;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import org.jetbrains.annotations.NotNull;
@@ -12,43 +12,25 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.HashMap;
 import java.util.Map;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import net.minecraft.server.packs.resources.Resource;
 
 public class ClientMobAnimationRegistry implements ResourceManagerReloadListener {
 
     public static final ClientMobAnimationRegistry INSTANCE = new ClientMobAnimationRegistry();
 
-    // Map global de nome_da_animacao -> AnimationDefinition
     private final Map<String, AnimationDefinition> parsedAnimations = new HashMap<>();
-    
-    // Fallback (for older mods/mobs if needed, though now animation name is preferred)
-    private final Map<ResourceLocation, MobAnimationConfig> configs = new HashMap<>();
 
     public ClientMobAnimationRegistry() {}
-
-    public MobAnimationConfig getConfig(ResourceLocation entityId) {
-        return configs.get(entityId);
-    }
 
     public AnimationDefinition getAnimation(String animationName) {
         if (animationName == null) return null;
         String cleanName = animationName.replace("hackersandslashers:", "").replace("mob_animations/", "");
         return parsedAnimations.get(cleanName);
     }
-    
-    // Fallback method in case the full file ResourceLocation is passed (takes the first)
-    public AnimationDefinition getFirstAnimation(ResourceLocation fileLoc) {
-        return getAnimation(fileLoc.getPath().replace("mob_animations/", ""));
-    }
 
     @Override
     public void onResourceManagerReload(@NotNull ResourceManager resourceManager) {
-        this.configs.clear();
         this.parsedAnimations.clear();
 
-        // Load animations from mob_animations/
         Map<ResourceLocation, Resource> resources = resourceManager.listResources("mob_animations", path -> path.getPath().endsWith(".json"));
 
         for (Map.Entry<ResourceLocation, Resource> entry : resources.entrySet()) {
@@ -57,7 +39,6 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
                 Map<String, AnimationDefinition> anims = VanillaAnimationParser.parse(new InputStreamReader(is));
                 if (anims != null) {
                     for (Map.Entry<String, AnimationDefinition> animEntry : anims.entrySet()) {
-                        // Save animation name (e.g. "zombie_attack1")
                         parsedAnimations.put(animEntry.getKey(), animEntry.getValue());
                     }
                 }
@@ -67,17 +48,5 @@ public class ClientMobAnimationRegistry implements ResourceManagerReloadListener
         }
 
         HackersAndSlashers.LOGGER.info("Loaded {} mob animations.", this.parsedAnimations.size());
-        
-        // Load legacy moves/mobs configs if present (fallback)
-        Map<ResourceLocation, Resource> configResources = resourceManager.listResources("moves/mobs", path -> path.getPath().endsWith(".json"));
-        for (Map.Entry<ResourceLocation, Resource> entry : configResources.entrySet()) {
-             try (InputStream is = entry.getValue().open()) {
-                 JsonObject json = JsonParser.parseReader(new InputStreamReader(is)).getAsJsonObject();
-                 MobAnimationConfig config = MobAnimationConfig.fromJson(json);
-                 configs.put(entry.getKey(), config);
-             } catch (Exception e) {
-                 // Ignore
-             }
-        }
     }
 }

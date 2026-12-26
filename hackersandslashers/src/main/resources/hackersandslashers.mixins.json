@@ -52,7 +52,6 @@
     "client.PlayerRendererFovMixin",
     "client.InventoryScreenMixin",
     "client.ItemRendererMixin",
-    "client.LivingEntityAnimationMixin",
     "client.LocalPlayerDropMixin",
     "client.LocalPlayerVisibilityMixin",
     "client.MobAnimationRendererMixin",

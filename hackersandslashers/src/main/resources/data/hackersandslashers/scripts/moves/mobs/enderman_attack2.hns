@@ -1,0 +1,11 @@
+move {
+    animation = "hackersandslashers:enderman_attack2"
+    weaponVfx = trail_slash_enderman
+    trailBones = ["left_arm"]
+    hitboxData {
+        visuals {
+            trailStart = [0.0, 1.0, 0.0]
+            trailEnd = [0.0, 2.0, 0.0]
+        }
+    }
+}

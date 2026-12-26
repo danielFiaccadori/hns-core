@@ -266,12 +266,7 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
             JsonObject json = HnsExtensionInterpreter.interpret(stream, fileLoc.toString());
             if (json == null) return;
 
-            String type = null;
-            if (json.has("type")) {
-                type = json.get("type").getAsString().toLowerCase();
-            } else if (json.has("assetType")) {
-                type = json.get("assetType").getAsString().toLowerCase();
-            }
+            String type = json.has("type") ? json.get("type").getAsString().toLowerCase() : null;
 
             if (type == null) return;
 
@@ -283,20 +278,13 @@ public class AssetLoader extends SimplePreparableReloadListener<AssetLoader.Prep
                 assetId = ResourceLocation.fromNamespaceAndPath(fileLoc.getNamespace(), simpleName);
             }
 
-            String base64Data = null;
-            if (json.has("data")) {
-                base64Data = json.get("data").getAsString();
-            } else if (json.has("sound_data")) {
-                base64Data = json.get("sound_data").getAsString();
-            } else if (json.has("texture_data")) {
-                base64Data = json.get("texture_data").getAsString();
-            }
+            String base64Data = json.has("data") ? json.get("data").getAsString() : null;
 
             if (base64Data != null && !base64Data.isBlank()) {
                 byte[] decoded = decodeBase64Safe(base64Data);
-                if ("sound".equals(type) || "audio".equals(type) || "ogg".equals(type)) {
+                if ("sound".equals(type)) {
                     prepared.sounds.put(assetId, decoded);
-                } else if ("texture".equals(type) || "image".equals(type) || "png".equals(type)) {
+                } else if ("texture".equals(type)) {
                     prepared.textures.put(assetId, decoded);
                 }
             }

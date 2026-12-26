@@ -203,7 +203,7 @@ public class DatapackValidatorHelper {
                 if (move == null) {
                     FancyLogger.recordDatapackError(category, ownerId.toString(),
                             "Step " + stepContext + " references missing move: " + step.moveId,
-                            "Ensure move definition exists in data/<namespace>/moves/" + step.moveId + ".json");
+                            "Ensure move definition exists in data/<namespace>/scripts/moves/" + step.moveId + ".hns");
                 }
             }
 

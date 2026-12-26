@@ -42,7 +42,6 @@ public abstract class ScriptableObject {
     protected final Map<String, Object> persistentVariables = new HashMap<>();
     protected final Set<String> publicVariables = new HashSet<>();
     protected final Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
-    protected final Map<String, Map<String, JsonObject>> events = new HashMap<>();
     protected transient Map<Class<? extends ScriptComponent>, ScriptComponent> components = new LinkedHashMap<>();
 
     public ScriptableObject() {
@@ -119,23 +118,8 @@ public abstract class ScriptableObject {
         return !this.eventBlocks.isEmpty();
     }
 
-    public Map<String, Map<String, JsonObject>> getEvents() {
-        return this.events;
-    }
-
-    public Map<String, Map<String, JsonObject>> events() {
-        return this.events;
-    }
-
     public boolean hasEvents() {
-        return !this.events.isEmpty() || !this.eventBlocks.isEmpty();
-    }
-
-    public Map<String, JsonObject> getEventActions(String eventName) {
-        if (eventName == null) {
-            return Collections.emptyMap();
-        }
-        return this.events.getOrDefault(eventName, Collections.emptyMap());
+        return !this.eventBlocks.isEmpty();
     }
 
     public void populateFromParsedScript(ParsedHnsScript script) {
@@ -156,25 +140,6 @@ public abstract class ScriptableObject {
         }
         if (script.eventBlocks() != null) {
             this.eventBlocks.putAll(script.eventBlocks());
-        }
-    }
-
-    public void parseEventsFromJson(JsonObject json) {
-        if (json == null || !json.has("events") || !json.get("events").isJsonObject()) {
-            return;
-        }
-        JsonObject eventsObj = json.getAsJsonObject("events");
-        for (String eventName : eventsObj.keySet()) {
-            if (eventsObj.get(eventName).isJsonObject()) {
-                JsonObject actionsObj = eventsObj.getAsJsonObject(eventName);
-                Map<String, JsonObject> actions = new HashMap<>();
-                for (String actionName : actionsObj.keySet()) {
-                    if (actionsObj.get(actionName).isJsonObject()) {
-                        actions.put(actionName, actionsObj.getAsJsonObject(actionName));
-                    }
-                }
-                this.events.put(eventName, actions);
-            }
         }
     }
 

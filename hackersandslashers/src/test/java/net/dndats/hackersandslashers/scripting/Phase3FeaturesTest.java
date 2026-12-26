@@ -161,7 +161,7 @@ public class Phase3FeaturesTest {
                             counter %= 4
                             text += "!"
 
-                            switch event.hitType {
+                            match event.hitType {
                                 "SLASH", "THRUST" {
                                     branch = "edged"
                                 }
@@ -227,6 +227,21 @@ public class Phase3FeaturesTest {
                 """;
         Assertions.assertThrows(HnsParseException.class,
                 () -> HnsExtensionParser.parseScript(badCompoundStatic, "bad_comp.hns"));
+
+        String legacySwitch = """
+                ability {
+                    setup { id = "testpack:legacy_switch" }
+                    events {
+                        onAttackHit {
+                            switch event.hitType {
+                                default { }
+                            }
+                        }
+                    }
+                }
+                """;
+        Assertions.assertThrows(HnsParseException.class,
+                () -> HnsExtensionParser.parseScript(legacySwitch, "legacy_switch.hns"));
     }
 
     @Test

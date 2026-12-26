@@ -88,7 +88,9 @@ public class HnsExtensionInterpreterTest {
                 }
                 """;
 
-        JsonObject json = HnsExtensionInterpreter.interpret(hnsScript, "fire_rune.hns");
+        ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(hnsScript, "fire_rune.hns");
+        Assertions.assertNotNull(parsed, "Parsed script should not be null");
+        JsonObject json = parsed.rootObject();
 
         Assertions.assertNotNull(json, "Parsed JsonObject should not be null");
         Assertions.assertEquals("Fire Rune", json.get("name").getAsString());
@@ -101,19 +103,9 @@ public class HnsExtensionInterpreterTest {
         JsonObject firstAbility = tooltipObj.getAsJsonArray("abilities").get(0).getAsJsonObject();
         Assertions.assertEquals("&cIgnition Strike", firstAbility.get("title").getAsString());
 
-        // Validate nested events
-        JsonObject events = json.getAsJsonObject("events");
-        Assertions.assertNotNull(events);
-        JsonObject on3AttackHit = events.getAsJsonObject("on3AttackHit");
+        var on3AttackHit = parsed.eventBlocks().get("on3AttackHit");
         Assertions.assertNotNull(on3AttackHit);
-
-        JsonObject igniteTarget = on3AttackHit.getAsJsonObject("igniteTarget");
-        Assertions.assertEquals(4, igniteTarget.get("duration").getAsInt());
-
-        JsonObject playSound = on3AttackHit.getAsJsonObject("playSound");
-        Assertions.assertEquals("minecraft:item.firecharge.use", playSound.get("sound").getAsString());
-        Assertions.assertEquals(0.8, playSound.get("volume").getAsDouble(), 0.001);
-        Assertions.assertEquals(1.2, playSound.get("pitch").getAsDouble(), 0.001);
+        Assertions.assertEquals(2, on3AttackHit.getStatements().size());
 
         // Validate dot notation
         JsonObject stances = json.getAsJsonObject("stances");
@@ -324,16 +316,9 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertEquals("minecraft:item.firecharge.use", parsed.staticVariables().get("hit_sound"));
         Assertions.assertEquals(5, parsed.staticVariables().get("hit_duration"));
 
-        JsonObject root = parsed.rootObject();
-        JsonObject soundAction = root.getAsJsonObject("events")
-                .getAsJsonObject("onAttackHit")
-                .getAsJsonObject("playSound");
-        Assertions.assertEquals("minecraft:item.firecharge.use", soundAction.get("sound").getAsString());
-
-        JsonObject igniteAction = root.getAsJsonObject("events")
-                .getAsJsonObject("onAttackHit")
-                .getAsJsonObject("igniteTarget");
-        Assertions.assertEquals(5, igniteAction.get("duration").getAsInt());
+        var onAttackHit = parsed.eventBlocks().get("onAttackHit");
+        Assertions.assertNotNull(onAttackHit);
+        Assertions.assertEquals(2, onAttackHit.getStatements().size());
     }
 
     @Test
@@ -813,7 +798,7 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertNotNull(basicSteps);
         Assertions.assertFalse(basicSteps.isEmpty());
         var firstStep = basicSteps.get(0);
-        Assertions.assertTrue(firstStep.events.containsKey("onAttackHit"));
+        Assertions.assertTrue(firstStep.getEventBlocks().containsKey("onAttackHit"));
 
         String stepEventsScript = """
                 fightstyle {
@@ -841,8 +826,8 @@ public class HnsExtensionInterpreterTest {
         Assertions.assertTrue(stepParsed.eventBlocks().isEmpty());
         FightStyle stepStyle = HnsObjectSchema.of(FightStyle.class).fromJson(stepParsed.rootObject());
         var step = stepStyle.moveset.onBasicAttack.get(0);
-        Assertions.assertTrue(step.events.containsKey("onAttackHit"));
-        Assertions.assertFalse(step.events.containsKey("onDefenseStart"));
+        Assertions.assertTrue(step.getEventBlocks().containsKey("onAttackHit"));
+        Assertions.assertFalse(step.getEventBlocks().containsKey("onDefenseStart"));
 
         String mixedScript = """
                 fightstyle {

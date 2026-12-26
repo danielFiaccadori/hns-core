@@ -1,0 +1,12 @@
+move {
+    animation = "hackersandslashers:warden_attack1"
+    weaponVfx = trail_slash_warden
+    trailBones = ["right_arm"]
+    hitboxData {
+        visuals {
+            trailStart = [0.0, 0.0, 0.0]
+            trailEnd = [0.0, 2.0, 0.0]
+            trailThickness = 0.5
+        }
+    }
+}

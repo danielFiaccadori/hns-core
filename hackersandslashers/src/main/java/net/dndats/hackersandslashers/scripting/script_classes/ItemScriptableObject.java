@@ -41,9 +41,6 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
             if (cleanKey.startsWith("set ")) {
                 cleanKey = cleanKey.substring(4).trim();
                 keySet = true;
-            } else if (cleanKey.startsWith("set:")) {
-                cleanKey = cleanKey.substring(4).trim();
-                keySet = true;
             }
 
             ResourceLocation attrId = ResourceLocation.parse(cleanKey);
@@ -53,7 +50,7 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
                 JsonObject obj = element.getAsJsonObject();
                 double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
                 String opStr = obj.has("operation") ? obj.get("operation").getAsString() : "add_value";
-                boolean isSet = keySet || "set".equalsIgnoreCase(opStr) || "override".equalsIgnoreCase(opStr);
+                boolean isSet = keySet || "set".equalsIgnoreCase(opStr);
                 AttributeModifier.Operation op = parseOperation(opStr);
                 EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
                 return new ScriptAttributeModifier(attrId, amount, op, slot, isSet);
@@ -66,7 +63,7 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
             ResourceLocation attrId = ResourceLocation.parse(obj.get("attribute").getAsString());
             double amount = obj.has("amount") ? obj.get("amount").getAsDouble() : 0.0;
             String opStr = obj.has("operation") ? obj.get("operation").getAsString() : "add_value";
-            boolean isSet = "set".equalsIgnoreCase(opStr) || "override".equalsIgnoreCase(opStr);
+            boolean isSet = "set".equalsIgnoreCase(opStr);
             AttributeModifier.Operation op = parseOperation(opStr);
             EquipmentSlotGroup slot = parseSlot(obj.has("slot") ? obj.get("slot").getAsString() : "mainhand");
             return new ScriptAttributeModifier(attrId, amount, op, slot, isSet);
@@ -75,9 +72,8 @@ public abstract class ItemScriptableObject extends CombatScriptableObject implem
         public static AttributeModifier.Operation parseOperation(String op) {
             if (op == null) return AttributeModifier.Operation.ADD_VALUE;
             return switch (op.toLowerCase()) {
-                case "add_multiplied_base", "multiply_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
-                case "add_multiplied_total", "multiply_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
-                case "set", "override" -> AttributeModifier.Operation.ADD_VALUE;
+                case "add_multiplied_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+                case "add_multiplied_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
                 default -> AttributeModifier.Operation.ADD_VALUE;
             };
         }

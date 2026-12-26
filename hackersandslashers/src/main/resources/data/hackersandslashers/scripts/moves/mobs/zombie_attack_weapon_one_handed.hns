@@ -1,0 +1,10 @@
+move {
+    animation = "hackersandslashers:zombie_attack_weapon_one_handed"
+    weaponVfx = trail_slash
+    hitboxData {
+        visuals {
+            trailStart = [0.0, 0.0, 0.0]
+            trailEnd = [0.0, 1.0, 0.0]
+        }
+    }
+}

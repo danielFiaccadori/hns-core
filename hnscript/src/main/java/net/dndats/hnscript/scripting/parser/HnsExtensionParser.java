@@ -2,7 +2,6 @@ package net.dndats.hnscript.scripting.parser;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import net.dndats.hnscript.api.HnsBootstrapManager;
@@ -145,12 +144,6 @@ public final class HnsExtensionParser {
                 throw error(ErrorCodeEnum.UNKNOWN_ROOT_TYPE, "Unknown root object type '" + rawType + "'. Supported types: " + ScriptDomainRegistry.formatSupportedRootTypes() + ".", declLine, declCol);
             }
 
-            skipWhitespaceAndComments(false);
-            if (pos < length && (peek() == '=' || peek() == ':')) {
-                advance(); // consume optional '=' or ':'
-                skipWhitespaceAndComments(false);
-            }
-
             if (pos >= length || peek() != '{') {
                 throw error(ErrorCodeEnum.EXPECTED_OPENING_BRACE, "Expected '{' block following root object declaration '" + rawType + "', but found '" + (pos < length ? peek() : "EOF") + "'");
             }
@@ -286,10 +279,6 @@ public final class HnsExtensionParser {
                         throw error(ErrorCodeEnum.EVENTS_NOT_ALLOWED, "'events' blocks are not allowed inside '" + this.currentRootType + "' definitions");
                     }
                     skipWhitespaceAndComments(false);
-                    if (pos < length && (peek() == '=' || peek() == ':')) {
-                        advance();
-                        skipWhitespaceAndComments(false);
-                    }
                     if (pos >= length || peek() != '{') {
                         throw error(ErrorCodeEnum.EXPECTED_OPENING_BRACE, "Expected '{' block following 'events'");
                     }
@@ -308,8 +297,8 @@ public final class HnsExtensionParser {
 
                 char next = peek();
                 JsonElement value;
-                if (next == '=' || next == ':') {
-                    advance(); // consume '=' or ':'
+                if (next == '=') {
+                    advance(); // consume '='
                     skipWhitespaceAndComments(false);
                     value = readValue();
                 } else if (next == '{') {
@@ -328,12 +317,12 @@ public final class HnsExtensionParser {
                 } else if (next == '[') {
                     value = readArrayBlock();
                 } else {
-                    throw error(ErrorCodeEnum.EXPECTED_ASSIGNMENT_OR_BLOCK, "Expected '=', ':', or '{' after key '" + key.name() + "', but found '" + next + "'");
+                    throw error(ErrorCodeEnum.EXPECTED_ASSIGNMENT_OR_BLOCK, "Expected '=', '{', or '[' after key '" + key.name() + "', but found '" + next + "'");
                 }
 
-                // Consume optional trailing semicolon or comma
+                // Consume optional comma inside inline blocks
                 skipWhitespaceAndComments(false);
-                if (pos < length && (peek() == ';' || peek() == ',')) {
+                if (pos < length && peek() == ',') {
                     advance();
                 }
 
@@ -358,10 +347,10 @@ public final class HnsExtensionParser {
             throw error(ErrorCodeEnum.RESERVED_IDENTIFIER, "Reserved identifier '" + varName + "' cannot be declared as a variable");
         }
         skipWhitespaceAndComments(false);
-        if (pos >= length || (peek() != '=' && peek() != ':')) {
+        if (pos >= length || peek() != '=') {
             throw error(ErrorCodeEnum.EXPECTED_ASSIGNMENT_OR_BLOCK, "Expected '=' after variable name '" + varName + "'");
         }
-        advance(); // consume '=' or ':'
+        advance(); // consume '='
         skipWhitespaceAndComments(false);
 
         int exprLine = this.line;
@@ -382,7 +371,7 @@ public final class HnsExtensionParser {
         }
 
         skipWhitespaceAndComments(false);
-        if (pos < length && (peek() == ';' || peek() == ',')) {
+        if (pos < length && peek() == ',') {
             advance();
         }
     }
@@ -407,8 +396,8 @@ public final class HnsExtensionParser {
             JsonObject blockVal = readObjectBlock();
             defaultValue = HnsParserHelper.jsonElementToJavaObject(blockVal);
             skipWhitespaceAndComments(false);
-        } else if (pos < length && (peek() == '=' || peek() == ':')) {
-            advance(); // consume '=' or ':'
+        } else if (pos < length && peek() == '=') {
+            advance(); // consume '='
             skipWhitespaceAndComments(false);
             int exprLine = this.line;
             int exprCol = this.col;
@@ -422,7 +411,7 @@ public final class HnsExtensionParser {
             defaultValue = HnsStringHelper.normalizeConstantValue(expr.evaluate(createCompileTimeContext(true)), exprSource);
             skipWhitespaceAndComments(false);
         }
-        if (pos < length && (peek() == ';' || peek() == ',')) {
+        if (pos < length && peek() == ',') {
             advance();
         }
         this.abilityParameters.put(paramName, defaultValue);
@@ -449,11 +438,6 @@ public final class HnsExtensionParser {
 
             ParsedKey eventKey = readKey();
             skipWhitespaceAndComments(false);
-            if (pos < length && (peek() == '=' || peek() == ':')) {
-                advance();
-                skipWhitespaceAndComments(false);
-            }
-
             if (pos >= length || peek() != '{') {
                 throw error(ErrorCodeEnum.EXPECTED_OPENING_BRACE, "Expected '{' block after event name '" + eventKey.name() + "'");
             }
@@ -478,88 +462,27 @@ public final class HnsExtensionParser {
             );
             if (registerRootBlocks) {
                 this.eventBlocks.put(eventKey.name(), scriptBlock);
-            }
-
-            // Populate legacy actions JsonObject for backwards compatibility and nested combo step recompilation
-            JsonObject legacyActions = new JsonObject();
-            if (!registerRootBlocks) {
-                legacyActions.addProperty(HNS_EVENT_SOURCE_KEY, eventBlock.content());
-                legacyActions.addProperty(HNS_EVENT_LINE_KEY, eventBlock.startLine());
-                legacyActions.addProperty(HNS_EVENT_COL_KEY, eventBlock.startCol());
+                eventsObj.add(eventKey.name(), new JsonObject());
+            } else {
+                JsonObject nestedEventMeta = new JsonObject();
+                nestedEventMeta.addProperty(HNS_EVENT_SOURCE_KEY, eventBlock.content());
+                nestedEventMeta.addProperty(HNS_EVENT_LINE_KEY, eventBlock.startLine());
+                nestedEventMeta.addProperty(HNS_EVENT_COL_KEY, eventBlock.startCol());
                 JsonObject symbolsObj = new JsonObject();
                 for (Map.Entry<String, String> symEntry : symbolTable.serializeVisibleKinds().entrySet()) {
                     symbolsObj.addProperty(symEntry.getKey(), symEntry.getValue());
                 }
-                legacyActions.add(HNS_EVENT_SYMBOLS_KEY, symbolsObj);
+                nestedEventMeta.add(HNS_EVENT_SYMBOLS_KEY, symbolsObj);
+                eventsObj.add(eventKey.name(), nestedEventMeta);
             }
-            for (ScriptStatement statement : scriptBlock.getStatements()) {
-                if (statement instanceof ScriptStatement.ActionStatement action) {
-                    JsonObject actionParams = new JsonObject();
-                    for (Map.Entry<String, ScriptExpression> entry : action.parameters().entrySet()) {
-                        JsonElement evaluated = evaluateStaticExpression(entry.getValue());
-                        if (evaluated != null && !evaluated.isJsonNull()) {
-                            actionParams.add(entry.getKey(), evaluated);
-                        }
-                    }
-                    legacyActions.add(action.actionName(), actionParams);
-                } else if (statement instanceof ScriptStatement.AssignmentStatement assign) {
-                    if (assign.expression() instanceof ScriptExpression.LiteralExpression lit) {
-                        Object litVal = lit.value();
-                        if (litVal instanceof Number n) legacyActions.addProperty(assign.variableName(), n);
-                        else if (litVal instanceof Boolean b) legacyActions.addProperty(assign.variableName(), b);
-                        else if (litVal != null) legacyActions.addProperty(assign.variableName(), String.valueOf(litVal));
-                    }
-                }
-            }
-            eventsObj.add(eventKey.name(), legacyActions);
 
             skipWhitespaceAndComments(false);
-            if (pos < length && (peek() == ';' || peek() == ',')) {
+            if (pos < length && peek() == ',') {
                 advance();
             }
         }
 
         throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'events' block; expected '}'", openLine, openCol);
-    }
-
-    private JsonElement evaluateStaticExpression(ScriptExpression expression) {
-        if (expression instanceof ScriptExpression.LiteralExpression lit) {
-            return ScriptStatement.ActionStatement.toJsonElement(lit.value());
-        }
-        if (expression instanceof ScriptExpression.VariableExpression varExpr) {
-            return ScriptStatement.ActionStatement.toJsonElement(this.staticVariables.get(varExpr.variableName()));
-        }
-        if (expression instanceof ScriptExpression.ArrayExpression arrExpr) {
-            JsonArray arr = new JsonArray();
-            for (ScriptExpression elem : arrExpr.elements()) {
-                JsonElement child = evaluateStaticExpression(elem);
-                if (!child.isJsonNull()) {
-                    arr.add(child);
-                }
-            }
-            return arr;
-        }
-        if (expression instanceof ScriptExpression.ObjectExpression objExpr) {
-            JsonObject obj = new JsonObject();
-            for (Map.Entry<String, ScriptExpression> entry : objExpr.entries().entrySet()) {
-                JsonElement child = evaluateStaticExpression(entry.getValue());
-                if (!child.isJsonNull()) {
-                    obj.add(entry.getKey(), child);
-                }
-            }
-            return obj;
-        }
-        if (expression instanceof ScriptExpression.InterpolatedStringExpression
-                || expression instanceof ScriptExpression.BinaryExpression
-                || expression instanceof ScriptExpression.UnaryExpression) {
-            try {
-                Object val = expression.evaluate(createCompileTimeContext(false));
-                return ScriptStatement.ActionStatement.toJsonElement(val);
-            } catch (Exception ignored) {
-                return JsonNull.INSTANCE;
-            }
-        }
-        return JsonNull.INSTANCE;
     }
 
     private ExtractedBlock extractBalancedBracesContent() throws HnsParseException {
@@ -626,7 +549,7 @@ public final class HnsExtensionParser {
             array.add(element);
 
             skipWhitespaceAndComments(false);
-            if (pos < length && (peek() == ',' || peek() == ';')) {
+            if (pos < length && peek() == ',') {
                 advance();
             }
         }
@@ -654,15 +577,6 @@ public final class HnsExtensionParser {
             skipWhitespaceAndComments(false);
             if (pos < length && peek() == '|' && peek(1) != '|') {
                 strVal = readFallbackChain(strVal);
-                skipWhitespaceAndComments(false);
-            }
-            if (pos < length && peek() == '{') {
-                JsonObject prefixedObj = readObjectBlock();
-                if (prefixedObj.has("id")) {
-                    throw error(ErrorCodeEnum.REDECLARED_ID_IN_BLOCK, "Cannot redeclare 'id' inside parameterized block for '" + strVal + "'");
-                }
-                prefixedObj.addProperty("id", strVal);
-                return prefixedObj;
             }
             return new JsonPrimitive(strVal);
         }

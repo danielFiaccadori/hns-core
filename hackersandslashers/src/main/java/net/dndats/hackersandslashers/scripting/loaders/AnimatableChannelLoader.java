@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.scripting.loaders;
 
 import net.dndats.hnscript.scripting.loaders.HnsScriptReloadListener;
+import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -131,9 +132,7 @@ public class AnimatableChannelLoader extends HnsScriptReloadListener {
 
     public static ResourceLocation resolveProfileId(ResourceLocation fileId, JsonObject rootObj) {
         String rawId = null;
-        if (rootObj.has("id") && rootObj.get("id").isJsonPrimitive()) {
-            rawId = rootObj.get("id").getAsString();
-        } else if (rootObj.has("setup") && rootObj.get("setup").isJsonObject()) {
+        if (rootObj.has("setup") && rootObj.get("setup").isJsonObject()) {
             JsonObject setup = rootObj.getAsJsonObject("setup");
             if (setup.has("id") && setup.get("id").isJsonPrimitive()) {
                 rawId = setup.get("id").getAsString();
@@ -162,7 +161,7 @@ public class AnimatableChannelLoader extends HnsScriptReloadListener {
                 if (json.isJsonObject()) {
                     JsonObject obj = json.getAsJsonObject();
                     ResourceLocation profileId = resolveProfileId(id, obj);
-                    AnimatableChannelProfile parsed = net.dndats.hnscript.scripting.reflection.HnsObjectSchema
+                    AnimatableChannelProfile parsed = HnsObjectSchema
                             .of(AnimatableChannelProfile.class)
                             .fromJson(obj, profileId);
                     loaded.put(profileId, parsed);

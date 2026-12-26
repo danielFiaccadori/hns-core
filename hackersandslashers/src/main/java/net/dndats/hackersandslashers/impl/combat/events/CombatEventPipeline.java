@@ -1,9 +1,7 @@
 package net.dndats.hackersandslashers.impl.combat.events;
 
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.impl.manager.CombatCadenceManager;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
@@ -13,12 +11,10 @@ import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.scripting.ast.ScriptEventBlock;
-import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.events.EventDomain;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.execution.HnsEventDispatcher;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
-import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.dndats.hnscript.utils.helper.ScriptIdHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -72,11 +68,6 @@ public final class CombatEventPipeline {
         }
         ItemStack activeWeapon = CombatEventContextBuilder.resolveActiveWeapon(player, weapon);
         CombatContext context = CombatEventContextBuilder.buildContext(player, target, activeWeapon, step, domain, eventParams);
-
-        Map<String, JsonObject> legacyActions = resolveLegacyActions(player, step, activeWeapon, domain, phase);
-        for (Map.Entry<String, JsonObject> actionEntry : legacyActions.entrySet()) {
-            ActionExecutor.executeAction(context, actionEntry.getKey(), actionEntry.getValue());
-        }
 
         dispatchRegisteredSources(player, target, activeWeapon, step, domain, phase, context, false);
         dispatchEventEmitters(player, target, activeWeapon, context, domain, phase, false);
@@ -300,36 +291,6 @@ public final class CombatEventPipeline {
         }
     }
 
-    public static Map<String, JsonObject> resolveLegacyActions(
-            @Nullable Player player,
-            @Nullable WeaponComboStep step,
-            @Nullable ItemStack weapon,
-            EventDomain domain,
-            EventPhase phase
-    ) {
-        Map<String, JsonObject> result = new HashMap<>();
-
-        if (step != null && step.events != null && !step.hasEventBlocks()) {
-            String stepKey = "step_" + (step.moveId != null ? step.moveId : "default");
-            collectMatchingActions(player, stepKey, step.events, domain, phase, result);
-        }
-
-        if (player != null) {
-            for (ResolvedEventSource source : CombatEventSourceRegistry.collectAllSources(player, weapon)) {
-                ScriptableObject owner = source.owner();
-                if (owner == null) {
-                    continue;
-                }
-                if (owner.hasEvents() && !owner.hasEventBlocks()) {
-                    collectMatchingActions(player, source.sourceKey(), owner.getEvents(), domain, phase, result);
-                }
-                collectAttachedAbilityActions(player, source.sourceKey(), owner, domain, phase, result);
-            }
-        }
-
-        return result;
-    }
-
     private static void dispatchSourceList(
             @Nullable Player player,
             @Nullable Entity target,
@@ -405,44 +366,5 @@ public final class CombatEventPipeline {
                 phase,
                 (trackerKey, everyCount, chance) -> CombatCadenceManager.testAndAdvance(player, trackerKey, everyCount, chance)
         );
-    }
-
-    private static void collectAttachedAbilityActions(
-            Player player,
-            String baseSourceKey,
-            ScriptableObject owner,
-            EventDomain domain,
-            EventPhase phase,
-            Map<String, JsonObject> accumulator
-    ) {
-        for (AbilitiesComponent.AbilityEntry entry : AbilitiesComponent.getAttachedEntries(owner)) {
-            Ability ability = entry.resolveActiveAbility();
-            if (ability != null && ability.isPassive() && ability.hasEvents() && !ability.hasEventBlocks()) {
-                ResourceLocation resolvedId = ability.getId() != null ? ability.getId() : entry.abilityId();
-                collectMatchingActions(player, baseSourceKey + ":" + resolvedId, ability.getEvents(), domain, phase, accumulator);
-            }
-        }
-    }
-
-    private static void collectMatchingActions(
-            @Nullable Player player,
-            String sourceKey,
-            Map<String, Map<String, JsonObject>> eventsMap,
-            EventDomain domain,
-            EventPhase phase,
-            Map<String, JsonObject> accumulator
-    ) {
-        for (Map.Entry<String, Map<String, JsonObject>> eventEntry : eventsMap.entrySet()) {
-            String eventKey = eventEntry.getKey();
-            CombatEventTrigger trigger = CombatEventParser.parse(eventKey);
-            if (trigger != null && trigger.matches(domain, phase)) {
-                String trackerKey = sourceKey + ":" + eventKey;
-                if (CombatCadenceManager.testAndAdvance(player, trackerKey, trigger.everyCount(), trigger.chance())) {
-                    if (eventEntry.getValue() != null) {
-                        accumulator.putAll(eventEntry.getValue());
-                    }
-                }
-            }
-        }
     }
 }

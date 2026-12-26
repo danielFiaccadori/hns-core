@@ -1,14 +1,11 @@
 package net.dndats.hackersandslashers.impl.combat.events;
 
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityHelper;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ActionExecutor;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.CombatContext;
 import net.dndats.hackersandslashers.scripting.components.AbilitiesComponent;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hnscript.scripting.ast.ActionParams;
 import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.loaders.EventEmitterLoader;
@@ -168,16 +165,6 @@ public final class ChargeEventDispatcher {
                     player, null, activeWeapon, step, CombatEventRegistry.CHARGE, extraParams
             );
 
-            Map<String, JsonObject> actions = CombatEventPipeline.resolveLegacyActions(
-                    player, step, activeWeapon, CombatEventRegistry.CHARGE, phase
-            );
-            for (Map.Entry<String, JsonObject> entry : actions.entrySet()) {
-                ActionExecutor.executeAction(context, entry.getKey(), entry.getValue());
-                if (CombatEventPipeline.isCurrentInputConsumed()) {
-                    return true;
-                }
-            }
-
             CombatEventPipeline.dispatchRegisteredSources(
                     player, null, activeWeapon, step, CombatEventRegistry.CHARGE, phase, context, true
             );
@@ -203,18 +190,6 @@ public final class ChargeEventDispatcher {
     ) {
         if (step == null) {
             return false;
-        }
-        Map<String, JsonObject> legacyActions = CombatEventPipeline.resolveLegacyActions(
-                player, step, activeWeapon, CombatEventRegistry.CHARGE, EventPhase.DURING
-        );
-        for (Map.Entry<String, JsonObject> entry : legacyActions.entrySet()) {
-            IntervalEventRunner.executeIntervalAction(
-                    combatContext, "step_" + entry.getKey(), entry.getKey(),
-                    ActionParams.fromJson(entry.getValue()), actionTimers, isInitial
-            );
-            if (CombatEventPipeline.isCurrentInputConsumed()) {
-                return true;
-            }
         }
         if (step.hasEventBlocks()) {
             Map<String, Object> fallbackStatics = CombatEventPipeline.collectWeaponBoundStatics(player, activeWeapon);
@@ -310,14 +285,6 @@ public final class ChargeEventDispatcher {
         }
         if (owner.hasEventBlocks()) {
             for (String key : owner.getEventBlocks().keySet()) {
-                CombatEventTrigger trigger = CombatEventParser.parse(key);
-                if (trigger != null && trigger.domain() == CombatEventRegistry.CHARGE) {
-                    return true;
-                }
-            }
-        }
-        if (owner.hasEvents()) {
-            for (String key : owner.getEvents().keySet()) {
                 CombatEventTrigger trigger = CombatEventParser.parse(key);
                 if (trigger != null && trigger.domain() == CombatEventRegistry.CHARGE) {
                     return true;

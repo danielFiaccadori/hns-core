@@ -169,18 +169,8 @@ public final class CombatGameplayActions {
         }
         double amount = params.getDouble("amount", 0.0);
 
-        AttributeModifier.Operation operation = AttributeModifier.Operation.ADD_VALUE;
-        Object opRaw = params.getRaw("operation");
-        if (opRaw instanceof Number n) {
-            int opInt = n.intValue();
-            if (opInt == 1) {
-                operation = AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
-            } else if (opInt == 2) {
-                operation = AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
-            }
-        } else if (opRaw != null) {
-            operation = ItemScriptableObject.ScriptAttributeModifier.parseOperation(String.valueOf(opRaw));
-        }
+        String opStr = params.getString("operation", "add_value");
+        AttributeModifier.Operation operation = ItemScriptableObject.ScriptAttributeModifier.parseOperation(opStr);
 
         ResourceLocation customId = null;
         if (idStr != null) {
@@ -252,13 +242,11 @@ public final class CombatGameplayActions {
         }
         int count = params.getInt("count", 1);
         boolean isPowerAttack = params.getBoolean("power", false);
-        int comboIndex = params.has("index") ? params.getInt("index", -1) : params.getInt("comboIndex", -1);
+        int comboIndex = params.getInt("index", -1);
 
         JsonObject stepObj = null;
-        if (params.has("attack") || params.has("step") || params.has("hitType")) {
-            ActionParams nestedStep = params.getObject("step");
-            JsonObject rawStep = nestedStep != null ? nestedStep.toJsonObject() : params.toJsonObject();
-            stepObj = rawStep.deepCopy();
+        if (params.has("attack") || params.has("hitType")) {
+            stepObj = params.toJsonObject().deepCopy();
             if (consumeInputOnSuccess && !stepObj.has("respectCooldown")) {
                 stepObj.addProperty("respectCooldown", true);
             }

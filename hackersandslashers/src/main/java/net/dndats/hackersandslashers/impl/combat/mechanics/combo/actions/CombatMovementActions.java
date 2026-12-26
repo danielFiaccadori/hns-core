@@ -312,11 +312,6 @@ public final class CombatMovementActions {
         } else if (strengthRaw instanceof Number n) {
             localZ = n.doubleValue();
             localY = 0.1;
-        } else if (params.has("vector")) {
-            double[] vec = CombatActionSupport.readVectorTuple(params, "vector", 0.0, 0.0, 0.0);
-            localX = vec[0];
-            localY = vec[1];
-            localZ = vec[2];
         }
 
         double resistance = ignoreResistance ? 1.0 : Math.max(0.0, 1.0 - livingTarget.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));

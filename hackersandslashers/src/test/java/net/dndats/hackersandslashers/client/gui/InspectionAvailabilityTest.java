@@ -59,7 +59,7 @@ public class InspectionAvailabilityTest {
         ResourceLocation runeId = ResourceLocation.parse("hackersandslashers:test_rune");
         RuneDefinition rune = new RuneDefinition(
                 runeId, AugmentType.RUNE, "Test Rune", 0xFFFFFF,
-                null, null, List.of(), List.of(), Map.of()
+                null, null, List.of(), List.of()
         );
         RuneDefinitionLoader.INSTANCE.runes.put(runeId, rune);
         Assertions.assertTrue(InspectionManager.hasAvailableSections(null));

@@ -38,7 +38,7 @@ ability {
                 intervalMs = 60
                 lifetimeMs = 180
                 minDistance = 0.45
-                alpha = 0.75
+                opacity = 0.75
             }
 
             if !event.isAttacking {

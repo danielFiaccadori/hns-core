@@ -1,0 +1,70 @@
+mob_modifiers {
+    setup {
+        priority = 10
+        modifiers = []
+    }
+
+    stances {
+        onStaggered = "hackersandslashers:zombie_stagger"
+        onLookAround = "hackersandslashers:zombie_look_around"
+    }
+
+    combat {
+        moveset {
+            unarmed = [
+                {
+                    attack = "hackersandslashers:mobs/zombie_attack"
+                    damageMultiplier = 1.0
+                    attackRange = 1.0
+                    knockbackMultiplier = 1.0
+                    attackMovespeedReduction {
+                        preAttack = 0.9
+                        duringAttack = 0.25
+                        postAttack = 0.0
+                    }
+                }
+            ]
+            oneHanded {
+                single = [
+                    {
+                        attack = "hackersandslashers:mobs/zombie_attack_weapon_one_handed"
+                        damageMultiplier = 1.0
+                        attackRange = 1.0
+                        knockbackMultiplier = 1.0
+                        attackMovespeedReduction {
+                            preAttack = 0.9
+                            duringAttack = 0.25
+                            postAttack = 0.0
+                        }
+                    }
+                ]
+                dual = [
+                    {
+                        attack = "hackersandslashers:mobs/zombie_attack_weapon_one_handed"
+                        damageMultiplier = 1.0
+                        attackRange = 1.0
+                        knockbackMultiplier = 1.0
+                        attackMovespeedReduction {
+                            preAttack = 0.9
+                            duringAttack = 0.25
+                            postAttack = 0.0
+                        }
+                    }
+                ]
+            }
+            twoHanded = [
+                {
+                    attack = "hackersandslashers:mobs/zombie_attack_weapon_one_handed"
+                    damageMultiplier = 1.0
+                    attackRange = 1.0
+                    knockbackMultiplier = 1.0
+                    attackMovespeedReduction {
+                        preAttack = 0.9
+                        duringAttack = 0.25
+                        postAttack = 0.0
+                    }
+                }
+            ]
+        }
+    }
+}

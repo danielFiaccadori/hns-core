@@ -31,7 +31,7 @@ public class MoveDefinitionLoader extends HnsScriptReloadListener {
 
     @Override
     protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
-        return resolveRelativeScriptId(fileLocation, "scripts/moves", "moves");
+        return resolveRelativeScriptId(fileLocation, "scripts/moves");
     }
 
     public static MoveDefinition getMove(String idString) {

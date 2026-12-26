@@ -101,7 +101,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     }
                     abilities = [
                         "hackersandslashers:parry",
-                        "hackersandslashers:test_param_slam" {
+                        hackersandslashers:test_param_slam {
                             attack = "hackersandslashers:custom_mace_slam"
                             damageMultiplier = 2.25
                         }
@@ -125,7 +125,7 @@ public class ParameterizedAbilityAndAttackInputTest {
         Assertions.assertNull(HnsExtensionInterpreter.interpretScript("""
                 combat_item {
                     abilities = [
-                        "hackersandslashers:parry" {
+                        hackersandslashers:parry {
                             id = "hackersandslashers:something_else"
                         }
                     ]
@@ -158,7 +158,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                         moveset {}
                     }
                     abilities = [
-                        "hackersandslashers:jump_attack" {
+                        hackersandslashers:jump_attack {
                             haste = 1.5
                             weaponVfx = "hackersandslashers:trail_smash"
                         }
@@ -180,7 +180,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                         itemCategory = "WEAPON"
                     }
                     abilities = [
-                        "hackersandslashers:jump_attack" {
+                        hackersandslashers:jump_attack {
                             haste = 1.5
                             weaponVfx = "hackersandslashers:trail_smash"
                         }
@@ -201,7 +201,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                     }
                     abilities = [
                         "hackersandslashers:parry",
-                        "hackersandslashers:jump_attack" {
+                        hackersandslashers:jump_attack {
                             damageMultiplier = 2.0
                         }
                     ]
@@ -300,7 +300,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                         itemCategory = "WEAPON"
                     }
                     abilities = [
-                        "hackersandslashers:custom_aerial" {
+                        hackersandslashers:custom_aerial {
                             attack = "hackersandslashers:sword_air"
                             damageMultiplier = 2.0
                         }
@@ -318,7 +318,7 @@ public class ParameterizedAbilityAndAttackInputTest {
                         itemCategory = "WEAPON"
                     }
                     abilities = [
-                        "hackersandslashers:custom_aerial" {
+                        hackersandslashers:custom_aerial {
                             attack = "hackersandslashers:mace_air"
                         }
                     ]

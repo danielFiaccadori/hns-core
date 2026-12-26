@@ -102,8 +102,6 @@ public class WeaponComboStep {
     @HnsProperty("isPowerAttack")
     public Boolean isPowerAttack = null;
 
-    public Map<String, Map<String, JsonObject>> events = new HashMap<>();
-
     @HnsProperty("events")
     private transient JsonObject rawEventsJson = null;
     public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
@@ -145,7 +143,6 @@ public class WeaponComboStep {
         resolved.respectCooldown = this.respectCooldown;
         resolved.isCrit = this.isCrit;
         resolved.isPowerAttack = this.isPowerAttack;
-        resolved.events = this.events;
         resolved.eventBlocks = this.eventBlocks;
 
         resolved.sounds = new HashMap<>();
@@ -181,7 +178,6 @@ public class WeaponComboStep {
         copy.respectCooldown = this.respectCooldown;
         copy.isCrit = this.isCrit;
         copy.isPowerAttack = this.isPowerAttack;
-        copy.events = this.events;
         copy.eventBlocks = this.eventBlocks;
         copy.sounds = new HashMap<>();
         if (this.sounds != null) {
@@ -267,7 +263,7 @@ public class WeaponComboStep {
         }
 
         if (this.rawEventsJson != null) {
-            ScriptNestedEventHelper.parseNestedEvents(this.rawEventsJson, this.events, getEventBlocks());
+            ScriptNestedEventHelper.parseNestedEvents(this.rawEventsJson, getEventBlocks());
         }
 
         if (this.hitType == null && this.moveId != null) {

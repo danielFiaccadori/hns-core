@@ -122,7 +122,7 @@ public final class ObjectConventionValidator {
                     "Augment of type '" + type + "' cannot declare abilities.",
                     "Move passive abilities to a RUNE augment.");
         }
-        if (!type.allowsEvents() && (!augment.getEvents().isEmpty() || !augment.getEventBlocks().isEmpty())) {
+        if (!type.allowsEvents() && !augment.getEventBlocks().isEmpty()) {
             sink.reportError("AUGMENT", idStr,
                     "Augment of type '" + type + "' cannot declare combat events.",
                     "Move reactive combat events to a RUNE augment.");

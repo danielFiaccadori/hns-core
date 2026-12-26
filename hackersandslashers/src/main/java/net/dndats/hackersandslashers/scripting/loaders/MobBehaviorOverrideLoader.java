@@ -28,13 +28,7 @@ public class MobBehaviorOverrideLoader extends HnsScriptReloadListener {
 
     @Override
     protected ResourceLocation resolveScriptId(ResourceLocation fileLocation, String baseDirectory) {
-        return resolveRelativeScriptId(
-                fileLocation,
-                "scripts/mob_behavior_override",
-                "scripts/mob_modifiers",
-                "mob_behavior_override",
-                "mob_modifiers"
-        );
+        return resolveRelativeScriptId(fileLocation, "scripts/mob_modifiers");
     }
 
     @Override

@@ -163,11 +163,6 @@ public class CombatItem extends ItemScriptableObject implements ItemTargetHelper
             }
         }
 
-        if (!this.events.isEmpty() || !fallback.events.isEmpty()) {
-            merged.events.putAll(fallback.events);
-            merged.events.putAll(this.events);
-        }
-
         if (this.id != null) {
             merged.setId(this.id);
         } else if (fallback.id != null) {

@@ -222,8 +222,8 @@ public class ItemHelper {
                 if (redirectedStyle.stances != null) {
                     redirectedItem.stances = redirectedStyle.stances;
                 }
-                if (!redirectedStyle.getEvents().isEmpty()) {
-                    redirectedItem.getEvents().putAll(redirectedStyle.getEvents());
+                if (!redirectedStyle.getEventBlocks().isEmpty()) {
+                    redirectedItem.getEventBlocks().putAll(redirectedStyle.getEventBlocks());
                 }
                 return redirectedItem;
             }

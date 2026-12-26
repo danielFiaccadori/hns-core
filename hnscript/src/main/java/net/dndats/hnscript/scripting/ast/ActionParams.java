@@ -142,43 +142,6 @@ public final class ActionParams {
         return null;
     }
 
-    @Nullable
-    public Double getFirstDouble(String... keys) {
-        for (String key : keys) {
-            Object val = getRaw(key);
-            if (val instanceof Number n) {
-                return n.doubleValue();
-            }
-            if (val instanceof String s) {
-                try {
-                    return Double.parseDouble(s.trim());
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        return null;
-    }
-
-    public boolean getFirstBoolean(boolean defaultValue, String... keys) {
-        for (String key : keys) {
-            if (has(key)) {
-                return getBoolean(key, defaultValue);
-            }
-        }
-        return defaultValue;
-    }
-
-    @Nullable
-    public String getFirstString(@Nullable String defaultValue, String... keys) {
-        for (String key : keys) {
-            Object val = getRaw(key);
-            if (val != null) {
-                return String.valueOf(val);
-            }
-        }
-        return defaultValue;
-    }
-
     public JsonObject toJsonObject() {
         if (this.cachedJson != null) {
             return this.cachedJson;

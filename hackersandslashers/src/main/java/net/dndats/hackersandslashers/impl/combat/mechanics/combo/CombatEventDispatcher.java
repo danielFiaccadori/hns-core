@@ -1,16 +1,13 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 
-import com.google.gson.JsonObject;
 import net.dndats.hackersandslashers.impl.combat.events.AttackEventDispatcher;
 import net.dndats.hackersandslashers.impl.combat.events.ChargeEventDispatcher;
 import net.dndats.hackersandslashers.impl.combat.events.CombatEventPipeline;
 import net.dndats.hackersandslashers.impl.combat.events.ImpactEventDispatcher;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
-import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.events.EventDomain;
 import net.dndats.hnscript.scripting.events.EventPhase;
 import net.dndats.hnscript.scripting.script_classes.ScriptableObject;
-import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -58,13 +55,6 @@ public class CombatEventDispatcher {
     public static void dispatch(Player player, Entity target, WeaponComboStep step, EventDomain domain, EventPhase phase) {
         ItemStack weapon = player != null ? player.getMainHandItem() : null;
         dispatch(player, target, weapon, step, domain, phase);
-    }
-
-    public static void dispatch(Player player, Entity target, WeaponComboStep step, String rawOrLegacyName) {
-        CombatEventTrigger trigger = CombatEventParser.parse(rawOrLegacyName);
-        if (trigger != null) {
-            dispatch(player, target, step, trigger.domain(), trigger.phase());
-        }
     }
 
     public static void dispatchImpact(
@@ -133,7 +123,7 @@ public class CombatEventDispatcher {
         return ChargeEventDispatcher.hasHoldListeners(player, weapon);
     }
 
-    public static boolean hasHoldListeners(@Nullable Player player, ItemStack weapon, @Nullable WeaponComboStep legacyStep) {
+    public static boolean hasHoldListeners(@Nullable Player player, ItemStack weapon, @Nullable WeaponComboStep step) {
         return ChargeEventDispatcher.hasHoldListeners(player, weapon);
     }
 
@@ -176,13 +166,5 @@ public class CombatEventDispatcher {
             Map<String, Object> extraParams
     ) {
         ChargeEventDispatcher.dispatchHoldTick(player, weapon, step, actionTimers, holdTicks, isInitial, extraParams);
-    }
-
-    public static Map<String, JsonObject> resolveActions(Player player, WeaponComboStep step, ItemStack weapon, EventDomain domain, EventPhase phase) {
-        return CombatEventPipeline.resolveLegacyActions(player, step, weapon, domain, phase);
-    }
-
-    public static Map<String, JsonObject> resolveActions(WeaponComboStep step, ItemStack weapon, EventDomain domain, EventPhase phase) {
-        return CombatEventPipeline.resolveLegacyActions(null, step, weapon, domain, phase);
     }
 }

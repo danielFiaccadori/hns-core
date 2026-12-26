@@ -356,11 +356,11 @@ public class AfterimageManager {
         double minDistance = params.has("minDistance")
                 ? Math.max(0.0D, params.get("minDistance").getAsDouble())
                 : Math.sqrt(MIN_SNAPSHOT_DIST_SQR);
-        float alpha = params.has("alpha")
-                ? Mth.clamp(params.get("alpha").getAsFloat(), 0.01f, 8.0f)
-                : (params.has("opacity") ? Mth.clamp(params.get("opacity").getAsFloat(), 0.01f, 8.0f) : 1.0f);
+        float opacity = params.has("opacity")
+                ? Mth.clamp(params.get("opacity").getAsFloat(), 0.01f, 8.0f)
+                : 1.0f;
 
-        trigger(player, durationTicks, color, type, intervalMs, lifetimeMs, minDistance, alpha);
+        trigger(player, durationTicks, color, type, intervalMs, lifetimeMs, minDistance, opacity);
     }
 
     public static void trigger(Player player, int durationTicks) {

@@ -198,12 +198,6 @@ public final class ScriptStatementParser {
             if (stmt != null) {
                 statements.add(stmt);
             }
-
-            // Consume optional trailing semicolon
-            skipWhitespaceAndComments();
-            if (pos < length && peek() == ';') {
-                advance();
-            }
         }
 
         return statements;
@@ -224,8 +218,8 @@ public final class ScriptStatementParser {
     private ScriptStatement parseSingleStatement() throws HnsParseException {
         if (isKeyword("if")) {
             return parseIfStatement();
-        } else if (isKeyword("switch") || isKeyword("match")) {
-            return parseSwitchStatement();
+        } else if (isKeyword("match")) {
+            return parseMatchStatement();
         } else if (isKeyword("return")) {
             return parseReturnStatement();
         } else if (isKeyword("repeatWhile")) {
@@ -243,19 +237,15 @@ public final class ScriptStatementParser {
         }
     }
 
-    private ScriptStatement parseSwitchStatement() throws HnsParseException {
-        if (isKeyword("switch")) {
-            advance(6);
-        } else {
-            advance(5); // match
-        }
+    private ScriptStatement parseMatchStatement() throws HnsParseException {
+        advance(5); // consume "match"
         skipWhitespaceAndComments();
 
         ScriptExpression selector = parseHeaderExpression();
         skipWhitespaceAndComments();
 
         if (pos >= length || peek() != '{') {
-            throw error(ErrorCodeEnum.INVALID_CONDITION_SYNTAX, "Expected '{' following switch expression");
+            throw error(ErrorCodeEnum.INVALID_CONDITION_SYNTAX, "Expected '{' following 'match' expression");
         }
         advance(); // consume '{'
 
@@ -267,7 +257,7 @@ public final class ScriptStatementParser {
             while (pos < length) {
                 skipWhitespaceAndComments();
                 if (pos >= length) {
-                    throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'switch' block; expected '}'");
+                    throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'match' block; expected '}'");
                 }
                 if (peek() == '}') {
                     advance(); // consume '}'
@@ -276,28 +266,20 @@ public final class ScriptStatementParser {
 
                 if (isKeyword("default")) {
                     if (defaultBranch != null) {
-                        throw error(ErrorCodeEnum.DUPLICATE_SWITCH_DEFAULT, "Duplicate 'default' branch in 'switch' statement");
+                        throw error(ErrorCodeEnum.DUPLICATE_SWITCH_DEFAULT, "Duplicate 'default' branch in 'match' statement");
                     }
                     advance(7);
                     skipWhitespaceAndComments();
-                    if (pos < length && peek() == ':') {
-                        advance();
-                        skipWhitespaceAndComments();
-                    }
                     if (pos >= length || peek() != '{') {
-                        throw error(ErrorCodeEnum.INVALID_CONDITION_SYNTAX, "Expected '{' after 'default' in 'switch' statement");
+                        throw error(ErrorCodeEnum.INVALID_CONDITION_SYNTAX, "Expected '{' after 'default' in 'match' statement");
                     }
                     advance(); // consume '{'
                     defaultBranch = parseNestedBlock();
                     if (pos >= length || peek() != '}') {
-                        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'switch' default branch; expected '}'");
+                        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'match' default branch; expected '}'");
                     }
                     advance(); // consume '}'
                 } else {
-                    if (isKeyword("case")) {
-                        advance(4);
-                        skipWhitespaceAndComments();
-                    }
                     List<ScriptExpression> matchExprs = new ArrayList<>();
                     boolean prevCommaMode = this.consumeCommasInWhitespace;
                     this.consumeCommasInWhitespace = false;
@@ -315,24 +297,20 @@ public final class ScriptStatementParser {
                     } finally {
                         this.consumeCommasInWhitespace = prevCommaMode;
                     }
-                    if (pos < length && peek() == ':') {
-                        advance();
-                        skipWhitespaceAndComments();
-                    }
                     if (pos >= length || peek() != '{') {
-                        throw error(ErrorCodeEnum.INVALID_CONDITION_SYNTAX, "Expected '{' after 'switch' case value(s)");
+                        throw error(ErrorCodeEnum.INVALID_CONDITION_SYNTAX, "Expected '{' after 'match' branch value(s)");
                     }
                     advance(); // consume '{'
                     List<ScriptStatement> caseBody = parseNestedBlock();
                     if (pos >= length || peek() != '}') {
-                        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'switch' case block; expected '}'");
+                        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'match' branch block; expected '}'");
                     }
                     advance(); // consume '}'
                     cases.add(new SwitchCase(matchExprs, caseBody));
                 }
 
                 skipWhitespaceAndComments();
-                if (pos < length && (peek() == ';' || peek() == ',')) {
+                if (pos < length && peek() == ',') {
                     advance();
                 }
             }
@@ -340,7 +318,7 @@ public final class ScriptStatementParser {
             this.blockDepth--;
         }
 
-        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'switch' block; expected '}'");
+        throw error(ErrorCodeEnum.UNCLOSED_BRACE, "Unclosed '{' in 'match' block; expected '}'");
     }
 
     private ScriptStatement parseIfStatement() throws HnsParseException {
@@ -472,12 +450,13 @@ public final class ScriptStatementParser {
                     break;
                 }
 
-                if (isKeyword("ticks") || isKeyword("delay")) {
+                if (isKeyword("ticks")) {
                     advance(5);
                     skipWhitespaceAndComments();
-                    if (pos < length && (peek() == '=' || peek() == ':')) {
-                        advance(); // consume '=' or ':'
+                    if (pos >= length || peek() != '=') {
+                        throw error(ErrorCodeEnum.EXPECTED_ASSIGNMENT_OR_BLOCK, "Expected '=' after 'ticks' in 'afterTicks'");
                     }
+                    advance(); // consume '='
                     skipWhitespaceAndComments();
                     ticksExpr = parseExpression();
                 } else {
@@ -488,7 +467,7 @@ public final class ScriptStatementParser {
                 }
 
                 skipWhitespaceAndComments();
-                if (pos < length && (peek() == ';' || peek() == ',')) {
+                if (pos < length && peek() == ',') {
                     advance();
                 }
             }
@@ -535,10 +514,10 @@ public final class ScriptStatementParser {
         }
         skipWhitespaceAndComments();
 
-        if (pos >= length || (peek() != '=' && peek() != ':')) {
+        if (pos >= length || peek() != '=') {
             throw error(ErrorCodeEnum.EXPECTED_ASSIGNMENT_OR_BLOCK, "Expected '=' after variable declaration '" + varName + "'");
         }
-        advance(); // consume '=' or ':'
+        advance(); // consume '='
         skipWhitespaceAndComments();
 
         ScriptExpression initExpr = parseExpression();
@@ -575,7 +554,7 @@ public final class ScriptStatementParser {
             return new CompoundAssignmentStatement(identifier, compoundOp, rhs);
         }
 
-        if (pos < length && (peek() == '=' || peek() == ':')) {
+        if (pos < length && peek() == '=') {
             validateWritableIdentifier(identifier);
             if (identifier.contains(".")) {
                 QualifiedVariableRef ref = requireWritableQualifiedVariable(identifier);
@@ -745,7 +724,7 @@ public final class ScriptStatementParser {
             return new ReturnStatement(null);
         }
         char next = peek();
-        if (next == '\n' || next == '\r' || next == ';' || next == ',' || next == '}' || next == '#'
+        if (next == '\n' || next == '\r' || next == ',' || next == '}' || next == '#'
                 || (next == '/' && (peek(1) == '/' || peek(1) == '*'))) {
             return new ReturnStatement(null);
         }
@@ -810,7 +789,7 @@ public final class ScriptStatementParser {
             }
             args.add(parseExpression());
             skipWhitespaceAndComments();
-            if (pos < length && (peek() == ',' || peek() == ';')) {
+            if (pos < length && peek() == ',') {
                 advance();
             }
         }
@@ -1031,15 +1010,9 @@ public final class ScriptStatementParser {
             return expr;
         }
 
-        // Quoted or triple-quoted string literal (optionally followed by '{ ... }' object overrides)
+        // Quoted or triple-quoted string literal
         if (c == '"' || c == '\'') {
-            ScriptExpression strExpr = parseStringExpression();
-            skipWhitespaceAndComments();
-            if (this.allowIdentObjectLiterals && strExpr instanceof LiteralExpression lit && lit.value() instanceof String idStr
-                    && pos < length && peek() == '{') {
-                return parsePrefixedObjectExpression(idStr);
-            }
-            return strExpr;
+            return parseStringExpression();
         }
 
         // Number literal (including negative numbers)
@@ -1221,7 +1194,7 @@ public final class ScriptStatementParser {
             }
             elements.add(parseExpression());
             skipWhitespaceAndComments();
-            if (pos < length && (peek() == ',' || peek() == ';')) {
+            if (pos < length && peek() == ',') {
                 advance();
             }
         }
@@ -1251,8 +1224,8 @@ public final class ScriptStatementParser {
 
             if (pos < length && peek() == '{') {
                 entries.put(paramKey, parseObjectLiteral());
-            } else if (pos < length && (peek() == '=' || peek() == ':')) {
-                advance(); // consume '=' or ':'
+            } else if (pos < length && peek() == '=') {
+                advance(); // consume '='
                 skipWhitespaceAndComments();
                 String prevKey = this.currentObjectParamKey;
                 this.currentObjectParamKey = paramKey;
@@ -1266,7 +1239,7 @@ public final class ScriptStatementParser {
             }
 
             skipWhitespaceAndComments();
-            if (pos < length && (peek() == ';' || peek() == ',')) {
+            if (pos < length && peek() == ',') {
                 advance();
             }
         }

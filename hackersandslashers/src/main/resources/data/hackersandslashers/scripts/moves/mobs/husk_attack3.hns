@@ -1,0 +1,12 @@
+move {
+    animation = "hackersandslashers:husk_attack3"
+    weaponSounds {
+        impact = [
+            {
+                sound = "hackersandslashers:zombie_bite"
+                pitch = 1.0
+                volume = 1.0
+            }
+        ]
+    }
+}

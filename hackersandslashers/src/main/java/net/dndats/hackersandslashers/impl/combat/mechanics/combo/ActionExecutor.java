@@ -9,8 +9,10 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.actions.CombatV
 import net.dndats.hackersandslashers.impl.combat.mechanics.vfx.DummyVfxEntity;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.scripting.ast.ActionParams;
+import net.dndats.hnscript.scripting.events.CombatEventTrigger;
 import net.dndats.hnscript.scripting.execution.HnsAnnotationManager;
 import net.dndats.hnscript.scripting.execution.ScriptActionRegistry;
+import net.dndats.hnscript.utils.helper.CombatEventParser;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -128,7 +130,11 @@ public class ActionExecutor {
         if (eventName == null) {
             return;
         }
-        CombatEventDispatcher.dispatch(player, target, step, eventName);
+        CombatEventTrigger parsed = CombatEventParser.parse(eventName);
+        if (parsed == null) {
+            return;
+        }
+        CombatEventDispatcher.dispatch(player, target, step, parsed.domain(), parsed.phase());
     }
 
     public static int resolveActionInterval(@Nullable ActionParams params) {

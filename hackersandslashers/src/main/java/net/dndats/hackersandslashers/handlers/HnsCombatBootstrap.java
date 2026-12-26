@@ -221,7 +221,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 new ActionParamSpec("intervalMs", "integer", "75", null),
                 new ActionParamSpec("lifetimeMs", "integer", "150", null),
                 new ActionParamSpec("minDistance", "number", "0.55", null),
-                new ActionParamSpec("alpha", "number", "1.0", null)
+                new ActionParamSpec("opacity", "number", "1.0", null)
         ));
         ScriptActionRegistry.registerActionParams("resetCooldown", List.of(
                 new ActionParamSpec("ability", "string", null, null),

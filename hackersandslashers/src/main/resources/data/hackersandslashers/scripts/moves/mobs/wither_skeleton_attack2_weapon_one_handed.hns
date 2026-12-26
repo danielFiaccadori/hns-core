@@ -1,0 +1,13 @@
+move {
+    animation = "hackersandslashers:wither_skeleton_attack2_weapon_one_handed"
+    weaponVfx = trail_slash_wither_skeleton
+    hitboxData {
+        visuals {
+            trailStart = [0.0, 0.0, 0.0]
+            trailEnd = [0.0, 1.0, 0.0]
+        }
+    }
+    weaponSounds {
+        swing = ["hackersandslashers:metal_medium_swing"]
+    }
+}

@@ -134,13 +134,13 @@ public class VfxRenderParameters {
     }
 
     public static VfxRenderParameters fromBlockJson(@Nullable JsonObject obj, VfxRenderParameters base) {
-        VfxRenderParameters fallback = base != null ? base : defaults();
+        VfxRenderParameters parent = base != null ? base : defaults();
         if (obj == null) {
-            return fallback;
+            return parent;
         }
 
-        String channelsId = fallback.channelsId;
-        AnimatableChannelProfile inlineChannels = fallback.inlineChannels;
+        String channelsId = parent.channelsId;
+        AnimatableChannelProfile inlineChannels = parent.inlineChannels;
         if (obj.has("channels")) {
             JsonElement chEl = obj.get("channels");
             if (chEl.isJsonPrimitive()) {
@@ -157,54 +157,52 @@ public class VfxRenderParameters {
                 AnimatableChannelProfile parsedInline = HnsComponentSchema.of(AnimatableChannelProfile.class)
                         .instantiateAndPopulate(chObj, null);
                 if (parsedInline != null && !parsedInline.isEmpty()) {
-                    inlineChannels = fallback.inlineChannels != null
-                            ? fallback.inlineChannels.mergeWith(parsedInline)
+                    inlineChannels = parent.inlineChannels != null
+                            ? parent.inlineChannels.mergeWith(parsedInline)
                             : parsedInline;
                 }
             }
         }
 
-        VfxTransparencyModifier modifier = fallback.transparencyModifier;
+        VfxTransparencyModifier modifier = parent.transparencyModifier;
         if (obj.has("transparencyModifier") && obj.get("transparencyModifier").isJsonPrimitive()) {
             modifier = VfxTransparencyModifier.fromString(
-                    obj.get("transparencyModifier").getAsString(), fallback.transparencyModifier
+                    obj.get("transparencyModifier").getAsString(), parent.transparencyModifier
             );
         }
 
-        float opacity = fallback.opacity;
+        float opacity = parent.opacity;
         if (obj.has("opacity") && obj.get("opacity").isJsonPrimitive()) {
             opacity = obj.get("opacity").getAsFloat();
-        } else if (obj.has("alpha") && obj.get("alpha").isJsonPrimitive()) {
-            opacity = obj.get("alpha").getAsFloat();
         }
 
         boolean cull = obj.has("cull") && obj.get("cull").isJsonPrimitive()
                 ? obj.get("cull").getAsBoolean()
-                : fallback.cull;
+                : parent.cull;
 
         boolean textureSmoothing = obj.has("textureSmoothing") && obj.get("textureSmoothing").isJsonPrimitive()
                 ? obj.get("textureSmoothing").getAsBoolean()
-                : fallback.textureSmoothing;
+                : parent.textureSmoothing;
 
         float fadeIn = obj.has("fadeIn") && obj.get("fadeIn").isJsonPrimitive()
                 ? obj.get("fadeIn").getAsFloat()
-                : fallback.fadeIn;
+                : parent.fadeIn;
 
         float fadeOut = obj.has("fadeOut") && obj.get("fadeOut").isJsonPrimitive()
                 ? obj.get("fadeOut").getAsFloat()
-                : fallback.fadeOut;
+                : parent.fadeOut;
 
         float startScale = obj.has("startScale") && obj.get("startScale").isJsonPrimitive()
                 ? obj.get("startScale").getAsFloat()
-                : fallback.startScale;
+                : parent.startScale;
 
         float endScale = obj.has("endScale") && obj.get("endScale").isJsonPrimitive()
                 ? obj.get("endScale").getAsFloat()
-                : fallback.endScale;
+                : parent.endScale;
 
         TrailColor color = obj.has("color") && !obj.get("color").isJsonNull()
                 ? HnsComponentSchema.of(TrailColor.class).instantiateFromElement(obj.get("color"), null, null)
-                : fallback.color;
+                : parent.color;
 
         return new VfxRenderParameters(
                 channelsId, inlineChannels, modifier, opacity, cull, textureSmoothing,

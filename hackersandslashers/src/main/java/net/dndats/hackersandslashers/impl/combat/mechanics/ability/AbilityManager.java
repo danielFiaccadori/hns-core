@@ -154,14 +154,6 @@ public final class AbilityManager {
         if (resolved != null) {
             return tryActivateAbility(player, resolved, triggerParams);
         }
-
-        // Preserve legacy unscripted Ultimate fallback when no custom ultimate is attached
-        if ("ultimate".equalsIgnoreCase(keybind.trim())
-                && !isUltimateActive(player)
-                && StyleResourceHelper.getStylePoints(player) >= StyleResourceHelper.getMaxStylePoints()) {
-            setUltimateState(player, true);
-            return true;
-        }
         return false;
     }
 

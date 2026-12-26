@@ -1,0 +1,18 @@
+mob_modifiers {
+    setup {
+        priority = 10
+        modifiers = []
+    }
+
+    combat {
+        attackRange = 2.5
+        moveset = [
+            {
+                attack = "hackersandslashers:mobs/enderman_attack1"
+            },
+            {
+                attack = "hackersandslashers:mobs/enderman_attack2"
+            }
+        ]
+    }
+}

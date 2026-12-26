@@ -57,7 +57,7 @@ public final class HnsSchemaExporter {
 
     private static final List<String> LANGUAGE_KEYWORDS = List.of(
             "setup", "events", "var", "static", "local", "persistent", "param",
-            "public", "private", "if", "else", "switch", "default", "return",
+            "public", "private", "if", "else", "match", "default", "return",
             "afterTicks", "repeatWhile", "onEveryInteraction", "stopWhen",
             "at", "for", "optional", "true", "false", "null"
     );

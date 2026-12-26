@@ -387,8 +387,6 @@ public class TrailColor implements ScriptComponent {
             }
             if (obj.has("next") && !obj.get("next").isJsonNull()) {
                 next = parseNode(obj.get("next"));
-            } else if (obj.has("then") && !obj.get("then").isJsonNull()) {
-                next = parseNode(obj.get("then"));
             }
         }
 

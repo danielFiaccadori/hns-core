@@ -72,13 +72,12 @@ public class SynergyData {
     @HnsProperty("events")
     private transient JsonObject rawEventsJson = null;
 
-    public Map<String, Map<String, JsonObject>> events = new HashMap<>();
     public transient Map<String, ScriptEventBlock> eventBlocks = new HashMap<>();
 
     @HnsPostLoad
     private void onLoad() {
         if (this.rawEventsJson != null) {
-            ScriptNestedEventHelper.parseNestedEvents(this.rawEventsJson, this.events, this.eventBlocks);
+            ScriptNestedEventHelper.parseNestedEvents(this.rawEventsJson, this.eventBlocks);
         }
         if (this.visualTransform != null) {
             if (this.scale == null && this.visualTransform.getScale() != null) {
@@ -150,9 +149,6 @@ public class SynergyData {
             merged.tooltipData = mergeTooltip(this.tooltip, merged.tooltipData);
         }
 
-        if (!this.events.isEmpty()) {
-            merged.getEvents().putAll(this.events);
-        }
         if (!this.eventBlocks.isEmpty()) {
             merged.getEventBlocks().putAll(this.eventBlocks);
         }
@@ -167,9 +163,6 @@ public class SynergyData {
                 }
                 if (style.moveset != null && !style.moveset.isEmpty()) {
                     merged.moveset = merged.moveset != null ? style.moveset.mergeWith(merged.moveset) : style.moveset;
-                }
-                if (!style.getEvents().isEmpty()) {
-                    merged.getEvents().putAll(style.getEvents());
                 }
                 if (!style.getEventBlocks().isEmpty()) {
                     merged.getEventBlocks().putAll(style.getEventBlocks());

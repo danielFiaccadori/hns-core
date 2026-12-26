@@ -1,0 +1,76 @@
+mob_modifiers {
+    setup {
+        priority = 10
+        modifiers = []
+    }
+
+    combat {
+        moveset {
+            unarmed = [
+                {
+                    attack = "hackersandslashers:mobs/zombie_attack"
+                    damageMultiplier = 1.0
+                    attackRange = 1.0
+                    knockbackMultiplier = 1.0
+                    attackMovespeedReduction {
+                        preAttack = 0.9
+                        duringAttack = 0.25
+                        postAttack = 0.0
+                    }
+                }
+            ]
+            oneHanded {
+                single = [
+                    {
+                        attack = "hackersandslashers:mobs/wither_skeleton_attack1_weapon_one_handed"
+                        damageMultiplier = 1.0
+                        attackRange = 1.0
+                        knockbackMultiplier = 1.0
+                        attackMovespeedReduction {
+                            preAttack = 0.9
+                            duringAttack = 0.25
+                            postAttack = 0.0
+                        }
+                    },
+                    {
+                        attack = "hackersandslashers:mobs/wither_skeleton_attack2_weapon_one_handed"
+                        damageMultiplier = 1.0
+                        attackRange = 1.0
+                        knockbackMultiplier = 1.0
+                        attackMovespeedReduction {
+                            preAttack = 0.9
+                            duringAttack = 0.25
+                            postAttack = 0.0
+                        }
+                    }
+                ]
+                dual = [
+                    {
+                        attack = "hackersandslashers:mobs/wither_skeleton_attack1_weapon_one_handed"
+                        damageMultiplier = 1.0
+                        attackRange = 1.0
+                        knockbackMultiplier = 1.0
+                        attackMovespeedReduction {
+                            preAttack = 0.9
+                            duringAttack = 0.25
+                            postAttack = 0.0
+                        }
+                    }
+                ]
+            }
+            twoHanded = [
+                {
+                    attack = "hackersandslashers:mobs/wither_skeleton_attack1_weapon_one_handed"
+                    damageMultiplier = 1.0
+                    attackRange = 1.0
+                    knockbackMultiplier = 1.0
+                    attackMovespeedReduction {
+                        preAttack = 0.9
+                        duringAttack = 0.25
+                        postAttack = 0.0
+                    }
+                }
+            ]
+        }
+    }
+}
