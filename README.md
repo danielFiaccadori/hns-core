@@ -47,7 +47,7 @@ Also, there is a **VSCode extension** to help you with autocompletion and sugges
 
 ## How Hackers 'n Slashers architecture works, and how to find what you want to see (and also some HnScript implementations for reference)
 
-The mod uses a manager/handler architecture, supported by multiple helper classes. In the majority of the repository, you can locate implementations like this:
+The mod uses a manager/handler architecture, supported by multiple helper classes. In the majority of the repository, you can locate implementations like this(per example, in the stealth mechanic):
 
 **Stealth Manager**: manages the center logic of the stealth system<br>
 **Stealth Helper**: stores math and other helper methods to not bloat the manager class with calculation and math methods<br>
