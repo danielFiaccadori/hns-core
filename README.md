@@ -18,6 +18,15 @@
 
 You can freely contribute to the mod, and any help is very appreciated <3
 
+## How to Contribute
+
+1. **Fork** the repository.
+2. **Create a new branch** from `the most recent (beta or release) version` for your change (please, do not work directly on the base branch):
+   - `fix/<short-description>` for bug fixes
+   - `feat/<short-description>` for features
+3. Make your changes and test them locally
+4. Open a **Pull Request** pointing to the `same target branch` of this repository, explaining what changed and why
+
 Just stay aware of some points to maintain the architecture pattern and the quality of the mod:
 
 - I'll not merge new mechanics, the only things you're allowed to contribute are on the improvement of the existing features. New full mechanics should be suggested at [our Discord](https://discord.gg/ttGCd34uku) and discussed with the community
