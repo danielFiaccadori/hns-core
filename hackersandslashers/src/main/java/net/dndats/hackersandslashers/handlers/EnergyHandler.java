@@ -1,9 +1,7 @@
 package net.dndats.hackersandslashers.handlers;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.resources.ResourceTickManager;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hnscript.utils.FancyLogger;
 import net.minecraft.world.entity.player.Player;
@@ -28,21 +26,12 @@ public class EnergyHandler {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         try {
             Player player = event.getEntity();
-            if (player.level().isClientSide()) return;
-
-            boolean isCharging = player.getPersistentData().getBoolean("hns_is_charging");
-
-            if (!isCharging) {
-                float regen = EnergyHelper.calculateRegenPerTick(player);
-
-                if (regen > 0) {
-                    EnergyHelper.restoreAdditionalEnergy(player, regen, false);
-                }
+            if (player.level().isClientSide()) {
+                return;
             }
-            ResourceTickManager.tickCustomResources(player);
+            ResourceTickManager.tickResources(player);
         } catch (Exception e) {
             FancyLogger.log(e);
         }
     }
-
 }

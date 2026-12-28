@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class PhaseCArchitectureGeneralizationTest {
+public class ScriptDomainArchitectureTest {
 
     private Map<ResourceLocation, MoveDefinition> savedMoves;
 
@@ -52,7 +52,7 @@ public class PhaseCArchitectureGeneralizationTest {
         List<ScriptDomainDescriptor> descriptors = ScriptDomainRegistry.getAllDescriptors();
         Assertions.assertEquals(13, descriptors.size());
         Assertions.assertEquals("animatable_channel", descriptors.get(0).canonicalRootType());
-        Assertions.assertEquals("resource", descriptors.get(1).canonicalRootType());
+        Assertions.assertEquals("combat_item", descriptors.get(1).canonicalRootType());
 
         for (ScriptDomainDescriptor descriptor : descriptors) {
             Assertions.assertNotNull(descriptor.loader(), "Loader missing for " + descriptor.canonicalRootType());
@@ -147,9 +147,9 @@ public class PhaseCArchitectureGeneralizationTest {
         });
 
         Assertions.assertEquals(Set.of(
-                "animatable_channel", "resource", "combat_item", "mob_modifiers",
+                "animatable_channel", "combat_item", "mob_modifiers",
                 "move", "fightstyle", "weapon_vfx", "sound_effect", "player_vfx", "world_vfx",
-                "augment", "ability", "event_emitter"
+                "augment", "artifact", "ability", "event_emitter"
         ), ScriptDomainRegistry.getAllDescriptors().stream()
                 .map(ScriptDomainDescriptor::canonicalRootType)
                 .collect(Collectors.toSet()));

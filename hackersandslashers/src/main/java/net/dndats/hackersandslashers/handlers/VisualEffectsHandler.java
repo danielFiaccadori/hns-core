@@ -3,6 +3,8 @@ package net.dndats.hackersandslashers.handlers;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.vfx.VisualEffectCommand;
 import net.dndats.hackersandslashers.client.effects.vfx.VisualEffectsManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ProjectileTrailSystem;
+import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,6 +23,8 @@ public class VisualEffectsHandler {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        TrailSystem.onRenderLevel(event);
+        ProjectileTrailSystem.onRenderLevel(event);
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             VisualEffectsManager.renderWorld(event);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {

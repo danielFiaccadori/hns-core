@@ -4,20 +4,18 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.gui.ClientHudLayoutManager;
 import net.dndats.hackersandslashers.client.gui.ClientResourceHudManager;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
-import net.dndats.hackersandslashers.config.ClientConfig;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
-import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry.HudResourceEntry;
 import net.dndats.hackersandslashers.impl.combat.resources.ResourceHudLayoutHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.ResourceHudLayoutHelper.BarLayout;
 import net.dndats.hackersandslashers.impl.combat.resources.ResourceHudLayoutHelper.PillsLayout;
 import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProviders;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
-import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
-import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
+import net.dndats.hnscript.api.resources.ResourceHudStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -30,6 +28,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 @OnlyIn(Dist.CLIENT)
@@ -54,8 +53,8 @@ public final class ResourceHudRenderer {
             return;
         }
 
-        List<HudResourceEntry> entries = CombatResourceRegistry.getVisibleHudEntries();
-        if (entries.isEmpty()) {
+        List<ICombatResourceProvider> providers = CombatResourceRegistry.getVisibleHudResources();
+        if (providers.isEmpty()) {
             return;
         }
 
@@ -64,87 +63,89 @@ public final class ResourceHudRenderer {
         int width = (int) (window.getScreenWidth() / scale);
         int height = (int) (window.getScreenHeight() / scale);
 
-        int offsetX = ClientConfig.ENERGY_BAR_OFFSET_X.get();
-        int offsetY = ClientConfig.ENERGY_BAR_OFFSET_Y.get();
-
-        int startX = (width / 2) + offsetX;
-        int cursorY = height + offsetY;
-
         boolean hasBubbles = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
-        boolean isNearVanillaPosition = Math.abs(offsetX - 10) < 40 && Math.abs(offsetY - (-48)) < 30;
-        if (hasBubbles && isNearVanillaPosition) {
-            cursorY -= 10;
-        }
-
         boolean isStaggered = player.hasEffect(ModMobEffects.STAGGER);
         boolean hasHunger = player.hasEffect(MobEffects.HUNGER);
+        Map<ResourceLocation, int[]> savedOffsets = ClientHudLayoutManager.loadSavedOffsets();
         GuiGraphics gui = event.getGuiGraphics();
 
-        boolean firstVisibleRow = true;
-        int topEdgeY = cursorY;
+        int defaultY = ClientHudLayoutManager.DEFAULT_RESOURCE_OFFSET_Y;
 
-        for (HudResourceEntry entry : entries) {
-            ResourceLocation id = entry.id();
-            ResourceHudConfig cfg = entry.hudConfig();
+        for (ICombatResourceProvider provider : providers) {
+            ResourceLocation id = provider.getId();
+            ResourceHudStyle style = provider.getHudStyle();
+            int rowHeight = ResourceHudLayoutHelper.getHeightForStyle(style);
+            if (id == null || rowHeight <= 0) {
+                continue;
+            }
+
+            int[] saved = savedOffsets.get(id);
+            int offsetX = saved != null ? saved[0] : ClientHudLayoutManager.DEFAULT_RESOURCE_OFFSET_X;
+            int offsetY = saved != null ? saved[1] : defaultY;
+            defaultY -= (rowHeight + ResourceHudLayoutHelper.HUD_ROW_GAP + 4);
+
             double current = CombatResourceHelper.getCurrent(player, id.toString());
             double max = CombatResourceHelper.getMax(player, id.toString());
+            boolean isEnergy = VanillaResourceProviders.ENERGY_ID.equals(id);
 
-            boolean energyLinked = isEnergyLinked(id);
-            float alpha = ClientResourceHudManager.updateAndGetAlpha(
-                    id, current, max, cfg, energyLinked && isStaggered
-            );
+            float alpha = ClientResourceHudManager.updateAndGetAlpha(id, current, max, isEnergy && isStaggered);
             if (alpha <= 0.001f) {
                 continue;
             }
 
-            int rowHeight = ResourceHudLayoutHelper.getHeightForType(cfg.type());
-            if (rowHeight <= 0) {
-                continue;
+            int drawX = (width / 2) + offsetX;
+            int drawY = height + offsetY;
+            boolean nearVanillaBubbles = Math.abs(offsetX - 10) < 40 && offsetY > -65 && offsetY < -20;
+            if (hasBubbles && nearVanillaBubbles) {
+                drawY -= 10;
             }
 
-            int rowBaseY;
-            if (firstVisibleRow) {
-                rowBaseY = topEdgeY;
-                firstVisibleRow = false;
-            } else {
-                int advance = Math.max(1, Math.round((rowHeight + ResourceHudLayoutHelper.HUD_ROW_GAP) * alpha));
-                rowBaseY = topEdgeY - advance;
-                topEdgeY = rowBaseY;
-            }
-
-            int shakeX = 0;
-            int shakeY = 0;
-            if (energyLinked && isStaggered) {
+            if (isEnergy && isStaggered) {
                 int[] shake = computeStaggerShake();
-                shakeX = shake[0];
-                shakeY = shake[1];
+                drawX += shake[0];
+                drawY += shake[1];
             }
 
-            float r = cfg.redFactor();
-            float g = cfg.greenFactor();
-            float b = cfg.blueFactor();
-            if (energyLinked) {
-                if (isStaggered) {
-                    r = 1.0f;
-                    g = 0.2f;
-                    b = 0.2f;
-                } else if (hasHunger) {
-                    r = 0.6f;
-                    g = 0.8f;
-                    b = 0.6f;
-                }
-            }
+            renderProvider(gui, drawX, drawY, provider, current, max, alpha, isEnergy && isStaggered, isEnergy && hasHunger);
+        }
+    }
 
-            int drawX = startX + shakeX;
-            int drawY = rowBaseY + shakeY;
+    public static void renderPreview(GuiGraphics gui, int x, int y, ICombatResourceProvider provider) {
+        double max = provider.getMax(null);
+        double previewValue = max > 0.0 ? max * 0.9 : 9.0;
+        renderProvider(gui, x, y, provider, previewValue, max, 1.0f, false, false);
+    }
 
-            switch (cfg.type()) {
-                case BAR -> renderBar(gui, drawX, drawY, current, max, r, g, b, alpha, energyLinked && isStaggered);
-                case PILLS -> renderPills(gui, drawX, drawY, current, max, cfg, r, g, b, alpha, energyLinked && isStaggered);
-                case NONE -> {
-                    continue;
-                }
-            }
+    private static void renderProvider(
+            GuiGraphics gui,
+            int drawX,
+            int drawY,
+            ICombatResourceProvider provider,
+            double current,
+            double max,
+            float alpha,
+            boolean staggeredTint,
+            boolean hungerTint
+    ) {
+        int rgb = provider.getHudColor();
+        float r = ((rgb >> 16) & 0xFF) / 255.0f;
+        float g = ((rgb >> 8) & 0xFF) / 255.0f;
+        float b = (rgb & 0xFF) / 255.0f;
+
+        if (staggeredTint) {
+            r = 1.0f;
+            g = 0.2f;
+            b = 0.2f;
+        } else if (hungerTint) {
+            r = 0.6f;
+            g = 0.8f;
+            b = 0.6f;
+        }
+
+        switch (provider.getHudStyle()) {
+            case BAR -> renderBar(gui, drawX, drawY, current, max, r, g, b, alpha, staggeredTint);
+            case PILLS -> renderPills(gui, drawX, drawY, current, max, r, g, b, alpha, staggeredTint);
+            case NONE -> {}
         }
     }
 
@@ -168,13 +169,8 @@ public final class ResourceHudRenderer {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
 
-        if (staggeredTint) {
-            gui.setColor(1.0f, 0.2f, 0.2f, alpha);
-        } else {
-            gui.setColor(1.0f, 1.0f, 1.0f, alpha);
-        }
+        gui.setColor(1.0f, staggeredTint ? 0.2f : 1.0f, staggeredTint ? 0.2f : 1.0f, alpha);
 
-        // Frame layer (untinted black chevron segments overlapping cleanly at 1px shared divider)
         for (int i = 0; i < layout.segmentCount(); i++) {
             CombatHudHelper.drawThreeSlice(
                     gui,
@@ -190,7 +186,6 @@ public final class ResourceHudRenderer {
             );
         }
 
-        // Colored fill layer clipped proportionally from right to left
         if (layout.filledPixels() > 0) {
             int barRight = startX + layout.totalWidth();
             int fillLeft = barRight - layout.filledPixels();
@@ -229,16 +224,13 @@ public final class ResourceHudRenderer {
             int posY,
             double current,
             double max,
-            ResourceHudConfig cfg,
             float r,
             float g,
             float b,
             float alpha,
             boolean staggeredTint
     ) {
-        PillsLayout layout = ResourceHudLayoutHelper.computePillsLayout(
-                current, max, cfg.pills(), cfg.segmentsPerPill()
-        );
+        PillsLayout layout = ResourceHudLayoutHelper.computePillsLayout(current, max);
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
@@ -246,11 +238,7 @@ public final class ResourceHudRenderer {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
 
-        if (staggeredTint) {
-            gui.setColor(1.0f, 0.2f, 0.2f, alpha);
-        } else {
-            gui.setColor(1.0f, 1.0f, 1.0f, alpha);
-        }
+        gui.setColor(1.0f, staggeredTint ? 0.2f : 1.0f, staggeredTint ? 0.2f : 1.0f, alpha);
 
         int totalSegs = layout.segmentX().length;
         for (int idx = 0; idx < totalSegs; idx++) {
@@ -273,12 +261,10 @@ public final class ResourceHudRenderer {
             }
             int segX = startX + layout.segmentX()[idx];
 
-            // Color fill pass
             RenderSystem.defaultBlendFunc();
             gui.setColor(r, g, b, alpha);
             blitPillFillSegment(gui, segX, posY, fillRatio);
 
-            // Subtle left-to-right gradient glow matching original HnS energy aesthetic
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             int pillIdx = idx / layout.segmentsPerPill();
             float glowAlpha = Math.max(0.15f, 0.65f - (pillIdx * 0.10f));
@@ -321,17 +307,6 @@ public final class ResourceHudRenderer {
         } finally {
             gui.disableScissor();
         }
-    }
-
-    private static boolean isEnergyLinked(ResourceLocation id) {
-        if (VanillaResourceProviders.ENERGY_ID.equals(id)) {
-            return true;
-        }
-        CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(id);
-        return def != null && def.getMirrorOf() != null
-                && (def.getMirrorOf().equalsIgnoreCase("energy")
-                || def.getMirrorOf().equalsIgnoreCase("stamina")
-                || def.getMirrorOf().equalsIgnoreCase(VanillaResourceProviders.ENERGY_ID.toString()));
     }
 
     private static int[] computeStaggerShake() {

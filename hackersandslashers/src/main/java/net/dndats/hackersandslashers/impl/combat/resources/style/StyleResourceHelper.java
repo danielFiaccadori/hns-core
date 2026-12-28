@@ -5,8 +5,8 @@ import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.impl.combat.mechanics.ability.AbilityManager;
 import net.dndats.hackersandslashers.impl.combat.resources.CombatResourceRegistry;
 import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProviders;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -15,8 +15,8 @@ public final class StyleResourceHelper {
 
     public static final boolean IS_ULTIMATE_SYSTEM_ENABLED = true;
 
-    private static final int DEFAULT_DECAY_DELAY_TICKS = 200; // 10 seconds
-    private static final int DEFAULT_DECAY_RATE_TICKS = 10;   // Decay every half second
+    private static final int DECAY_DELAY_TICKS = 200; // 10 seconds at 20 TPS
+    private static final int DECAY_RATE_TICKS = 10;   // 2 points per second
 
     private static byte clientStylePoints = 0;
     private static long lastStyleGainTime = 0;
@@ -26,30 +26,10 @@ public final class StyleResourceHelper {
     }
 
     public static byte getStylePoints(Player player) {
-        if (!IS_ULTIMATE_SYSTEM_ENABLED || player == null) {
-            return 0;
-        }
-        CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(VanillaResourceProviders.STYLE_ID);
-        if (def != null && !def.isEnabled()) {
-            return 0;
-        }
-        var resolved = CombatResourceRegistry.resolveTarget(VanillaResourceProviders.STYLE_ID);
-        if (resolved != null && resolved.redirected()) {
-            return (byte) Math.max(0, Math.min(Byte.MAX_VALUE,
-                    Math.round(resolved.provider().getCurrent(player) / resolved.scale())));
-        }
         return getRawStylePoints(player);
     }
 
     public static void setStylePoints(Player player, byte points) {
-        if (!IS_ULTIMATE_SYSTEM_ENABLED || player == null) {
-            return;
-        }
-        var resolved = CombatResourceRegistry.resolveTarget(VanillaResourceProviders.STYLE_ID);
-        if (resolved != null && resolved.redirected()) {
-            resolved.provider().set(player, Math.max(0.0, points * resolved.scale()));
-            return;
-        }
         setRawStylePoints(player, points);
     }
 
@@ -67,7 +47,7 @@ public final class StyleResourceHelper {
         if (!IS_ULTIMATE_SYSTEM_ENABLED || player == null) {
             points = 0;
         }
-        byte clamped = (byte) Math.max(0, Math.min(getMaxStylePoints(), points));
+        byte clamped = (byte) Math.clamp(points, 0, getMaxStylePoints());
 
         if (player.level() != null && !player.level().isClientSide()) {
             player.setData(ModDataAttachments.STYLE_POINTS, clamped);
@@ -84,8 +64,8 @@ public final class StyleResourceHelper {
     }
 
     public static int getMaxStylePoints() {
-        CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(VanillaResourceProviders.STYLE_ID);
-        return def != null ? (int) Math.min(Byte.MAX_VALUE, Math.round(def.getMax())) : 100;
+        ICombatResourceProvider provider = CombatResourceRegistry.resolveProvider(VanillaResourceProviders.STYLE_ID);
+        return provider != null ? (int) Math.min(Byte.MAX_VALUE, Math.round(provider.getMax(null))) : 100;
     }
 
     public static void addStylePoints(Player player, byte amount) {
@@ -98,8 +78,7 @@ public final class StyleResourceHelper {
         onCombatEngaged(player);
 
         byte currentStyle = getStylePoints(player);
-        int maxStyle = getMaxStylePoints();
-        byte newStyle = (byte) Math.min(maxStyle, currentStyle + amount);
+        byte newStyle = (byte) Math.min(getMaxStylePoints(), currentStyle + amount);
         if (newStyle != currentStyle) {
             setStylePoints(player, newStyle);
         }
@@ -115,39 +94,25 @@ public final class StyleResourceHelper {
         if (player == null || player.level() == null || player.level().isClientSide()) {
             return;
         }
-        if (AbilityManager.isUltimateActive(player)) {
+        if (AbilityManager.isUltimateActive(player) || !CombatResourceRegistry.isResourceActive(VanillaResourceProviders.STYLE_ID)) {
             return;
-        }
-
-        CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(VanillaResourceProviders.STYLE_ID);
-        if (def != null && !def.isEnabled()) {
-            return;
-        }
-        var resolved = CombatResourceRegistry.resolveTarget(VanillaResourceProviders.STYLE_ID);
-        if (resolved != null && resolved.redirected()) {
-            return;
-        }
-
-        int delayTicks = (def != null && def.getDecayDelayTicks() > 0)
-                ? def.getDecayDelayTicks()
-                : DEFAULT_DECAY_DELAY_TICKS;
-        int decayRateTicks = DEFAULT_DECAY_RATE_TICKS;
-        if (def != null && def.getDecayPerSecond() > 0.0) {
-            decayRateTicks = Math.max(1, (int) Math.round(20.0 / def.getDecayPerSecond()));
         }
 
         int timer = player.getData(ModDataAttachments.STYLE_COMBAT_TIMER);
         byte currentStyle = getStylePoints(player);
 
-        if (currentStyle > 0) {
-            timer++;
-            if (timer >= delayTicks && (timer - delayTicks) % decayRateTicks == 0) {
-                setStylePoints(player, (byte) Math.max(0, currentStyle - 1));
+        if (currentStyle <= 0) {
+            if (timer > 0) {
+                player.setData(ModDataAttachments.STYLE_COMBAT_TIMER, 0);
             }
-            player.setData(ModDataAttachments.STYLE_COMBAT_TIMER, timer);
-        } else if (timer > 0) {
-            player.setData(ModDataAttachments.STYLE_COMBAT_TIMER, 0);
+            return;
         }
+
+        timer++;
+        if (timer >= DECAY_DELAY_TICKS && (timer - DECAY_DELAY_TICKS) % DECAY_RATE_TICKS == 0) {
+            setStylePoints(player, (byte) Math.max(0, currentStyle - 1));
+        }
+        player.setData(ModDataAttachments.STYLE_COMBAT_TIMER, timer);
     }
 
     public static void resetStyle(Player player) {

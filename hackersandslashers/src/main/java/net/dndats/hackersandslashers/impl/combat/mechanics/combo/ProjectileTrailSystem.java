@@ -10,8 +10,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
 
@@ -20,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.world.entity.Entity;
 import java.util.ArrayList;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
+@OnlyIn(Dist.CLIENT)
 public class ProjectileTrailSystem {
 
     private static final Map<Integer, ProjectileTrailInstance> entityTrails = new ConcurrentHashMap<>();
@@ -69,7 +68,6 @@ public class ProjectileTrailSystem {
         if (points.size() > 500) points.removeLast();
     }
 
-    @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             currentRenderFrame++;

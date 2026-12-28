@@ -4,7 +4,7 @@ import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.google.gson.JsonObject;
 import java.util.TreeMap;
 import java.util.function.Function;
-import net.dndats.hackersandslashers.animations.DynamicAnimationHandler;
+import net.dndats.hackersandslashers.animations.DynamicAnimationManager;
 import net.dndats.hackersandslashers.animations.HnSPlayerAttackController;
 import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.utils.helper.AnimationHelper;
@@ -864,7 +864,7 @@ public class ComboManager {
                     state.attackWindowEndTick = -1;
 
                     if (isAnimFinished && !isMoving && !player.isSprinting() && player instanceof AbstractClientPlayer clientPlayer) {
-                        DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
+                        DynamicAnimationManager.restartIdleAnimation(clientPlayer);
                     }
                 }
             }
@@ -1234,7 +1234,7 @@ public class ComboManager {
             state.attackWindowEndTick = player.tickCount;
         }
         if (player instanceof AbstractClientPlayer clientPlayer) {
-            DynamicAnimationHandler.restartIdleAnimation(clientPlayer);
+            DynamicAnimationManager.restartIdleAnimation(clientPlayer);
         }
     }
 

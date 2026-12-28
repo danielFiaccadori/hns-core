@@ -5,7 +5,6 @@ import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.loaders.ArtifactLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
-import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
@@ -16,7 +15,6 @@ import net.dndats.hackersandslashers.scripting.loaders.WorldVfxLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.ArtifactDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -38,7 +36,6 @@ import java.util.Set;
 
 public final class HnsCombatDomainSync {
 
-    public static final String CATEGORY_RESOURCES = "resources";
     public static final String CATEGORY_COMBAT_ITEMS = "combat_items";
     public static final String CATEGORY_FIGHT_STYLES = "fightstyles";
     public static final String CATEGORY_ABILITIES = "abilities";
@@ -124,20 +121,6 @@ public final class HnsCombatDomainSync {
         Map<ResourceLocation, MobModifiersOverride> loaded = new HashMap<>();
         applySchemaMap(MobModifiersOverride.class, data, loaded, true);
         MobBehaviorOverrideLoader.INSTANCE.replaceAll(loaded);
-    }
-
-    public static void applyResources(CategorySyncData data) {
-        Map<ResourceLocation, CombatResourceDefinition> loaded = new HashMap<>();
-        if (data != null) {
-            HnsObjectSchema<CombatResourceDefinition> schema = HnsObjectSchema.of(CombatResourceDefinition.class);
-            ScriptSyncHelper.forEachEntry(data, (id, parsed) -> {
-                CombatResourceDefinition def = schema.fromParsedScript(parsed, id);
-                if (def != null && def.getId() != null) {
-                    loaded.put(def.getId(), def);
-                }
-            });
-        }
-        CombatResourceDefinitionLoader.INSTANCE.replaceAll(loaded);
     }
 
     public static void applyVfxChannels(CategorySyncData data) {

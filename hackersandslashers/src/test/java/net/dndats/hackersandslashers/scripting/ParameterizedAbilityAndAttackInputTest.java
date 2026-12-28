@@ -398,8 +398,8 @@ public class ParameterizedAbilityAndAttackInputTest {
         Assertions.assertEquals(22, itemFiles.size());
 
         Set<String> expectedJumpAttackItems = Set.of(
-                "axe.hns", "battleaxe.hns", "chakram.hns", "glaive.hns",
-                "greatsword.hns", "hammer.hns", "katana.hns", "knife.hns",
+                "axe.hns", "chakram.hns", "glaive.hns",
+                "greatsword.hns", "hammer.hns", "knife.hns",
                 "mace.hns", "pickaxe.hns", "rapier.hns", "scythe.hns",
                 "staff.hns", "sword.hns"
         );

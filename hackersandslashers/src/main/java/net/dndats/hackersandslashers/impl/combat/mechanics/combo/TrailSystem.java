@@ -43,8 +43,7 @@ import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -56,7 +55,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
+@OnlyIn(Dist.CLIENT)
 public class TrailSystem {
 
     private static final Map<String, List<TrailInstance>> entityTrails = new ConcurrentHashMap<>();
@@ -1665,7 +1664,6 @@ public class TrailSystem {
         return false;
     }
 
-    @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
 
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {

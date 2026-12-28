@@ -1,38 +1,24 @@
 package net.dndats.hackersandslashers.impl.combat.resources;
 
-import net.dndats.hnscript.api.resources.ICombatResourceProvider;
 import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
-import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
+import net.dndats.hnscript.api.resources.ResourceHudStyle;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class CombatResourceRegistry {
 
-    public record ResolvedTarget(ICombatResourceProvider provider, double scale, boolean redirected) {
-    }
-
-    private static final int MAX_REDIRECT_DEPTH = 8;
-
-    private static final Map<ResourceLocation, ICombatResourceProvider> NATIVE_PROVIDERS = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, CombatResourceDefinition> DATAPACK_DEFINITIONS = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, ICombatResourceProvider> EFFECTIVE_PROVIDERS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, ICombatResourceProvider> PROVIDERS = new ConcurrentHashMap<>();
     private static final Map<String, ResourceLocation> ALIAS_INDEX = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, ResourceRedirectRule> REDIRECT_RULES = new ConcurrentHashMap<>();
 
     static {
         VanillaResourceProviders.registerAll();
@@ -41,47 +27,24 @@ public final class CombatResourceRegistry {
     private CombatResourceRegistry() {
     }
 
-    public static synchronized void registerNativeProvider(@Nullable ICombatResourceProvider provider) {
+    public static synchronized void registerProvider(@Nullable ICombatResourceProvider provider) {
         if (provider == null || provider.getId() == null) {
             return;
         }
-        NATIVE_PROVIDERS.put(provider.getId(), provider);
-        rebuildEffectiveState();
+        PROVIDERS.put(provider.getId(), provider);
+        rebuildAliases();
     }
 
-    public static synchronized void unregisterNativeProvider(@Nullable ResourceLocation id) {
+    public static synchronized void unregisterProvider(@Nullable ResourceLocation id) {
         if (id == null) {
             return;
         }
-        NATIVE_PROVIDERS.remove(id);
-        rebuildEffectiveState();
-    }
-
-    public static synchronized void replaceDatapackDefinitions(@Nullable Map<ResourceLocation, CombatResourceDefinition> definitions) {
-        DATAPACK_DEFINITIONS.clear();
-        if (definitions != null) {
-            DATAPACK_DEFINITIONS.putAll(definitions);
-        }
-        rebuildEffectiveState();
-    }
-
-    @Nullable
-    public static CombatResourceDefinition getDatapackDefinition(@Nullable ResourceLocation id) {
-        return id != null ? DATAPACK_DEFINITIONS.get(id) : null;
-    }
-
-    public static Collection<DataDrivenResourceProvider> getDataDrivenProviders() {
-        List<DataDrivenResourceProvider> list = new ArrayList<>();
-        for (ICombatResourceProvider provider : EFFECTIVE_PROVIDERS.values()) {
-            if (provider instanceof DataDrivenResourceProvider dataProvider) {
-                list.add(dataProvider);
-            }
-        }
-        return list;
+        PROVIDERS.remove(id);
+        rebuildAliases();
     }
 
     public static Map<ResourceLocation, ICombatResourceProvider> getAllProviders() {
-        return Collections.unmodifiableMap(new HashMap<>(EFFECTIVE_PROVIDERS));
+        return Collections.unmodifiableMap(new HashMap<>(PROVIDERS));
     }
 
     @Nullable
@@ -96,64 +59,31 @@ public final class CombatResourceRegistry {
         }
         String normalized = clean.contains(":") ? clean : HackersAndSlashers.MODID + ":" + clean.toLowerCase(Locale.ROOT);
         ResourceLocation loc = ResourceLocation.tryParse(normalized);
-        if (loc != null && EFFECTIVE_PROVIDERS.containsKey(loc)) {
-            return loc;
-        }
-        return null;
+        return (loc != null && PROVIDERS.containsKey(loc)) ? loc : null;
     }
 
     @Nullable
-    public static ResolvedTarget resolveFirstAvailable(@Nullable String resourceExpr) {
+    public static ICombatResourceProvider resolveProvider(@Nullable ResourceLocation id) {
+        if (id == null) {
+            return null;
+        }
+        ICombatResourceProvider provider = PROVIDERS.get(id);
+        return (provider != null && provider.isEnabled()) ? provider : null;
+    }
+
+    @Nullable
+    public static ICombatResourceProvider resolveFirstAvailable(@Nullable String resourceExpr) {
         if (resourceExpr == null || resourceExpr.isBlank()) {
             return null;
         }
         String[] parts = resourceExpr.split("\\|");
         for (String part : parts) {
-            ResourceLocation id = resolveResourceId(part);
-            if (id == null) {
-                continue;
-            }
-            ResolvedTarget target = resolveTarget(id);
-            if (target != null && target.provider().isEnabled()) {
-                return target;
+            ICombatResourceProvider provider = resolveProvider(resolveResourceId(part));
+            if (provider != null) {
+                return provider;
             }
         }
         return null;
-    }
-
-    @Nullable
-    public static ResolvedTarget resolveTarget(@Nullable ResourceLocation sourceId) {
-        if (sourceId == null) {
-            return null;
-        }
-        ICombatResourceProvider current = EFFECTIVE_PROVIDERS.get(sourceId);
-        if (current == null || !current.isEnabled()) {
-            return null;
-        }
-
-        double cumulativeScale = 1.0;
-        boolean redirected = false;
-        Set<ResourceLocation> visited = new HashSet<>();
-        ResourceLocation cursor = sourceId;
-
-        for (int depth = 0; depth < MAX_REDIRECT_DEPTH; depth++) {
-            visited.add(cursor);
-            ResourceRedirectRule rule = REDIRECT_RULES.get(cursor);
-            if (rule == null || rule.targetId() == null || visited.contains(rule.targetId())) {
-                break;
-            }
-            ICombatResourceProvider nextProvider = EFFECTIVE_PROVIDERS.get(rule.targetId());
-            if (nextProvider == null || !nextProvider.isEnabled()) {
-                // Target mod/resource not active -> keep functioning cleanly on current source!
-                break;
-            }
-            cumulativeScale *= rule.conversionScale();
-            cursor = rule.targetId();
-            current = nextProvider;
-            redirected = true;
-        }
-
-        return new ResolvedTarget(current, cumulativeScale, redirected);
     }
 
     public static boolean hasAvailableResource(@Nullable String idOrChain) {
@@ -161,75 +91,25 @@ public final class CombatResourceRegistry {
     }
 
     public static boolean isResourceActive(@Nullable ResourceLocation id) {
-        return resolveTarget(id) != null;
+        return resolveProvider(id) != null;
     }
 
-    public static boolean isDefaultHudHidden(@Nullable ResourceLocation sourceId) {
-        if (sourceId == null) {
-            return false;
-        }
-        ResourceRedirectRule rule = REDIRECT_RULES.get(sourceId);
-        if (rule == null || !rule.hideDefaultHud()) {
-            return false;
-        }
-        ICombatResourceProvider target = EFFECTIVE_PROVIDERS.get(rule.targetId());
-        return target != null && target.isEnabled();
-    }
-
-    public record HudResourceEntry(ResourceLocation id, ResourceHudConfig hudConfig) {
-    }
-
-    public static List<HudResourceEntry> getVisibleHudEntries() {
-        List<HudResourceEntry> entries = new ArrayList<>();
-
-        for (Map.Entry<ResourceLocation, ICombatResourceProvider> entry : EFFECTIVE_PROVIDERS.entrySet()) {
-            ResourceLocation id = entry.getKey();
-            ICombatResourceProvider provider = entry.getValue();
-            if (!provider.isEnabled() || isDefaultHudHidden(id)) {
-                continue;
+    public static List<ICombatResourceProvider> getVisibleHudResources() {
+        List<ICombatResourceProvider> entries = new ArrayList<>();
+        for (ICombatResourceProvider provider : PROVIDERS.values()) {
+            if (provider.isEnabled() && provider.getHudStyle() != ResourceHudStyle.NONE) {
+                entries.add(provider);
             }
-            CombatResourceDefinition def = DATAPACK_DEFINITIONS.get(id);
-            ResourceHudConfig hudCfg;
-            if (def != null) {
-                hudCfg = def.getHudSpec();
-            } else if (VanillaResourceProviders.ENERGY_ID.equals(id)) {
-                hudCfg = ResourceHudConfig.defaultEnergy();
-            } else {
-                continue;
-            }
-            if (hudCfg.type() == ResourceHudType.NONE) {
-                continue;
-            }
-            entries.add(new HudResourceEntry(id, hudCfg));
         }
-
-        entries.sort(Comparator.comparingInt((HudResourceEntry e) -> e.hudConfig().order())
-                .thenComparing(e -> e.id().toString()));
+        entries.sort(Comparator
+                .comparing((ICombatResourceProvider p) -> !VanillaResourceProviders.ENERGY_ID.equals(p.getId()))
+                .thenComparing(p -> p.getId() != null ? p.getId().toString() : ""));
         return entries;
     }
 
-    private static synchronized void rebuildEffectiveState() {
-        Map<ResourceLocation, ICombatResourceProvider> nextProviders = new HashMap<>(NATIVE_PROVIDERS);
-        Map<ResourceLocation, ResourceRedirectRule> nextRules = new HashMap<>();
-
-        for (Map.Entry<ResourceLocation, CombatResourceDefinition> entry : DATAPACK_DEFINITIONS.entrySet()) {
-            ResourceLocation id = entry.getKey();
-            CombatResourceDefinition def = entry.getValue();
-            if (!nextProviders.containsKey(id)) {
-                nextProviders.put(id, new DataDrivenResourceProvider(id, def));
-            }
-            if (def.getRedirectTo() != null && !def.getRedirectTo().isBlank()) {
-                ResourceLocation targetLoc = CombatResourceDefinition.resolveResourceLocation(
-                        def.getRedirectTo(), id.getNamespace()
-                );
-                nextRules.put(id, new ResourceRedirectRule(
-                        id, targetLoc, def.getConversionScale(), def.isHideDefaultHud()
-                ));
-            }
-        }
-
+    private static void rebuildAliases() {
         Map<String, ResourceLocation> nextAliases = new HashMap<>();
-        for (Map.Entry<ResourceLocation, ICombatResourceProvider> entry : nextProviders.entrySet()) {
+        for (Map.Entry<ResourceLocation, ICombatResourceProvider> entry : PROVIDERS.entrySet()) {
             ResourceLocation id = entry.getKey();
             ICombatResourceProvider provider = entry.getValue();
             indexAlias(nextAliases, id.toString(), id);
@@ -238,20 +118,13 @@ public final class CombatResourceRegistry {
                 indexAlias(nextAliases, alias, id);
             }
         }
-
-        replaceMap(EFFECTIVE_PROVIDERS, nextProviders);
-        replaceMap(ALIAS_INDEX, nextAliases);
-        replaceMap(REDIRECT_RULES, nextRules);
+        ALIAS_INDEX.keySet().retainAll(nextAliases.keySet());
+        ALIAS_INDEX.putAll(nextAliases);
     }
 
     private static void indexAlias(Map<String, ResourceLocation> index, @Nullable String alias, ResourceLocation id) {
         if (alias != null && !alias.isBlank()) {
             index.putIfAbsent(alias.trim().toLowerCase(Locale.ROOT), id);
         }
-    }
-
-    private static <K, V> void replaceMap(Map<K, V> target, Map<K, V> next) {
-        target.keySet().retainAll(next.keySet());
-        target.putAll(next);
     }
 }

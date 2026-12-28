@@ -1,21 +1,17 @@
 package net.dndats.hackersandslashers.impl.combat.mechanics.stealth;
 
-import net.minecraft.world.entity.player.Player;
-import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.client.utils.ClientUtils;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketSetSneakSprintModifier;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.dndats.hackersandslashers.client.utils.ClientUtils;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
+@OnlyIn(Dist.CLIENT)
 public class CrouchSprint {
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Pre event) {
+    public static void tick() {
         Player player = ClientUtils.getClientPlayer();
 
         if (player == null) return;

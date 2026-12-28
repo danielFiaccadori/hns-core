@@ -7,6 +7,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.dndats.hnscript.HnScriptMod;
 import net.dndats.hnscript.api.HnsBootstrapManager;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsProperty;
 import net.dndats.hnscript.api.annotations.PropertyScope;
 import net.dndats.hnscript.scripting.ast.HnsLibraryCallable;
 import net.dndats.hnscript.scripting.ast.NativeLibraryFunction;
@@ -428,8 +430,8 @@ public final class HnsSchemaExporter {
 
         // Structured nested POJO / component class
         target.addProperty("type", "object");
-        if (rawType.isAnnotationPresent(net.dndats.hnscript.api.annotations.HnsComponent.class)) {
-            var compAnn = rawType.getAnnotation(net.dndats.hnscript.api.annotations.HnsComponent.class);
+        if (rawType.isAnnotationPresent(HnsComponent.class)) {
+            var compAnn = rawType.getAnnotation(HnsComponent.class);
             target.addProperty("allowDynamicKeys", compAnn.allowDynamicKeys());
         }
         if (hasAnnotatedProperties(rawType)) {
@@ -480,8 +482,8 @@ public final class HnsSchemaExporter {
         for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
             for (Field f : cur.getDeclaredFields()) {
                 if (!Modifier.isStatic(f.getModifiers())
-                        && (f.isAnnotationPresent(net.dndats.hnscript.api.annotations.HnsProperty.class)
-                        || f.isAnnotationPresent(net.dndats.hnscript.api.annotations.HnsComponent.class))) {
+                        && (f.isAnnotationPresent(HnsProperty.class)
+                        || f.isAnnotationPresent(HnsComponent.class))) {
                     return true;
                 }
             }

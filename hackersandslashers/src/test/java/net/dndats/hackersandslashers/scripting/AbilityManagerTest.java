@@ -25,11 +25,9 @@ import net.dndats.hackersandslashers.scripting.components.ResourceCostSpec;
 import net.dndats.hackersandslashers.scripting.enums.AbilityType;
 import net.dndats.hackersandslashers.scripting.events.CombatEventRegistry;
 import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
-import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.Ability.AbilityHudFrame;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.TooltipEntry;
 import net.dndats.hackersandslashers.scripting.script_classes.WeaponComboStep;
 import net.dndats.hnscript.api.HnsBootstrapManager;
@@ -59,18 +57,9 @@ import java.util.UUID;
 
 public class AbilityManagerTest {
 
-    private Map<ResourceLocation, CombatResourceDefinition> savedDefinitions;
-
-    @BeforeEach
-    public void saveState() {
-        this.savedDefinitions = CombatResourceDefinitionLoader.INSTANCE.getAllDefinitions();
-        CombatResourceDefinitionLoader.INSTANCE.replaceAll(Map.of());
-    }
-
     @AfterEach
     public void restoreState() {
-        CombatResourceDefinitionLoader.INSTANCE.replaceAll(this.savedDefinitions);
-        CombatResourceRegistry.unregisterNativeProvider(ResourceLocation.fromNamespaceAndPath("mod_x", "mana"));
+        CombatResourceRegistry.unregisterProvider(ResourceLocation.fromNamespaceAndPath("mod_x", "mana"));
     }
 
     @Test
@@ -164,7 +153,7 @@ public class AbilityManagerTest {
         Assertions.assertEquals(3.25, ((Number) merged.get("damageScale")).doubleValue(), 0.001);
 
         // Register a mock custom resource pool and ensure it resolves cleanly for Ability costs
-        CombatResourceRegistry.registerNativeProvider(new ICombatResourceProvider() {
+        CombatResourceRegistry.registerProvider(new ICombatResourceProvider() {
             @Override
             public ResourceLocation getId() {
                 return ResourceLocation.fromNamespaceAndPath("mod_x", "mana");

@@ -1,6 +1,7 @@
 package net.dndats.hackersandslashers.client;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
+import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.entity.renderer.DummyVfxRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.RewardOrbRenderer;
@@ -73,6 +74,7 @@ public class HackersAndSlashersClient {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        PlayerAnimator.onClientSetup(event);
         ClientScriptActionBridge.Holder.register(new ClientScriptActionBridgeImpl());
         DefenseManager.registerDedicatedDefenseKeyCheck(() -> {
             Minecraft mc = Minecraft.getInstance();

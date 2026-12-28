@@ -201,6 +201,39 @@ public final class HnsTypeCoercionHelper {
     }
 
     @Nullable
+    public static Integer tryParseHexColor(@Nullable String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String clean = raw.trim();
+        String digits;
+        if (clean.startsWith("#")) {
+            digits = clean.substring(1).trim();
+        } else if (clean.startsWith("0x") || clean.startsWith("0X")) {
+            digits = clean.substring(2).trim();
+        } else {
+            return null;
+        }
+        if (digits.isEmpty() || digits.length() > 8) {
+            return null;
+        }
+        try {
+            long val = Long.parseLong(digits, 16);
+            if (digits.length() <= 6) {
+                return (int) (0xFF000000L | val);
+            }
+            return (int) val;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    public static int parseRgbHex(@Nullable String raw, int fallback) {
+        Integer argb = tryParseHexColor(raw);
+        return (argb != null ? argb : fallback) & 0xFFFFFF;
+    }
+
+    @Nullable
     private static ResourceLocation resolveResourceDefault(@Nullable HnsParam param) {
         if (param == null || UNSET_STRING_SENTINEL.equals(param.defaultString())) {
             return null;

@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.handlers.stealth;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.viewport.StealthClientManager;
+import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.CrouchSprint;
 import net.dndats.hackersandslashers.impl.combat.mechanics.stealth.StealthPvp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -12,7 +13,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
@@ -20,7 +20,7 @@ public class StealthClientHandler {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
-        // Updates PvP alert level
+        CrouchSprint.tick();
         StealthPvp.updatePvpAlertLevel();
 
         Level level = Minecraft.getInstance().level;
@@ -48,11 +48,6 @@ public class StealthClientHandler {
     @SubscribeEvent
     public static void removeShadowFormTimeout(ClientTickEvent.Pre event) {
         StealthClientManager.removeShadowFormTimeout(event);
-    }
-
-    @SubscribeEvent
-    public static void renderCustomEffects(RenderLevelStageEvent event) {
-
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

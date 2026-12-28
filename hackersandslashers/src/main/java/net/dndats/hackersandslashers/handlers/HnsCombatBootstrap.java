@@ -31,7 +31,6 @@ import net.dndats.hackersandslashers.scripting.loaders.AbilityLoader;
 import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
 import net.dndats.hackersandslashers.scripting.loaders.ArtifactLoader;
 import net.dndats.hackersandslashers.scripting.loaders.CombatItemLoader;
-import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.loaders.FightStyleLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MobBehaviorOverrideLoader;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
@@ -43,7 +42,6 @@ import net.dndats.hackersandslashers.scripting.script_classes.Ability;
 import net.dndats.hackersandslashers.scripting.script_classes.AnimatableChannelProfile;
 import net.dndats.hackersandslashers.scripting.script_classes.ArtifactDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.CombatItem;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.FightStyle;
 import net.dndats.hackersandslashers.scripting.script_classes.MobModifiersOverride;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
@@ -291,7 +289,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
     }
 
     private static void registerAnnotationHooks() {
-        HnsScriptingRegisterEvent.registerResourceHandler(CombatResourceRegistry::registerNativeProvider);
+        HnsScriptingRegisterEvent.registerResourceHandler(CombatResourceRegistry::registerProvider);
         HnsAnnotationManager.registerContextAdapter(CombatContext.class, CombatContext::fromActionContext);
         HnsAnnotationManager.registerResourceClassHandler(clazz -> {
             if (!ICombatResourceProvider.class.isAssignableFrom(clazz)) {
@@ -307,7 +305,7 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
                 Constructor<?> ctor = clazz.getDeclaredConstructor();
                 ctor.setAccessible(true);
                 ICombatResourceProvider provider = (ICombatResourceProvider) ctor.newInstance();
-                CombatResourceRegistry.registerNativeProvider(provider);
+                CombatResourceRegistry.registerProvider(provider);
             } catch (Exception e) {
                 FancyLogger.recordDatapackError(
                         "ANNOTATION_REGISTRATION_ERROR",
@@ -359,8 +357,6 @@ public final class HnsCombatBootstrap implements HnsEngineBootstrap {
     private static void registerDomains() {
         registerDomain(AnimatableChannelProfile.class, HnsCombatDomainSync.CATEGORY_VFX_CHANNELS,
                 () -> AnimatableChannelLoader.INSTANCE, HnsCombatDomainSync::applyVfxChannels);
-        registerDomain(CombatResourceDefinition.class, HnsCombatDomainSync.CATEGORY_RESOURCES,
-                () -> CombatResourceDefinitionLoader.INSTANCE, HnsCombatDomainSync::applyResources);
         registerDomain(CombatItem.class, HnsCombatDomainSync.CATEGORY_COMBAT_ITEMS,
                 () -> CombatItemLoader.INSTANCE, HnsCombatDomainSync::applyCombatItems);
         registerDomain(MobModifiersOverride.class, HnsCombatDomainSync.CATEGORY_MOB_MODIFIERS,

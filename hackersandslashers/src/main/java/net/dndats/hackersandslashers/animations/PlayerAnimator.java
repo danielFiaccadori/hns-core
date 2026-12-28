@@ -33,15 +33,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
+@OnlyIn(Dist.CLIENT)
 public class PlayerAnimator {
 
     public static final ResourceLocation ATTACK_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "attack_layer");
@@ -55,7 +54,6 @@ public class PlayerAnimator {
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
 
-    @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(DODGE_LAYER, 2100, HnSPlayerDodgeController::new);
@@ -98,23 +96,6 @@ public class PlayerAnimator {
                 }
                 return EventResult.PASS;
             });
-
-            /* 
-            Removed to avoid duplicity (now handled by AnimationTimelineCache.java :D)
-            
-            CustomKeyFrameEvents.CUSTOM_INSTRUCTION_KEYFRAME_EVENT.register((animationTick, controller, instructionData, animationData) -> {
-                if (!(controller instanceof PlayerAnimationController pController)) return EventResult.PASS;
-
-                String instruction = instructionData.getInstructions();
-                if ("attack_window_start".equals(instruction)) {
-                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.onAttackWindowStart(pController.getPlayer());
-                } else if ("attack_window_end".equals(instruction)) {
-                    net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager.onAttackWindowEnd(pController.getPlayer());
-                }
-
-                return EventResult.PASS;
-            });
-            */
         });
     }
 

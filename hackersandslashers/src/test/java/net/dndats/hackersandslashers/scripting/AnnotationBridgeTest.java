@@ -55,7 +55,7 @@ public class AnnotationBridgeTest {
     @AfterEach
     public void restoreState() {
         for (ResourceLocation id : this.tempResourceIds) {
-            CombatResourceRegistry.unregisterNativeProvider(id);
+            CombatResourceRegistry.unregisterProvider(id);
         }
         this.tempResourceIds.clear();
         ScriptLibraryLoader.INSTANCE.clearNativeLibraries();
@@ -232,9 +232,9 @@ public class AnnotationBridgeTest {
         HnsAnnotationManager.registerAnnotatedClass(SampleAnnotatedResource.class);
 
         Assertions.assertEquals(spiritId, CombatResourceRegistry.resolveResourceId("spirit"));
-        CombatResourceRegistry.ResolvedTarget resolved = CombatResourceRegistry.resolveFirstAvailable("spirit");
+        ICombatResourceProvider resolved = CombatResourceRegistry.resolveFirstAvailable("spirit");
         Assertions.assertNotNull(resolved);
-        Assertions.assertEquals(150.0, resolved.provider().getMax(null), 0.001);
+        Assertions.assertEquals(150.0, resolved.getMax(null), 0.001);
         Assertions.assertEquals(0.0, CombatResourceHelper.getMax(null, "spirit"), 0.001);
     }
 

@@ -3,15 +3,21 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.movement.dodge;
 import net.dndats.hackersandslashers.animations.PlayerAnimator;
 import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.client.utils.ClientMovementHelper;
+import net.dndats.hackersandslashers.client.utils.SpamTracker;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketTriggerPlayerDodge;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketDamageFlashEffect;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
 import net.dndats.hackersandslashers.common.setup.ModDataAttachments;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
+import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.dndats.hackersandslashers.utils.helper.Animator;
 import net.dndats.hackersandslashers.utils.helper.CombatHelper;
+import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hackersandslashers.client.utils.ClientModelHelper;
 import net.dndats.hackersandslashers.client.utils.ClientUtils;
@@ -25,11 +31,14 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+
+import java.util.List;
 
 public class CombatDodgeManager {
 
@@ -39,6 +48,7 @@ public class CombatDodgeManager {
 
     private static int grappleCooldown = 0;
     private static int dodgeCooldown = 0;
+    private static boolean wasJumping = false;
 
     public static int getGrappleCooldown() {
         return grappleCooldown;
@@ -546,5 +556,95 @@ public class CombatDodgeManager {
     public static void handleGrappleRelease(Player player, ClientCombatState state) {
         if (player == null || state == null || state.grappledEntity == null) return;
         endGrapple(player, state);
+    }
+
+    public static void tickClientPre(LocalPlayer player, boolean isJumping, boolean rollPressed) {
+        if (player == null) return;
+
+        tickCooldowns();
+        tickState(player);
+
+        boolean justPressedJump = isJumping && !wasJumping;
+        boolean justReleasedJump = !isJumping && wasJumping;
+        wasJumping = isJumping;
+
+        ClientCombatState state = ComboManager.getState(player);
+
+        if (ENABLE_GRAPPLE) {
+            StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
+            boolean canGrapple = stances != null && stances.getOnGrappleHold(player) != null;
+
+            if (canGrapple && !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player)
+                    && justPressedJump && grappleCooldown == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
+                AABB searchBox = player.getBoundingBox().inflate(1.25);
+                List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
+
+                if (!entities.isEmpty()) {
+                    startGrapple(player, entities.get(0), state);
+                }
+            }
+
+            if (state.grappledEntity != null && (!state.grappledEntity.isAlive() || PlayerHelper.isFlying(player))) {
+                endGrapple(player, state);
+            }
+
+            if (isJumping && state.grappledEntity != null) {
+                double maxDist = state.grappledEntity.getBbHeight() + state.grappledEntity.getBbWidth() + 4.0;
+                if (state.grappledEntity.distanceToSqr(player) > maxDist * maxDist) {
+                    endGrapple(player, state);
+                } else if (EnergyManager.getCurrentEnergy() <= 0) {
+                    Vec3 launchVector = state.currentGrappleVelocity;
+                    if (launchVector != null && launchVector.lengthSqr() > 0.001) {
+                        double len = launchVector.length();
+                        if (len > 1.5) launchVector = launchVector.normalize().scale(1.5);
+                        launchVector = launchVector.add(0, 0.4, 0);
+                        player.setDeltaMovement(launchVector);
+                    } else {
+                        player.setDeltaMovement(player.getLookAngle().scale(-0.5).add(0, 0.3, 0));
+                    }
+                    endGrapple(player, state);
+                } else {
+                    float baseDrain = 0.05f;
+                    if (state.grappledEntity.swinging) {
+                        baseDrain = 0.4f;
+                    } else if (state.grappledEntity.position().distanceToSqr(state.grappledEntity.xOld, state.grappledEntity.yOld, state.grappledEntity.zOld) > 0.0001) {
+                        baseDrain = 0.15f;
+                    }
+
+                    EnergyManager.consumeEnergy(baseDrain);
+                    state.grappleTicks++;
+                }
+            }
+
+            if (justReleasedJump && state.grappledEntity != null) {
+                endGrapple(player, state);
+            }
+        } else if (state.grappledEntity != null) {
+            endGrapple(player, state);
+        }
+
+        if (rollPressed) {
+            SpamTracker.trackAction("ROLL");
+            if (!player.isPassenger()) {
+                tryTriggerRoll(player);
+            }
+        }
+    }
+
+    public static void tickClientPost(LocalPlayer player, boolean isJumping) {
+        if (!ENABLE_GRAPPLE || player == null) return;
+        ClientCombatState state = ComboManager.getState(player);
+        if (isJumping && state.grappledEntity != null) {
+            tickGrapple(player, state.grappledEntity);
+        }
+    }
+
+    public static void tryTriggerRoll(LocalPlayer player) {
+        if (dodgeCooldown == 0 && canRoll(player)) {
+            if (EnergyHelper.tryConsume(player, EnergyCosts.ROLL)) {
+                dodgeCooldown = 10;
+                triggerRoll(player);
+            }
+        }
     }
 }

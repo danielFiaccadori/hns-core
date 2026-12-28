@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.vfx.impl.HitStopBlurVfx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
@@ -40,7 +41,7 @@ public class VisualEffectCommand {
         if (mc.player != null) {
             VisualEffectsManager.clearById(HitStopBlurVfx.ID);
             VisualEffectsManager.spawn(new HitStopBlurVfx(mc.player, null, ticks, intensity));
-            net.dndats.hackersandslashers.HackersAndSlashers.LOGGER.info("[HnS VFX] Spawned motion_blur test: ticks={}, intensity={}", ticks, intensity);
+            HackersAndSlashers.LOGGER.info("[HnS VFX] Spawned motion_blur test: ticks={}, intensity={}", ticks, intensity);
             ctx.getSource().sendSuccess(() -> Component.literal("§a[HnS VFX]§r Triggered motion_blur (" + ticks + " ticks, " + intensity + "x intensity)"), false);
         }
         return 1;

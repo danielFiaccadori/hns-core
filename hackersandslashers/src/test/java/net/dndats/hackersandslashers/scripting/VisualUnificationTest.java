@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.util.HashMap;
 import java.util.Map;
 
-public class PhaseAVisualUnificationTest {
+public class VisualUnificationTest {
 
     private Map<ResourceLocation, TrailDefinition> savedWeaponVfx;
     private Map<ResourceLocation, PlayerVfxDefinition> savedPlayerVfx;

@@ -115,8 +115,13 @@ public class CombatHudManager {
         int screenWidth = (int) (window.getScreenWidth() / scale);
         int screenHeight = (int) (window.getScreenHeight() / scale);
 
-        int hudX = (screenWidth / 2) + ClientConfig.COMBAT_HUD_OFFSET_X.get();
-        int hudY = screenHeight + ClientConfig.COMBAT_HUD_OFFSET_Y.get();
+        int[] offset = ClientHudLayoutManager.getOffset(
+                ClientHudLayoutManager.COMBAT_HUD_ID,
+                ClientHudLayoutManager.DEFAULT_COMBAT_HUD_OFFSET_X,
+                ClientHudLayoutManager.DEFAULT_COMBAT_HUD_OFFSET_Y
+        );
+        int hudX = (screenWidth / 2) + offset[0];
+        int hudY = screenHeight + offset[1];
 
         renderDynamicHud(event.getGuiGraphics(), hudX, hudY, slots);
     }

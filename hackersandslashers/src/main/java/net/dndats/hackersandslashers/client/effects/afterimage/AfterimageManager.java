@@ -32,8 +32,8 @@ import net.dndats.hackersandslashers.impl.combat.mechanics.combo.BladeTracker;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
-import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
 import net.dndats.hackersandslashers.scripting.enums.HitType;
+import net.dndats.hnscript.utils.helper.HnsTypeCoercionHelper;
 import net.dndats.hackersandslashers.scripting.loaders.MoveDefinitionLoader;
 import net.dndats.hackersandslashers.scripting.script_classes.MoveDefinition;
 import net.dndats.hackersandslashers.scripting.script_classes.SoundLayer;
@@ -341,7 +341,7 @@ public class AfterimageManager {
             if (prim.isNumber()) {
                 color = prim.getAsInt() & 0xFFFFFF;
             } else {
-                color = ResourceHudConfig.parseHexColor(prim.getAsString(), 0xFFFFFF);
+                color = HnsTypeCoercionHelper.parseRgbHex(prim.getAsString(), 0xFFFFFF);
             }
         }
         AfterimageType type = AfterimageType.DODGE;

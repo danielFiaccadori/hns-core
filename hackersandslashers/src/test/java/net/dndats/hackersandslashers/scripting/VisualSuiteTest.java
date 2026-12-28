@@ -418,8 +418,11 @@ public class VisualSuiteTest {
         Assertions.assertTrue(parsed.eventBlocks().containsKey("onAbilityCast"));
 
         ScriptEventBlock block = parsed.eventBlocks().get("onAbilityCast");
-        Assertions.assertEquals(3, block.getStatements().size());
-        Assertions.assertTrue(block.getStatements().get(2) instanceof ScriptStatement.AfterTicksStatement);
+        Assertions.assertEquals(2, block.getStatements().size());
+        Assertions.assertTrue(block.getStatements().get(0) instanceof ScriptStatement.ActionStatement);
+        Assertions.assertTrue(block.getStatements().get(1) instanceof ScriptStatement.AfterTicksStatement);
+        ScriptStatement.AfterTicksStatement afterTicks = (ScriptStatement.AfterTicksStatement) block.getStatements().get(1);
+        Assertions.assertEquals(3, afterTicks.statements().size());
     }
 
     @Test

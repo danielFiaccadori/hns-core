@@ -1,6 +1,6 @@
 package net.dndats.hackersandslashers.impl.combat.resources;
 
-import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
+import net.dndats.hnscript.api.resources.ResourceHudStyle;
 
 public final class ResourceHudLayoutHelper {
 
@@ -16,6 +16,7 @@ public final class ResourceHudLayoutHelper {
     public static final int PILL_TEX_WIDTH = 10;
     public static final int PILL_SEGMENT_STEP = 7;
     public static final int PILL_GAP_OFFSET = -1;
+    public static final int PILL_DEFAULT_SEGMENTS = 2;
     public static final int HUD_ROW_GAP = 2;
 
     public record BarLayout(
@@ -65,6 +66,11 @@ public final class ResourceHudLayoutHelper {
         return new BarLayout(FIXED_BAR_WIDTH, segments, segX, segW, filledPixels);
     }
 
+    public static PillsLayout computePillsLayout(double current, double max) {
+        int pillCount = max > 0.0 ? Math.clamp((int) Math.ceil(max / PILL_DEFAULT_SEGMENTS), 1, 20) : 5;
+        return computePillsLayout(current, max, pillCount, PILL_DEFAULT_SEGMENTS);
+    }
+
     public static PillsLayout computePillsLayout(double current, double max, int pills, int segmentsPerPill) {
         int safePills = Math.clamp(pills, 1, 20);
         int safeSegs = Math.clamp(segmentsPerPill, 1, 10);
@@ -86,7 +92,7 @@ public final class ResourceHudLayoutHelper {
                 int linearIdx = p * safeSegs + s;
                 segX[linearIdx] = pillOriginX + s * PILL_SEGMENT_STEP;
 
-                // Deplete left-to-right (preserve existing HnS Energy right-anchored visual order)
+                // Deplete left-to-right (preserve existing HnS Energy visual order)
                 int reverseIdx = totalSegs - 1 - linearIdx;
                 double threshold = reverseIdx * unitsPerSegment;
                 double ratio = unitsPerSegment > 0.0
@@ -99,19 +105,25 @@ public final class ResourceHudLayoutHelper {
         return new PillsLayout(safePills, safeSegs, pillWidth, totalWidth, segX, segFills);
     }
 
-    public static int getHeightForType(ResourceHudType type) {
-        if (type == null) {
+    public static int getWidthForStyle(ResourceHudStyle style, double max) {
+        if (style == null) {
             return 0;
         }
-        return switch (type) {
-            case BAR -> BAR_HEIGHT;
-            case PILLS -> PILL_HEIGHT;
+        return switch (style) {
+            case BAR -> FIXED_BAR_WIDTH;
+            case PILLS -> computePillsLayout(max, max).totalWidth();
             case NONE -> 0;
         };
     }
 
-    public static int getStackStepForType(ResourceHudType type) {
-        int h = getHeightForType(type);
-        return h > 0 ? h + HUD_ROW_GAP : 0;
+    public static int getHeightForStyle(ResourceHudStyle style) {
+        if (style == null) {
+            return 0;
+        }
+        return switch (style) {
+            case BAR -> BAR_HEIGHT;
+            case PILLS -> PILL_HEIGHT;
+            case NONE -> 0;
+        };
     }
 }

@@ -9,22 +9,15 @@ import net.dndats.hackersandslashers.client.viewport.CameraEffects;
 import net.dndats.hackersandslashers.common.setup.ModMobEffects;
 import net.dndats.hackersandslashers.config.StealthoMeterStyle;
 import net.dndats.hackersandslashers.debug.DebugManager;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.minecraft.tags.FluidTags;
-import java.util.Random;
 
 @OnlyIn(Dist.CLIENT)
 public class OverlayHelper {
@@ -94,119 +87,6 @@ public class OverlayHelper {
                         GlStateManager.DestFactor.ZERO
                 )
         );
-    }
-
-    public static void renderEnergyOverlay(RenderGuiEvent.Pre event, double currentEnergy, Player player, float alpha, boolean isStaggered, int barColor) {
-        if (alpha <= 0.001f) return;
-
-        Window window = Minecraft.getInstance().getWindow();
-        double scale = window.getGuiScale();
-        int width = (int) (window.getScreenWidth() / scale);
-        int height = (int) (window.getScreenHeight() / scale);
-
-        int textureWidth = 17;
-        int textureHeight = 7;
-        int spacing = -1;
-        int offsetX = ClientConfig.ENERGY_BAR_OFFSET_X.get();
-        int offsetY = ClientConfig.ENERGY_BAR_OFFSET_Y.get();
-
-        int startX = (width / 2) + offsetX;
-        int posY = height + offsetY;
-
-        boolean hasBubbles = player.isEyeInFluid(FluidTags.WATER) || player.getAirSupply() < player.getMaxAirSupply();
-        boolean isNearVanillaPosition = Math.abs(offsetX - 10) < 40 && Math.abs(offsetY - (-48)) < 30;
-        if (hasBubbles && isNearVanillaPosition) {
-            posY -= 10;
-        }
-
-        int shakeX = 0;
-        int shakeY = 0;
-
-        if (isStaggered) {
-            long now = System.currentTimeMillis();
-            long timeSinceStart = now - EnergyManager.getStaggerStartTime();
-            long shakeDuration = 1000;
-
-            if (timeSinceStart < shakeDuration) {
-                long seed = now / 50;
-                Random random = new Random(seed);
-                int intensity = 2;
-
-                shakeX = random.nextInt((intensity * 2) + 1) - intensity;
-                shakeY = random.nextInt((intensity * 2) + 1) - intensity;
-            }
-        }
-
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-
-        boolean hasHunger = player.hasEffect(MobEffects.HUNGER);
-
-        if (isStaggered) {
-            RenderSystem.setShaderColor(1.0f, 0.2f, 0.2f, alpha);
-        } else if (hasHunger) {
-            RenderSystem.setShaderColor(0.6f, 0.8f, 0.6f, alpha);
-        } else {
-            RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha); // Roxo neon
-        }
-
-        for (int i = 0; i < 5; i++) {
-            double energyOffset = (4 - i) * 20.0;
-            double podEnergy = currentEnergy - energyOffset;
-
-            String podTexture;
-            if (podEnergy <= 0) {
-                podTexture = "hackersandslashers:textures/screens/energy/energy_empty.png";
-            } else if (podEnergy < 20) {
-                podTexture = "hackersandslashers:textures/screens/energy/energy_1.png";
-            } else {
-                podTexture = "hackersandslashers:textures/screens/energy/energy_2.png";
-            }
-
-            int podX = startX + i * (textureWidth + spacing);
-
-            event.getGuiGraphics().blit(
-                    ResourceLocation.parse(podTexture),
-                    podX + shakeX, posY + shakeY,
-                    0, 0,
-                    textureWidth, textureHeight,
-                    textureWidth, textureHeight
-            );
-
-            if (podEnergy > 0) {
-                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-                
-                float podOpacity = 1.0f - (i * 0.15f);
-                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * podOpacity);
-
-                String lightmapTexture = podEnergy < 20 ? "hackersandslashers:textures/screens/energy/energy_1_lightmap.png" : "hackersandslashers:textures/screens/energy/energy_2_lightmap.png";
-
-                event.getGuiGraphics().blit(
-                        ResourceLocation.parse(lightmapTexture),
-                        podX + shakeX, posY + shakeY,
-                        0, 0,
-                        textureWidth, textureHeight,
-                        textureWidth, textureHeight
-                );
-
-                RenderSystem.defaultBlendFunc();
-                if (isStaggered) {
-                    RenderSystem.setShaderColor(1.0f, 0.2f, 0.2f, alpha);
-                } else if (hasHunger) {
-                    RenderSystem.setShaderColor(0.6f, 0.8f, 0.6f, alpha);
-                } else {
-                    RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
-                }
-            }
-        }
-
-        RenderSystem.disableBlend();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
     public static void renderDynamicCrosshair(RenderGuiEvent.Pre event, String filepath, Player player, double cooldownPercent) {
@@ -313,71 +193,5 @@ public class OverlayHelper {
 
     public static void renderDamageVignette(RenderGuiEvent.Pre event) {
         CameraEffects.renderDamageVignette(event);
-    }
-
-    public static void renderEnergyPreview(GuiGraphics graphics, int startX, int posY, float alpha) {
-        int textureWidth = 17;
-        int textureHeight = 7;
-        int spacing = -1;
-
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-
-        // Render Energy Pods (4 full pods, 1 half pod preview)
-        double previewEnergy = 90.0;
-        RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
-
-        for (int i = 0; i < 5; i++) {
-            double energyOffset = (4 - i) * 20.0;
-            double podEnergy = previewEnergy - energyOffset;
-
-            String podTexture;
-            if (podEnergy <= 0) {
-                podTexture = "hackersandslashers:textures/screens/energy/energy_empty.png";
-            } else if (podEnergy < 20) {
-                podTexture = "hackersandslashers:textures/screens/energy/energy_1.png";
-            } else {
-                podTexture = "hackersandslashers:textures/screens/energy/energy_2.png";
-            }
-
-            int podX = startX + i * (textureWidth + spacing);
-
-            graphics.blit(
-                    ResourceLocation.parse(podTexture),
-                    podX, posY,
-                    0, 0,
-                    textureWidth, textureHeight,
-                    textureWidth, textureHeight
-            );
-
-            if (podEnergy > 0) {
-                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-                float podOpacity = 1.0f - (i * 0.15f);
-                RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha * podOpacity);
-
-                String lightmapTexture = podEnergy < 20
-                        ? "hackersandslashers:textures/screens/energy/energy_1_lightmap.png"
-                        : "hackersandslashers:textures/screens/energy/energy_2_lightmap.png";
-
-                graphics.blit(
-                        ResourceLocation.parse(lightmapTexture),
-                        podX, posY,
-                        0, 0,
-                        textureWidth, textureHeight,
-                        textureWidth, textureHeight
-                );
-
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.setShaderColor(0.7f, 0.1f, 1.0f, alpha);
-            }
-        }
-
-        RenderSystem.disableBlend();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 }

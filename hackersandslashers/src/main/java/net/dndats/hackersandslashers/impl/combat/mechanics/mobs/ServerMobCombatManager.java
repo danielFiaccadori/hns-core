@@ -17,6 +17,7 @@ import net.dndats.hackersandslashers.utils.helper.CombatSoundHelper;
 import net.dndats.hackersandslashers.utils.helper.DatapackHelper;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 import net.dndats.hackersandslashers.utils.helper.RootMotionHelper;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -29,10 +30,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.PlayLevelSoundEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -41,7 +38,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.WeakHashMap;
 
-@EventBusSubscriber
 public class ServerMobCombatManager {
 
     private static final List<DelayedAttack> DELAYED_ATTACKS = new ArrayList<>();
@@ -50,46 +46,26 @@ public class ServerMobCombatManager {
     public static final ThreadLocal<Boolean> ALLOW_VANILLA_ATTACK_SOUND = ThreadLocal.withInitial(() -> false);
     public static final ThreadLocal<Float> CURRENT_MOB_KNOCKBACK_MULTIPLIER = ThreadLocal.withInitial(() -> null);
     
-    @SubscribeEvent
-    public static void onPlaySoundAtPosition(PlayLevelSoundEvent.AtPosition event) {
+    public static boolean shouldSuppressVanillaSound(SoundSource source, Holder<SoundEvent> sound) {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
-            return;
+            return false;
         }
-        if (SUPPRESS_VANILLA_SOUNDS.get() && (event.getSource() == SoundSource.HOSTILE || event.getSource() == SoundSource.NEUTRAL || event.getSource() == SoundSource.PLAYERS)) {
-            if (event.getSound() != null && event.getSound().value() != null) {
-                ResourceLocation loc = event.getSound().value().getLocation();
-                if (loc.getNamespace().equals("minecraft")) {
-                    boolean isHurt = loc.getPath().contains("hurt");
-                    boolean isAttack = loc.getPath().contains("attack");
-                    if (isHurt) {
-                        event.setCanceled(true);
-                    } else if (isAttack && !ALLOW_VANILLA_ATTACK_SOUND.get()) {
-                        event.setCanceled(true);
-                    }
-                }
-            }
+        if (!SUPPRESS_VANILLA_SOUNDS.get()) {
+            return false;
         }
-    }
-
-    @SubscribeEvent
-    public static void onPlaySoundAtEntity(PlayLevelSoundEvent.AtEntity event) {
-        if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
-            return;
+        if (source != SoundSource.HOSTILE && source != SoundSource.NEUTRAL && source != SoundSource.PLAYERS) {
+            return false;
         }
-        if (SUPPRESS_VANILLA_SOUNDS.get() && (event.getSource() == SoundSource.HOSTILE || event.getSource() == SoundSource.NEUTRAL || event.getSource() == SoundSource.PLAYERS)) {
-            if (event.getSound() != null && event.getSound().value() != null) {
-                ResourceLocation loc = event.getSound().value().getLocation();
-                if (loc.getNamespace().equals("minecraft")) {
-                    boolean isHurt = loc.getPath().contains("hurt");
-                    boolean isAttack = loc.getPath().contains("attack");
-                    if (isHurt) {
-                        event.setCanceled(true);
-                    } else if (isAttack && !ALLOW_VANILLA_ATTACK_SOUND.get()) {
-                        event.setCanceled(true);
-                    }
-                }
-            }
+        if (sound == null || sound.value() == null) {
+            return false;
         }
+        ResourceLocation loc = sound.value().getLocation();
+        if (!loc.getNamespace().equals("minecraft")) {
+            return false;
+        }
+        boolean isHurt = loc.getPath().contains("hurt");
+        boolean isAttack = loc.getPath().contains("attack");
+        return isHurt || (isAttack && !ALLOW_VANILLA_ATTACK_SOUND.get());
     }
     
     private static final Map<Mob, Integer> MOB_COMBO_STEPS = new WeakHashMap<>();
@@ -234,8 +210,7 @@ public class ServerMobCombatManager {
         return IS_EXECUTING_DELAYED.get();
     }
 
-    @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
+    public static void tickServer() {
         if (!ServerConfig.ENABLE_EXPERIMENTAL_MOB_COMBAT.get()) {
             if (!DELAYED_ATTACKS.isEmpty() || !MOB_COOLDOWN_EXPIRY.isEmpty()) {
                 clearMobCombatState();

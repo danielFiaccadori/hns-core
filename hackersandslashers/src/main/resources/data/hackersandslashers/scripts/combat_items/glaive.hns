@@ -12,7 +12,7 @@
 
     abilities = [
         power_attack {
-            attack = "hackersandslashers:hnsattack_one_handed_mace_slam"
+            attack = "hackersandslashers:hnsattack_glaive_thrust"
             hitType = "SLAM"
             chargeAnimation = "hackersandslashers:charge_slicer"
             usedHand = "RIGHT"

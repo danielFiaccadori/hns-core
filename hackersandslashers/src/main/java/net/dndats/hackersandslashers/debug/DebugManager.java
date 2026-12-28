@@ -27,9 +27,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -43,7 +41,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.dndats.hackersandslashers.utils.helper.EntityHelper;
 
-@EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
+@OnlyIn(Dist.CLIENT)
 public class DebugManager {
 
     private static final Map<Integer, List<Integer>> MOB_TARGETS_CACHE = new ConcurrentHashMap<>();
@@ -268,8 +266,7 @@ public class DebugManager {
 
     private static int tickCounter = 0;
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void tickClient() {
         tickCounter++;
         if (tickCounter >= 20) {
             DebugManager.cleanStaleEntries();
@@ -361,7 +358,6 @@ public class DebugManager {
         return MOB_TARGETS_CACHE.getOrDefault(mobId, Collections.emptyList());
     }
 
-    @SubscribeEvent
     public static void renderDebugThings(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
             Minecraft mc = Minecraft.getInstance();

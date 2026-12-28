@@ -272,7 +272,7 @@ public class AbilitiesComponent implements ScriptComponent {
     }
 
     public static List<AbilityEntry> getAttachedEntries(
-            @Nullable net.dndats.hnscript.scripting.script_classes.ScriptableObject owner
+            @Nullable ScriptableObject owner
     ) {
         if (owner == null) {
             return Collections.emptyList();

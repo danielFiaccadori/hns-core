@@ -1,6 +1,5 @@
 package net.dndats.hackersandslashers.client.gui;
 
-import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -13,6 +12,7 @@ public final class ClientResourceHudManager {
 
     private static final float FADE_IN_SPEED = 0.2f;
     private static final float FADE_OUT_SPEED = 0.02f;
+    private static final long FADE_OUT_DELAY_MS = 5000L;
 
     private static final class ResourceVisualState {
         double lastValue = Double.NaN;
@@ -29,10 +29,9 @@ public final class ClientResourceHudManager {
             ResourceLocation id,
             double current,
             double max,
-            ResourceHudConfig cfg,
             boolean forceVisible
     ) {
-        if (id == null || cfg == null) {
+        if (id == null) {
             return 0.0f;
         }
         ResourceVisualState state = STATES.computeIfAbsent(id, k -> new ResourceVisualState());
@@ -46,7 +45,7 @@ public final class ClientResourceHudManager {
         }
 
         boolean isNotFull = max > 0.0 && current < max - 0.005;
-        boolean recentlyActive = (now - state.lastActivityTimeMs) < cfg.fadeOutDelayMs();
+        boolean recentlyActive = (now - state.lastActivityTimeMs) < FADE_OUT_DELAY_MS;
         float targetAlpha = (forceVisible || isNotFull || recentlyActive) ? 1.0f : 0.0f;
 
         if (state.currentAlpha < targetAlpha) {

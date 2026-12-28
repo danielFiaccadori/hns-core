@@ -5,37 +5,25 @@ import net.dndats.hackersandslashers.impl.combat.resources.ResourceHudLayoutHelp
 import net.dndats.hackersandslashers.impl.combat.resources.ResourceHudLayoutHelper.BarLayout;
 import net.dndats.hackersandslashers.impl.combat.resources.ResourceHudLayoutHelper.PillsLayout;
 import net.dndats.hackersandslashers.impl.combat.resources.VanillaResourceProviders;
-import net.dndats.hackersandslashers.scripting.components.ResourceHudConfig;
-import net.dndats.hackersandslashers.scripting.enums.ResourceHudType;
-import net.dndats.hnscript.scripting.interpreter.HnsExtensionInterpreter;
-import net.dndats.hnscript.scripting.reflection.HnsObjectSchema;
-import net.dndats.hackersandslashers.scripting.loaders.CombatResourceDefinitionLoader;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
+import net.dndats.hnscript.api.annotations.HnsResource;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
+import net.dndats.hnscript.api.resources.ResourceHudStyle;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 
 public class ResourceHudLayoutTest {
 
-    private Map<ResourceLocation, CombatResourceDefinition> savedDefinitions;
-
-    @BeforeEach
-    public void saveState() {
-        this.savedDefinitions = CombatResourceDefinitionLoader.INSTANCE.getAllDefinitions();
-        CombatResourceDefinitionLoader.INSTANCE.replaceAll(Map.of());
-    }
+    private static final ResourceLocation CUSTOM_BAR_ID = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "custom_bar_test");
 
     @AfterEach
-    public void restoreState() {
-        CombatResourceDefinitionLoader.INSTANCE.replaceAll(this.savedDefinitions);
+    public void cleanup() {
+        CombatResourceRegistry.unregisterProvider(CUSTOM_BAR_ID);
     }
 
     @Test
@@ -58,26 +46,23 @@ public class ResourceHudLayoutTest {
             }
         }
 
-        // Above 10 (e.g. 100 mana): structure locks to 10 segments with continuous proportional pixel fill
         BarLayout largeBar = ResourceHudLayoutHelper.computeBarLayout(50.0, 100.0);
         Assertions.assertEquals(10, largeBar.segmentCount());
         Assertions.assertEquals(41, largeBar.filledPixels());
     }
 
     @Test
-    @DisplayName("PILLS layout computes modular chevron pills with 1px inter-pill gap and custom subdivisions")
+    @DisplayName("PILLS layout computes modular chevron pills with 1px inter-pill gap and derives pill count from maxValue")
     public void testPillsLayoutModularGeometry() {
-        // Default HnS Energy: 5 pills x 2 segments = 17px per pill, step 16 -> exact 81px width
-        PillsLayout defaultPills = ResourceHudLayoutHelper.computePillsLayout(8.0, 10.0, 5, 2);
+        PillsLayout defaultPills = ResourceHudLayoutHelper.computePillsLayout(8.0, 10.0);
+        Assertions.assertEquals(5, defaultPills.pillCount());
         Assertions.assertEquals(17, defaultPills.pillWidth());
         Assertions.assertEquals(81, defaultPills.totalWidth());
         Assertions.assertEquals(10, defaultPills.segmentX().length);
 
-        // Inter-segment step inside pill = 7; distance between pill 0 and pill 1 = pillWidth - 1 (1px diagonal gap)
         Assertions.assertEquals(7, defaultPills.segmentX()[1] - defaultPills.segmentX()[0]);
         Assertions.assertEquals(16, defaultPills.segmentX()[2] - defaultPills.segmentX()[0]);
 
-        // Right-to-left depletion: at 2.0/10.0 only the rightmost pill (last 2 segments) is filled
         PillsLayout partial = ResourceHudLayoutHelper.computePillsLayout(2.0, 10.0, 5, 2);
         for (int i = 0; i < 8; i++) {
             Assertions.assertEquals(0.0, partial.segmentFills()[i], 0.001);
@@ -85,7 +70,6 @@ public class ResourceHudLayoutTest {
         Assertions.assertEquals(1.0, partial.segmentFills()[8], 0.001);
         Assertions.assertEquals(1.0, partial.segmentFills()[9], 0.001);
 
-        // Custom subdivision: 3 pills x 4 segments
         PillsLayout customPills = ResourceHudLayoutHelper.computePillsLayout(6.0, 12.0, 3, 4);
         Assertions.assertEquals(3, customPills.pillCount());
         Assertions.assertEquals(4, customPills.segmentsPerPill());
@@ -94,63 +78,49 @@ public class ResourceHudLayoutTest {
     }
 
     @Test
-    @DisplayName("Purple energy.hns (PILLS) and yellow energy_bar_test.hns (BAR) load and stack cleanly in order")
-    public void testDualPreviewResourcesLoadAndOrder() throws Exception {
-        CombatResourceDefinition energyDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
-                HnsExtensionInterpreter.interpretScript(
-                        Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/resources/energy.hns")),
-                        "energy.hns"
-                ),
-                VanillaResourceProviders.ENERGY_ID
-        );
-        String barPreviewScript = """
-                resource {
-                    setup {
-                        id = "hackersandslashers:energy_bar_test"
-                        enabled = true
-                        mirrorOf = "hackersandslashers:energy"
-                    }
-                    hud {
-                        type = "BAR"
-                        color = "#FFD700"
-                        order = 1
-                    }
-                }
-                """;
-        CombatResourceDefinition barPreviewDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
-                HnsExtensionInterpreter.interpretScript(barPreviewScript, "energy_bar_test.hns"),
-                ResourceLocation.fromNamespaceAndPath("hackersandslashers", "energy_bar_test")
-        );
-        CombatResourceDefinition styleDef = HnsObjectSchema.of(CombatResourceDefinition.class).fromParsedScript(
-                HnsExtensionInterpreter.interpretScript(
-                        Files.readString(Path.of("src/main/resources/data/hackersandslashers/scripts/resources/style.hns")),
-                        "style.hns"
-                ),
-                VanillaResourceProviders.STYLE_ID
-        );
+    @DisplayName("Visible @HnsResource HUD providers include energy (PILLS) and custom bars (BAR) while hiding style (NONE)")
+    public void testVisibleAnnotatedHudOrderingAndDimensions() {
+        CombatResourceRegistry.registerProvider(new PreviewBarResource());
 
-        Assertions.assertNotNull(barPreviewDef);
-        Assertions.assertEquals("hackersandslashers:energy", barPreviewDef.getMirrorOf());
-        Assertions.assertEquals(ResourceHudType.BAR, barPreviewDef.getHudSpec().type());
-        Assertions.assertEquals(0xFFD700, barPreviewDef.getHudSpec().colorRgb());
-        Assertions.assertEquals(1, barPreviewDef.getHudSpec().order());
-
-        CombatResourceDefinitionLoader.INSTANCE.replaceAll(Map.of(
-                energyDef.getId(), energyDef,
-                barPreviewDef.getId(), barPreviewDef,
-                styleDef.getId(), styleDef
-        ));
-
-        List<CombatResourceRegistry.HudResourceEntry> visible = CombatResourceRegistry.getVisibleHudEntries();
+        List<ICombatResourceProvider> visible = CombatResourceRegistry.getVisibleHudResources();
         Assertions.assertEquals(2, visible.size());
-        Assertions.assertEquals(VanillaResourceProviders.ENERGY_ID, visible.get(0).id());
-        Assertions.assertEquals(ResourceHudType.PILLS, visible.get(0).hudConfig().type());
-        Assertions.assertEquals(barPreviewDef.getId(), visible.get(1).id());
-        Assertions.assertEquals(ResourceHudType.BAR, visible.get(1).hudConfig().type());
+        Assertions.assertEquals(VanillaResourceProviders.ENERGY_ID, visible.get(0).getId());
+        Assertions.assertEquals(ResourceHudStyle.PILLS, visible.get(0).getHudStyle());
+        Assertions.assertEquals(0xB21AFF, visible.get(0).getHudColor());
 
-        // Regression guard: ensure CombatResourceDefinitionLoader expects canonical root type "resource"
-        String expectedRoot = CombatResourceDefinitionLoader.INSTANCE.getExpectedRootType();
-        Assertions.assertEquals("resource", expectedRoot);
-        Assertions.assertTrue(HnsExtensionInterpreter.interpretScript(barPreviewScript, "energy_bar_test.hns").isType(expectedRoot));
+        Assertions.assertEquals(CUSTOM_BAR_ID, visible.get(1).getId());
+        Assertions.assertEquals(ResourceHudStyle.BAR, visible.get(1).getHudStyle());
+        Assertions.assertEquals(0xFFD700, visible.get(1).getHudColor());
+        Assertions.assertEquals(ResourceHudLayoutHelper.FIXED_BAR_WIDTH,
+                ResourceHudLayoutHelper.getWidthForStyle(visible.get(1).getHudStyle(), visible.get(1).getMax(null)));
+        Assertions.assertEquals(ResourceHudLayoutHelper.BAR_HEIGHT,
+                ResourceHudLayoutHelper.getHeightForStyle(visible.get(1).getHudStyle()));
+    }
+
+    @HnsResource(
+            id = "hackersandslashers:custom_bar_test",
+            maxValue = 50.0,
+            color = "#FFD700",
+            hud = ResourceHudStyle.BAR
+    )
+    private static final class PreviewBarResource implements ICombatResourceProvider {
+        @Override
+        public double getCurrent(LivingEntity entity) {
+            return 25.0;
+        }
+
+        @Override
+        public boolean tryConsume(LivingEntity entity, double amount, boolean simulate) {
+            return false;
+        }
+
+        @Override
+        public double restore(LivingEntity entity, double amount) {
+            return 0.0;
+        }
+
+        @Override
+        public void set(LivingEntity entity, double value) {
+        }
     }
 }

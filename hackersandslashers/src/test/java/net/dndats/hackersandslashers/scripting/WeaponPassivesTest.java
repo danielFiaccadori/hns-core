@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 public class WeaponPassivesTest {
 
@@ -139,7 +140,14 @@ public class WeaponPassivesTest {
     }
 
     private static Ability loadAbilityFromDisk(String name) throws IOException {
-        Path path = Path.of("src/main/resources/data/hackersandslashers/scripts/abilities/" + name + ".hns");
+        Path abilitiesRoot = Path.of("src/main/resources/data/hackersandslashers/scripts/abilities");
+        Path path;
+        try (Stream<Path> walk = Files.walk(abilitiesRoot)) {
+            path = walk.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().equals(name + ".hns"))
+                    .findFirst()
+                    .orElseThrow(() -> new IOException("Ability script not found: " + name + ".hns"));
+        }
         String source = Files.readString(path, StandardCharsets.UTF_8);
         ParsedHnsScript parsed = HnsExtensionInterpreter.interpretScript(source, name + ".hns");
         Assertions.assertNotNull(parsed, "Failed to parse ability script: " + path);

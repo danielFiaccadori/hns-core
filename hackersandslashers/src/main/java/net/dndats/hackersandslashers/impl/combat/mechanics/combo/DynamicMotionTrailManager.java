@@ -20,11 +20,8 @@ import org.joml.Vector3f;
 public class DynamicMotionTrailManager {
 
     public static final float DEFAULT_MIN_SPEED = 2.0f;
-
     public static final float DEFAULT_MAX_SPEED = 6.5f;
-
     public static final long MOTION_TRAIL_LIFETIME_MS = 200L;
-
     public static final float MAX_SANITY_DISTANCE = 4.5f;
 
     private static final Map<String, HandMotionState> MOTION_STATES = new ConcurrentHashMap<>();

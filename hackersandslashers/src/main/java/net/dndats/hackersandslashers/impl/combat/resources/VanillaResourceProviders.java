@@ -1,10 +1,10 @@
 package net.dndats.hackersandslashers.impl.combat.resources;
 
-import net.dndats.hnscript.api.resources.ICombatResourceProvider;
-import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
 import net.dndats.hackersandslashers.impl.combat.resources.style.StyleResourceHelper;
-import net.dndats.hackersandslashers.scripting.script_classes.CombatResourceDefinition;
+import net.dndats.hnscript.api.annotations.HnsResource;
+import net.dndats.hnscript.api.resources.ICombatResourceProvider;
+import net.dndats.hnscript.api.resources.ResourceHudStyle;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -13,8 +13,8 @@ import java.util.List;
 
 public final class VanillaResourceProviders {
 
-    public static final ResourceLocation ENERGY_ID = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "energy");
-    public static final ResourceLocation STYLE_ID = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "style");
+    public static final ResourceLocation ENERGY_ID = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "energy");
+    public static final ResourceLocation STYLE_ID = ResourceLocation.fromNamespaceAndPath("hackersandslashers", "style");
     public static final ResourceLocation HEALTH_ID = ResourceLocation.withDefaultNamespace("health");
     public static final ResourceLocation FOOD_ID = ResourceLocation.withDefaultNamespace("food");
     public static final ResourceLocation EXPERIENCE_ID = ResourceLocation.withDefaultNamespace("experience");
@@ -24,44 +24,26 @@ public final class VanillaResourceProviders {
     }
 
     public static void registerAll() {
-        CombatResourceRegistry.registerNativeProvider(new HnsEnergyProvider());
-        CombatResourceRegistry.registerNativeProvider(new HnsStyleProvider());
-        CombatResourceRegistry.registerNativeProvider(new VanillaHealthProvider());
-        CombatResourceRegistry.registerNativeProvider(new VanillaFoodProvider());
-        CombatResourceRegistry.registerNativeProvider(new VanillaExperienceProvider());
-        CombatResourceRegistry.registerNativeProvider(new VanillaAirProvider());
+        CombatResourceRegistry.registerProvider(new HnsEnergyProvider());
+        CombatResourceRegistry.registerProvider(new HnsStyleProvider());
+        CombatResourceRegistry.registerProvider(new VanillaHealthProvider());
+        CombatResourceRegistry.registerProvider(new VanillaFoodProvider());
+        CombatResourceRegistry.registerProvider(new VanillaExperienceProvider());
+        CombatResourceRegistry.registerProvider(new VanillaAirProvider());
     }
 
-    private static final class HnsEnergyProvider implements ICombatResourceProvider {
-
-        @Override
-        public ResourceLocation getId() {
-            return ENERGY_ID;
-        }
-
-        @Override
-        public List<String> getAliases() {
-            CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(ENERGY_ID);
-            if (def != null && !def.getAliases().isEmpty()) {
-                return def.getAliases();
-            }
-            return List.of("energy", "stamina");
-        }
-
-        @Override
-        public boolean isEnabled() {
-            CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(ENERGY_ID);
-            return def == null || def.isEnabled();
-        }
+    @HnsResource(
+            id = "hackersandslashers:energy",
+            aliases = {"energy", "stamina"},
+            maxValue = 10.0,
+            color = "#B21AFF",
+            hud = ResourceHudStyle.PILLS
+    )
+    public static final class HnsEnergyProvider implements ICombatResourceProvider {
 
         @Override
         public double getCurrent(LivingEntity entity) {
             return entity instanceof Player player ? EnergyHelper.getRawCurrentEnergy(player) : 0.0;
-        }
-
-        @Override
-        public double getMax(LivingEntity entity) {
-            return EnergyHelper.getMaxEnergy();
         }
 
         @Override
@@ -80,39 +62,31 @@ public final class VanillaResourceProviders {
                 EnergyHelper.setRaw(player, (float) value, true);
             }
         }
+
+        @Override
+        public void regenerateResource(LivingEntity entity) {
+            if (!(entity instanceof Player player)) {
+                return;
+            }
+            float regen = EnergyHelper.calculateRegenPerTick(player);
+            if (regen > 0.0f) {
+                EnergyHelper.restoreRaw(player, regen, false);
+            }
+        }
     }
 
-    private static final class HnsStyleProvider implements ICombatResourceProvider {
-
-        @Override
-        public ResourceLocation getId() {
-            return STYLE_ID;
-        }
-
-        @Override
-        public List<String> getAliases() {
-            CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(STYLE_ID);
-            if (def != null && !def.getAliases().isEmpty()) {
-                return def.getAliases();
-            }
-            return List.of("style", "style_points");
-        }
-
-        @Override
-        public boolean isEnabled() {
-            CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(STYLE_ID);
-            return def == null || def.isEnabled();
-        }
+    @HnsResource(
+            id = "hackersandslashers:style",
+            aliases = {"style", "style_points"},
+            maxValue = 100.0,
+            color = "#FFFFFF",
+            hud = ResourceHudStyle.NONE
+    )
+    public static final class HnsStyleProvider implements ICombatResourceProvider {
 
         @Override
         public double getCurrent(LivingEntity entity) {
             return entity instanceof Player player ? StyleResourceHelper.getRawStylePoints(player) : 0.0;
-        }
-
-        @Override
-        public double getMax(LivingEntity entity) {
-            CombatResourceDefinition def = CombatResourceRegistry.getDatapackDefinition(STYLE_ID);
-            return def != null ? def.getMax() : 100.0;
         }
 
         @Override
@@ -153,6 +127,13 @@ public final class VanillaResourceProviders {
                 StyleResourceHelper.setRawStylePoints(player, (byte) clamped);
             }
         }
+
+        @Override
+        public void regenerateResource(LivingEntity entity) {
+            if (entity instanceof Player player) {
+                StyleResourceHelper.tickStyleDecay(player);
+            }
+        }
     }
 
     private static final class VanillaHealthProvider implements ICombatResourceProvider {
@@ -182,10 +163,7 @@ public final class VanillaResourceProviders {
             if (entity == null) {
                 return false;
             }
-            if (amount <= 0.0) {
-                return true;
-            }
-            if (entity instanceof Player player && player.isCreative()) {
+            if (amount <= 0.0 || (entity instanceof Player player && player.isCreative())) {
                 return true;
             }
             float current = entity.getHealth();
@@ -243,10 +221,7 @@ public final class VanillaResourceProviders {
             if (!(entity instanceof Player player)) {
                 return false;
             }
-            if (amount <= 0.0) {
-                return true;
-            }
-            if (player.isCreative()) {
+            if (amount <= 0.0 || player.isCreative()) {
                 return true;
             }
             int current = player.getFoodData().getFoodLevel();
@@ -306,10 +281,7 @@ public final class VanillaResourceProviders {
             if (!(entity instanceof Player player)) {
                 return false;
             }
-            if (amount <= 0.0) {
-                return true;
-            }
-            if (player.isCreative()) {
+            if (amount <= 0.0 || player.isCreative()) {
                 return true;
             }
             int cost = (int) Math.ceil(amount);

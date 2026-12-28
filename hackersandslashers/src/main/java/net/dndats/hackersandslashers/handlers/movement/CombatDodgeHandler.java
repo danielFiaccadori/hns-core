@@ -3,23 +3,10 @@ package net.dndats.hackersandslashers.handlers.movement;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.RollVfxManager;
 import net.dndats.hackersandslashers.common.setup.ModKeybinds;
-import net.dndats.hackersandslashers.client.utils.SpamTracker;
-import net.dndats.hackersandslashers.scripting.script_classes.StancesData;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
-import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.impl.combat.mechanics.movement.dodge.CombatDodgeManager;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyCosts;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyHelper;
-import net.dndats.hackersandslashers.impl.combat.resources.energy.EnergyManager;
-import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
-import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 import net.dndats.hnscript.utils.FancyLogger;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -27,8 +14,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-
-import java.util.List;
 
 @EventBusSubscriber(modid = HackersAndSlashers.MODID)
 public class CombatDodgeHandler {
@@ -45,94 +30,26 @@ public class CombatDodgeHandler {
     @EventBusSubscriber(modid = HackersAndSlashers.MODID, value = Dist.CLIENT)
     public static class Client {
 
-        private static boolean wasJumping = false;
-
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Pre event) {
-            LocalPlayer player = Minecraft.getInstance().player;
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer player = mc.player;
             if (player == null) return;
 
-            // Tick cooldowns and states in Manager
-            CombatDodgeManager.tickCooldowns();
-            CombatDodgeManager.tickState(player);
-
-            boolean isJumping = Minecraft.getInstance().options.keyJump.isDown();
-            boolean justPressedJump = isJumping && !wasJumping;
-            boolean justReleasedJump = !isJumping && wasJumping;
-            wasJumping = isJumping;
-
-            ClientCombatState state = ComboManager.getState(player);
-
-            if (CombatDodgeManager.ENABLE_GRAPPLE) {
-                StancesData stances = FightStyleHelper.resolveEffectiveMainStances(player);
-                boolean canGrapple = stances != null && stances.getOnGrappleHold(player) != null;
-
-                if (canGrapple && !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player) && justPressedJump && CombatDodgeManager.getGrappleCooldown() == 0 && !player.isBlocking() && !PlayerHelper.isParrying(player)) {
-                    AABB searchBox = player.getBoundingBox().inflate(1.25);
-                    List<LivingEntity> entities = player.level().getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive());
-
-                    if (!entities.isEmpty()) {
-                        CombatDodgeManager.startGrapple(player, entities.get(0), state);
-                    }
-                }
-
-                if (state.grappledEntity != null && (!state.grappledEntity.isAlive() || PlayerHelper.isFlying(player))) {
-                    CombatDodgeManager.endGrapple(player, state);
-                }
-
-                if (isJumping && state.grappledEntity != null) {
-                    double maxDist = state.grappledEntity.getBbHeight() + state.grappledEntity.getBbWidth() + 4.0;
-                    if (state.grappledEntity.distanceToSqr(player) > maxDist * maxDist) {
-                        CombatDodgeManager.endGrapple(player, state);
-                    } else if (EnergyManager.getCurrentEnergy() <= 0) {
-                        Vec3 launchVector = state.currentGrappleVelocity;
-                        if (launchVector != null && launchVector.lengthSqr() > 0.001) {
-                            double len = launchVector.length();
-                            if (len > 1.5) launchVector = launchVector.normalize().scale(1.5);
-                            launchVector = launchVector.add(0, 0.4, 0);
-                            player.setDeltaMovement(launchVector);
-                        } else {
-                            player.setDeltaMovement(player.getLookAngle().scale(-0.5).add(0, 0.3, 0));
-                        }
-                        CombatDodgeManager.endGrapple(player, state);
-                    } else {
-                        float baseDrain = 0.05f;
-                        if (state.grappledEntity.swinging) {
-                            baseDrain = 0.4f;
-                        } else if (state.grappledEntity.position().distanceToSqr(state.grappledEntity.xOld, state.grappledEntity.yOld, state.grappledEntity.zOld) > 0.0001) {
-                            baseDrain = 0.15f;
-                        }
-
-                        EnergyManager.consumeEnergy(baseDrain);
-                        state.grappleTicks++;
-                    }
-                }
-
-                if (justReleasedJump && state.grappledEntity != null) {
-                    CombatDodgeManager.endGrapple(player, state);
-                }
-            } else if (state.grappledEntity != null) {
-                CombatDodgeManager.endGrapple(player, state);
-            }
-
-            // -- Roll Logic --
-            if (ModKeybinds.ROLL.consumeClick()) {
-                SpamTracker.trackAction("ROLL");
-                if (!player.isPassenger()) tryTriggerRoll(player);
-            }
+            CombatDodgeManager.tickClientPre(
+                    player,
+                    mc.options.keyJump.isDown(),
+                    ModKeybinds.ROLL.consumeClick()
+            );
         }
 
         @SubscribeEvent
         public static void onClientTickPost(ClientTickEvent.Post event) {
-            if (!CombatDodgeManager.ENABLE_GRAPPLE) return;
-            LocalPlayer player = Minecraft.getInstance().player;
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer player = mc.player;
             if (player == null) return;
-            ClientCombatState state = ComboManager.getState(player);
-            boolean isJumping = Minecraft.getInstance().options.keyJump.isDown();
 
-            if (isJumping && state.grappledEntity != null) {
-                CombatDodgeManager.tickGrapple(player, state.grappledEntity);
-            }
+            CombatDodgeManager.tickClientPost(player, mc.options.keyJump.isDown());
         }
 
         @SubscribeEvent
@@ -141,15 +58,6 @@ public class CombatDodgeHandler {
             if (player == null) return;
 
             CombatDodgeManager.handleMovementInput(player, event.getInput(), ModKeybinds.ROLL.isDown());
-        }
-
-        private static void tryTriggerRoll(LocalPlayer player) {
-            if (CombatDodgeManager.getDodgeCooldown() == 0 && CombatDodgeManager.canRoll(player)) {
-                if (EnergyHelper.tryConsume(player, EnergyCosts.ROLL)) {
-                    CombatDodgeManager.setDodgeCooldown(10);
-                    CombatDodgeManager.triggerRoll(player);
-                }
-            }
         }
 
         @SubscribeEvent
