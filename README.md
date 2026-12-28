@@ -12,7 +12,7 @@
 
 ## Hey there! Welcome to my mod's repository!
 
-**Hackers 'n Slashers** is a mod focused on completely refactoring the combat system from Minecraft, adding stealth mechanics, custom mob behaviors, defense, weapon class system, and much more. It also uses a proprietary language called **HnScript** (currently, HnScript is inside the repository, as it was born from a feature inside Hackers 'n Slashers, but I'll move it to a separate repo)
+**Hackers 'n Slashers** is a mod focused on completely refactoring the combat system from Minecraft, adding stealth mechanics, custom mob behaviors, defense, weapon class system, and much more. It also uses a proprietary language called **HnScript** for some implementations and datapacks (currently, HnScript is inside the repository, as it was born from a feature inside Hackers 'n Slashers, but I'll move it to a separate repo)
 
 ## Contribution and guide
 
