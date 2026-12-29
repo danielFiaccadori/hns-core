@@ -15,7 +15,6 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.animations.modifiers.ShortestPathFadeModifier;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
-import net.dndats.hackersandslashers.compat.CompatLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
@@ -30,7 +29,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
@@ -55,16 +53,6 @@ public class PlayerAnimator {
     public static final ResourceLocation INSPECTION_LAYER = ResourceLocation.fromNamespaceAndPath(HackersAndSlashers.MODID, "inspection_layer");
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
-
-    public static boolean isRenderingFirstPersonAnimation(AbstractClientPlayer player) {
-        return usesFirstPersonModel(player, ATTACK_LAYER) || usesFirstPersonModel(player, DEFENSE_LAYER)
-                || usesFirstPersonModel(player, FIRST_PERSON_POSE_LAYER) || usesFirstPersonModel(player, POSE_ACTION_LAYER);
-    }
-
-    private static boolean usesFirstPersonModel(AbstractClientPlayer player, ResourceLocation id) {
-        return PlayerAnimationAccess.getPlayerAnimationLayer(player, id) instanceof HnSPlayerBaseController layer
-                && layer.isActive() && layer.getFirstPersonMode() == FirstPersonMode.THIRD_PERSON_MODEL;
-    }
 
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
@@ -301,39 +289,22 @@ public class PlayerAnimator {
             showLeft = !shouldMirror;
         } else if (isAttackAnim && player.getMainHandItem().isEmpty()) {
             showRight = true;
-        } else if (isAttackAnim && !showLeft && player.getMainArm() == HumanoidArm.LEFT
-                && ItemHelper.isMeleeWeapon(player.getMainHandItem()) && controller instanceof HnSPlayerAttackController attack) {
-            // PAL mirrors the animation, but the first-person arm mask is in screen space.
-            attack.mirrorModifier.enabled = !shouldMirror;
-            showRight = false;
-            showLeft = true;
         }
 
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
                 .setShowArmor(false).setShowRightArm(showRight).setShowLeftArm(showLeft));
 
-        boolean movingTwoHanded = isAttackAnim && CompatLoader.isEmfEnabled()
-                && clientPlayer.walkAnimation.speed(1.0F) > 0.01F
-                && ItemHelper.getHandedness(player.getMainHandItem()) == WeaponHandedness.TWO_HANDED;
-        AbstractFadeModifier fade = createTransitionFade(animationId, isAttackAnim, speed, movingTwoHanded);
+        AbstractFadeModifier fade = createTransitionFade(animationId, isAttackAnim, speed);
         FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge") || routeFirstPersonThroughPoseLayer, isDodge);
 
         controller.setFirstPersonMode(firstPersonMode);
         controller.replaceAnimationWithFade(fade, animLoc);
     }
 
-    private static AbstractFadeModifier createTransitionFade(String animationId, boolean isAttackAnim, float speed,
-                                                            boolean movingTwoHanded) {
+    private static AbstractFadeModifier createTransitionFade(String animationId, boolean isAttackAnim, float speed) {
         if (isAttackAnim) {
             float effectiveSpeed = speed > 0.05f ? speed : 1.0f;
-            int ticks = CombatHelper.resolveAttackFadeInTicks(effectiveSpeed);
-            // PAL advances the fade at attack speed. At 2x a two-tick fade
-            // would pull both hands out of the EMF stride in a single tick.
-            if (movingTwoHanded && effectiveSpeed > 1.0F) {
-                int strideFade = Math.clamp((int) Math.ceil(2 * effectiveSpeed), ticks, 6);
-                return ShortestPathFadeModifier.fadeIn(strideFade, EasingType.EASE_IN_OUT_QUAD);
-            }
-            return ShortestPathFadeModifier.fadeIn(ticks, EasingType.EASE_OUT_QUAD);
+            return ShortestPathFadeModifier.fadeIn(CombatHelper.resolveAttackFadeInTicks(effectiveSpeed), EasingType.EASE_OUT_QUAD);
         }
         int fadeLen = animationId.contains("sheathe") ? 5 : 3;
         return ShortestPathFadeModifier.fadeIn(fadeLen, EasingType.EASE_IN_CUBIC);
@@ -369,10 +340,6 @@ public class PlayerAnimator {
         clearScriptedFirstPersonOverrideIfOwnedBy(player, layerId);
         var layer = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId);
         if (layer instanceof HnSPlayerBaseController baseController) {
-            // A server cancellation can arrive during the local recovery.
-            // Starting a second fade would snapshot the empty idle clip.
-            if (baseController.isCancelling && baseController.currentAnim == null
-                    && baseController.fadeOutTicks > 0 && baseController.isActive()) return;
             baseController.prepareForCancel(5);
             if (baseController.shouldStopImmediatelyOnCancel()) {
                 baseController.stopAndResetFirstPerson();

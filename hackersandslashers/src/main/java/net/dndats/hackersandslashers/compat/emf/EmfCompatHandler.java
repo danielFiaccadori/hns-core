@@ -42,7 +42,10 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
                 || !(context.activeState().emfEntity() instanceof AbstractClientPlayer player)) return true;
 
         if (FirstPersonMode.isFirstPersonPass()) {
-            return !PlayerAnimator.isRenderingFirstPersonAnimation(player);
+            return !usesFirstPersonModel(player, PlayerAnimator.ATTACK_LAYER)
+                    && !usesFirstPersonModel(player, PlayerAnimator.DEFENSE_LAYER)
+                    && !usesFirstPersonModel(player, PlayerAnimator.FIRST_PERSON_POSE_LAYER)
+                    && !usesFirstPersonModel(player, PlayerAnimator.POSE_ACTION_LAYER);
         }
         if (context.activeState().isFirstPersonHand()) return true;
 
@@ -61,21 +64,30 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
         PoseBlend blend = blends.computeIfAbsent(player, ignored -> new PoseBlend());
         blend.advance(player.tickCount + partial, action);
         var parts = context.animatingModelRoot().getAllVanillaPartsByNameEMF();
-        save(parts, RIGHT_ARM, blend.weight(PoseBlend.RIGHT_ARM, action || pose != null && pose.getBone("right_arm") != null));
-        save(parts, LEFT_ARM, blend.weight(PoseBlend.LEFT_ARM, action || pose != null && pose.getBone("left_arm") != null));
-        save(parts, TORSO, blend.weight(PoseBlend.TORSO, action || pose != null && pose.getBone("torso") != null));
+        // A player model has sibling parts. Restoring the torso without the
+        // neck and hip pivots separates them when an EMF jump moves the body.
+        // Share the translation weight while keeping each part's rotation.
+        float torso = blend.weight(PoseBlend.TORSO, action || pose != null && pose.getBone("torso") != null);
+        save(parts, TORSO, torso, torso);
+        save(parts, RIGHT_ARM, torso, blend.weight(PoseBlend.RIGHT_ARM, action || pose != null && pose.getBone("right_arm") != null));
+        save(parts, LEFT_ARM, torso, blend.weight(PoseBlend.LEFT_ARM, action || pose != null && pose.getBone("left_arm") != null));
         // PAL rotates the whole player on "body" and counter-rotates the head.
         boolean head = action || pose != null && (pose.getBone("body") != null || pose.getBone("head") != null);
-        save(parts, HEAD, blend.weight(PoseBlend.HEAD, head));
+        save(parts, HEAD, torso, blend.weight(PoseBlend.HEAD, head));
 
         boolean grounded = player.onGround() && !player.isPassenger();
         boolean planted = player.walkAnimation.speed(partial) < 0.01F || dodge;
         boolean rightLeg = planted && (action || grounded && pose != null && pose.getBone("right_leg") != null);
         boolean leftLeg = planted && (action || grounded && pose != null && pose.getBone("left_leg") != null);
-        save(parts, RIGHT_LEG, blend.weight(PoseBlend.RIGHT_LEG, rightLeg));
-        save(parts, LEFT_LEG, blend.weight(PoseBlend.LEFT_LEG, leftLeg));
+        save(parts, RIGHT_LEG, torso, blend.weight(PoseBlend.RIGHT_LEG, rightLeg));
+        save(parts, LEFT_LEG, torso, blend.weight(PoseBlend.LEFT_LEG, leftLeg));
         if (!action && pose == null && poses.isEmpty()) blends.remove(player);
         return true;
+    }
+
+    private static boolean usesFirstPersonModel(AbstractClientPlayer player, ResourceLocation id) {
+        return PlayerAnimationAccess.getPlayerAnimationLayer(player, id) instanceof HnSPlayerBaseController layer
+                && layer.isActive() && layer.getFirstPersonMode() == FirstPersonMode.THIRD_PERSON_MODEL;
     }
 
     private static boolean active(AbstractClientPlayer player, ResourceLocation id) {
@@ -89,11 +101,11 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
         return layer.currentAnim != null && !layer.currentAnim.getPath().equals("idle") ? layer : null;
     }
 
-    private void save(Map<String, ? extends ModelPart> parts, String[] names, float weight) {
-        if (weight <= 0) return;
+    private void save(Map<String, ? extends ModelPart> parts, String[] names, float position, float rotation) {
+        if (position <= 0 && rotation <= 0) return;
         for (String name : names) {
             ModelPart part = parts.get(name);
-            if (part != null) poses.put(part, new SavedPose(part.storePose(), weight));
+            if (part != null) poses.put(part, new SavedPose(part.storePose(), position, rotation));
         }
     }
 
@@ -104,19 +116,23 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
         poses.clear();
     }
 
-    private record SavedPose(PartPose pose, float weight) {
+    private record SavedPose(PartPose pose, float position, float rotation) {
         void apply(ModelPart part) {
-            if (weight >= 1) {
+            if (position >= 1 && rotation >= 1) {
                 part.loadPose(pose);
                 return;
             }
-            part.setPos(Mth.lerp(weight, part.x, pose.x), Mth.lerp(weight, part.y, pose.y),
-                    Mth.lerp(weight, part.z, pose.z));
-            part.setRotation(angle(part.xRot, pose.xRot), angle(part.yRot, pose.yRot), angle(part.zRot, pose.zRot));
+            if (position > 0) {
+                part.setPos(Mth.lerp(position, part.x, pose.x), Mth.lerp(position, part.y, pose.y),
+                        Mth.lerp(position, part.z, pose.z));
+            }
+            if (rotation > 0) {
+                part.setRotation(angle(part.xRot, pose.xRot), angle(part.yRot, pose.yRot), angle(part.zRot, pose.zRot));
+            }
         }
 
         private float angle(float from, float to) {
-            return from + weight * (float) Math.IEEEremainder(to - from, 2 * Math.PI);
+            return from + rotation * (float) Math.IEEEremainder(to - from, 2 * Math.PI);
         }
     }
 }

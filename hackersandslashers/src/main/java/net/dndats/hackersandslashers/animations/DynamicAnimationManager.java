@@ -8,7 +8,6 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.animations.modifiers.ShortestPathFadeModifier;
-import net.dndats.hackersandslashers.compat.CompatLoader;
 import net.dndats.hackersandslashers.compat.punchy.PunchyCompatHandler;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
@@ -425,9 +424,7 @@ public class DynamicAnimationManager {
                 currentFadeTicks = 3;
             } else if (poseLayer.jumpState == HnSPlayerPoseController.JumpCycleState.TAKEOFF) {
                 startTicks = 0.0f;
-                // With EMF the sprint can leave both arms in a different pose
-                // from the first jump key. Keep the takeoff clock unchanged.
-                currentFadeTicks = CompatLoader.isEmfEnabled() && isMoving ? 4 : 2;
+                currentFadeTicks = 2;
             } else {
                 Float unsheatheStart = AnimationTimelineCache.getUnsheatheStartTime(targetAnimTp.toString());
                 startTicks = (unsheatheStart != null) ? (unsheatheStart * 20.0f) : 0.0f;
