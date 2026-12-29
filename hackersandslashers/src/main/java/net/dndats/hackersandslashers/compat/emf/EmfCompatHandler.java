@@ -41,8 +41,9 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
             return !PlayerAnimator.isRenderingFirstPersonAnimation(player);
         }
 
-        boolean action = active(player, PlayerAnimator.ATTACK_LAYER) || active(player, PlayerAnimator.DEFENSE_LAYER)
-                || active(player, PlayerAnimator.ACTION_LAYER) || active(player, PlayerAnimator.DODGE_LAYER)
+        boolean dodge = active(player, PlayerAnimator.DODGE_LAYER);
+        boolean action = dodge || active(player, PlayerAnimator.ATTACK_LAYER)
+                || active(player, PlayerAnimator.DEFENSE_LAYER) || active(player, PlayerAnimator.ACTION_LAYER)
                 || active(player, PlayerAnimator.POSE_ACTION_LAYER);
         var layer = action ? null : activeLayer(player, PlayerAnimator.POSE_LAYER);
         var pose = layer == null ? null : layer.getCurrentAnimationInstance();
@@ -63,13 +64,15 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
         if (action || pose.getBone("body") != null || pose.getBone("head") != null) {
             for (String name : HEAD) save(parts.get(name));
         }
-        // Some ready poses plant one foot ahead of the other. Keep that step
-        // between attacks, then let the pack handle the walking cycle.
-        boolean planted = player.onGround() && !player.isPassenger() && player.walkAnimation.speed() < 0.01F;
-        if (action || (planted && pose.getBone("right_leg") != null)) {
+        // An attack can key a planted foot for its entire duration. Restoring
+        // that key after EMF makes a walking player slide through the swing.
+        boolean grounded = player.onGround() && !player.isPassenger();
+        boolean walking = grounded && player.walkAnimation.speed() >= 0.01F;
+        if (walking && !dodge) return true;
+        if (action || (grounded && pose.getBone("right_leg") != null)) {
             for (String name : RIGHT_LEG) save(parts.get(name));
         }
-        if (action || (planted && pose.getBone("left_leg") != null)) {
+        if (action || (grounded && pose.getBone("left_leg") != null)) {
             for (String name : LEFT_LEG) save(parts.get(name));
         }
         return true;
