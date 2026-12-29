@@ -5,14 +5,17 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.animations.HnSPlayerBaseController;
 import net.dndats.hackersandslashers.animations.PlayerAnimator;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import traben.entity_model_features.EMFAnimationApi;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
 
@@ -22,7 +25,8 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
     private static final String[] HEAD = {"head", "hat", "headwear"};
     private static final String[] RIGHT_LEG = {"right_leg", "right_pants"};
     private static final String[] LEFT_LEG = {"left_leg", "left_pants"};
-    private final Map<ModelPart, PartPose> poses = new IdentityHashMap<>();
+    private final Map<ModelPart, SavedPose> poses = new IdentityHashMap<>();
+    private final Map<AbstractClientPlayer, PoseBlend> blends = new WeakHashMap<>();
 
     public static void register() {
         try {
@@ -40,6 +44,7 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
         if (FirstPersonMode.isFirstPersonPass()) {
             return !PlayerAnimator.isRenderingFirstPersonAnimation(player);
         }
+        if (context.activeState().isFirstPersonHand()) return true;
 
         boolean dodge = active(player, PlayerAnimator.DODGE_LAYER);
         boolean action = dodge || active(player, PlayerAnimator.ATTACK_LAYER)
@@ -47,34 +52,29 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
                 || active(player, PlayerAnimator.POSE_ACTION_LAYER);
         var layer = action ? null : activeLayer(player, PlayerAnimator.POSE_LAYER);
         var pose = layer == null ? null : layer.getCurrentAnimationInstance();
-        if (!action && pose == null) return true;
+        if (!action && pose == null && !blends.containsKey(player)) return true;
 
-        // EMF runs after PAL. Leave unused bones to the resource pack.
+        // HnS can go from a full stance to a walk that only keys the legs.
+        // PAL fades between those clips, but EMF runs after that fade. Blend
+        // the two live poses for the parts that change hands during the fade.
+        float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        PoseBlend blend = blends.computeIfAbsent(player, ignored -> new PoseBlend());
+        blend.advance(player.tickCount + partial, action);
         var parts = context.animatingModelRoot().getAllVanillaPartsByNameEMF();
-        if (action || pose.getBone("right_arm") != null) {
-            for (String name : RIGHT_ARM) save(parts.get(name));
-        }
-        if (action || pose.getBone("left_arm") != null) {
-            for (String name : LEFT_ARM) save(parts.get(name));
-        }
-        if (action || pose.getBone("torso") != null) {
-            for (String name : TORSO) save(parts.get(name));
-        }
+        save(parts, RIGHT_ARM, blend.weight(PoseBlend.RIGHT_ARM, action || pose != null && pose.getBone("right_arm") != null));
+        save(parts, LEFT_ARM, blend.weight(PoseBlend.LEFT_ARM, action || pose != null && pose.getBone("left_arm") != null));
+        save(parts, TORSO, blend.weight(PoseBlend.TORSO, action || pose != null && pose.getBone("torso") != null));
         // PAL rotates the whole player on "body" and counter-rotates the head.
-        if (action || pose.getBone("body") != null || pose.getBone("head") != null) {
-            for (String name : HEAD) save(parts.get(name));
-        }
-        // An attack can key a planted foot for its entire duration. Restoring
-        // that key after EMF makes a walking player slide through the swing.
+        boolean head = action || pose != null && (pose.getBone("body") != null || pose.getBone("head") != null);
+        save(parts, HEAD, blend.weight(PoseBlend.HEAD, head));
+
         boolean grounded = player.onGround() && !player.isPassenger();
-        boolean walking = grounded && player.walkAnimation.speed() >= 0.01F;
-        if (walking && !dodge) return true;
-        if (action || (grounded && pose.getBone("right_leg") != null)) {
-            for (String name : RIGHT_LEG) save(parts.get(name));
-        }
-        if (action || (grounded && pose.getBone("left_leg") != null)) {
-            for (String name : LEFT_LEG) save(parts.get(name));
-        }
+        boolean planted = player.walkAnimation.speed(partial) < 0.01F || dodge;
+        boolean rightLeg = planted && (action || grounded && pose != null && pose.getBone("right_leg") != null);
+        boolean leftLeg = planted && (action || grounded && pose != null && pose.getBone("left_leg") != null);
+        save(parts, RIGHT_LEG, blend.weight(PoseBlend.RIGHT_LEG, rightLeg));
+        save(parts, LEFT_LEG, blend.weight(PoseBlend.LEFT_LEG, leftLeg));
+        if (!action && pose == null && poses.isEmpty()) blends.remove(player);
         return true;
     }
 
@@ -89,14 +89,34 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
         return layer.currentAnim != null && !layer.currentAnim.getPath().equals("idle") ? layer : null;
     }
 
-    private void save(ModelPart part) {
-        if (part != null) poses.put(part, part.storePose());
+    private void save(Map<String, ? extends ModelPart> parts, String[] names, float weight) {
+        if (weight <= 0) return;
+        for (String name : names) {
+            ModelPart part = parts.get(name);
+            if (part != null) poses.put(part, new SavedPose(part.storePose(), weight));
+        }
     }
 
     @Override
     public void onAnimationEnd(AnimationContext context, boolean cancelled) {
         if (poses.isEmpty()) return;
-        poses.forEach(ModelPart::loadPose);
+        if (!cancelled) poses.forEach((part, saved) -> saved.apply(part));
         poses.clear();
+    }
+
+    private record SavedPose(PartPose pose, float weight) {
+        void apply(ModelPart part) {
+            if (weight >= 1) {
+                part.loadPose(pose);
+                return;
+            }
+            part.setPos(Mth.lerp(weight, part.x, pose.x), Mth.lerp(weight, part.y, pose.y),
+                    Mth.lerp(weight, part.z, pose.z));
+            part.setRotation(angle(part.xRot, pose.xRot), angle(part.yRot, pose.yRot), angle(part.zRot, pose.zRot));
+        }
+
+        private float angle(float from, float to) {
+            return from + weight * (float) Math.IEEEremainder(to - from, 2 * Math.PI);
+        }
     }
 }

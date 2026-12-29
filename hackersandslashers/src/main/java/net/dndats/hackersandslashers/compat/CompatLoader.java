@@ -8,8 +8,15 @@ import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 
 public class CompatLoader {
 
+    private static boolean emfEnabled;
+
+    public static boolean isEmfEnabled() {
+        return emfEnabled;
+    }
+
     public static void registerClientCompat() {
-        if (hasVersion("entity_model_features", "3.3.17")) {
+        emfEnabled = hasVersion("entity_model_features", "3.3.17");
+        if (emfEnabled) {
             EmfCompatHandler.register();
         }
     }
