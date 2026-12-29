@@ -54,6 +54,16 @@ public class PlayerAnimator {
 
     private static final boolean HAS_FIRSTPERSON_MOD = ModList.get().isLoaded("firstperson");
 
+    public static boolean isRenderingFirstPersonAnimation(AbstractClientPlayer player) {
+        return usesFirstPersonModel(player, ATTACK_LAYER) || usesFirstPersonModel(player, DEFENSE_LAYER)
+                || usesFirstPersonModel(player, FIRST_PERSON_POSE_LAYER) || usesFirstPersonModel(player, POSE_ACTION_LAYER);
+    }
+
+    private static boolean usesFirstPersonModel(AbstractClientPlayer player, ResourceLocation id) {
+        return PlayerAnimationAccess.getPlayerAnimationLayer(player, id) instanceof HnSPlayerBaseController layer
+                && layer.isActive() && layer.getFirstPersonMode() == FirstPersonMode.THIRD_PERSON_MODEL;
+    }
+
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(DODGE_LAYER, 2100, HnSPlayerDodgeController::new);

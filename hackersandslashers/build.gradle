@@ -27,6 +27,11 @@ repositories {
         name = "Curios Maven"
         url = "https://maven.theillusivec4.top/"
     }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
 }
 
 base {
@@ -106,6 +111,11 @@ dependencies {
 
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
 //    localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+
+    // Modrinth version IDs select the NeoForge 1.21.1 builds.
+    compileOnly "maven.modrinth:punchy-fpa:UdhuOSin" // 3.2c
+    compileOnly "maven.modrinth:entity-model-features:u8G9bycc" // 3.3.17
+    compileOnly "maven.modrinth:entitytexturefeatures:B3V6gc0V" // 7.2.11
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

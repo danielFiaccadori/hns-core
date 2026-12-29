@@ -8,6 +8,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.animations.modifiers.ShortestPathFadeModifier;
+import net.dndats.hackersandslashers.compat.punchy.PunchyCompatHandler;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.AnimationTimelineCache;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
@@ -171,6 +172,7 @@ public class DynamicAnimationManager {
         boolean isSprinting = player.isSprinting() && !isDefending && !isAction && !isUsingItem;
         boolean isAirborne = !player.onGround() && !player.isPassenger() && !PlayerHelper.isFlying(player) && !player.isInWater() && !player.onClimbable();
         boolean isPlayingFpJump = false;
+        boolean useActionPose = false;
 
         if (customIdle != null && customIdle.stances != null) {
             var stances = customIdle.stances;
@@ -180,6 +182,7 @@ public class DynamicAnimationManager {
             boolean isCharging = state != null && state.isPowerAttackCharging && state.attackSlowdownTicks == 0;
 
             if (isGrappling) {
+                useActionPose = true;
                 boolean canClimbVertically = state.grappledEntity.getBbHeight() >= player.getBbHeight() + 1.0;
                 boolean isGrappleMoving = canClimbVertically
                         ? isMoving
@@ -201,6 +204,7 @@ public class DynamicAnimationManager {
                 animPathTp = stances.getOnIdle(player, false);
                 animPathFp = stances.getOnIdle(player, true);
             } else if (isCharging) {
+                useActionPose = true;
                 String chargeFp = (state.scriptedFirstPersonOverride != null && !state.scriptedFirstPersonOverride.isBlank())
                         ? state.scriptedFirstPersonOverride
                         : stances.getOnIdle(player, true);
@@ -211,6 +215,7 @@ public class DynamicAnimationManager {
                     && !state.scriptedFirstPersonOverride.isBlank()
                     && state.attackSlowdownTicks == 0
                     && isLayerActiveForOverride(player, state.scriptedFirstPersonSourceLayer)) {
+                useActionPose = true;
                 animPathTp = stances.getOnIdle(player, false);
                 animPathFp = state.scriptedFirstPersonOverride;
             } else if (isUsingItem) {
@@ -438,6 +443,10 @@ public class DynamicAnimationManager {
         boolean isFirstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
         boolean isLocalPlayer = player == Minecraft.getInstance().player;
         boolean shouldPlayFp = isFirstPerson && isLocalPlayer && targetAnimFp != null && !animPathFp.equals("idle");
+        // Keep the stance under a swing until its fade ends. Punchy handles ordinary movement.
+        if (shouldPlayFp && !isUsingItem && !useActionPose && !attackLayer.isActive() && PunchyCompatHandler.isActive()) {
+            shouldPlayFp = false;
+        }
 
         if (shouldPlayFp) {
             fpPoseLayer.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL);
