@@ -16,8 +16,11 @@ import java.util.Map;
 
 public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
 
-    private static final String[] ARMS = {"right_arm", "left_arm", "right_sleeve", "left_sleeve"};
-    private static final String[] BODY = {"body", "jacket", "head", "hat", "right_leg", "left_leg", "right_pants", "left_pants"};
+    private static final String[] RIGHT_ARM = {"right_arm", "right_sleeve"};
+    private static final String[] LEFT_ARM = {"left_arm", "left_sleeve"};
+    private static final String[] TORSO = {"body", "jacket"};
+    private static final String[] HEAD = {"head", "hat", "headwear"};
+    private static final String[] LEGS = {"right_leg", "left_leg", "right_pants", "left_pants"};
     private final Map<ModelPart, PartPose> poses = new IdentityHashMap<>();
 
     public static void register() {
@@ -40,21 +43,40 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
         boolean action = active(player, PlayerAnimator.ATTACK_LAYER) || active(player, PlayerAnimator.DEFENSE_LAYER)
                 || active(player, PlayerAnimator.ACTION_LAYER) || active(player, PlayerAnimator.DODGE_LAYER)
                 || active(player, PlayerAnimator.POSE_ACTION_LAYER);
-        if (!action && !active(player, PlayerAnimator.POSE_LAYER)) return true;
+        var layer = action ? null : activeLayer(player, PlayerAnimator.POSE_LAYER);
+        var pose = layer == null ? null : layer.getCurrentAnimationInstance();
+        if (!action && pose == null) return true;
 
-        // EMF runs after PAL. Keep the grip and let the pack animate the face and walking cycle.
+        // EMF runs after PAL. Leave unused bones to the resource pack.
         var parts = context.animatingModelRoot().getAllVanillaPartsByNameEMF();
-        for (String name : ARMS) save(parts.get(name));
+        if (action || pose.getBone("right_arm") != null) {
+            for (String name : RIGHT_ARM) save(parts.get(name));
+        }
+        if (action || pose.getBone("left_arm") != null) {
+            for (String name : LEFT_ARM) save(parts.get(name));
+        }
+        if (action || pose.getBone("torso") != null) {
+            for (String name : TORSO) save(parts.get(name));
+        }
+        // PAL rotates the whole player on "body" and counter-rotates the head.
+        if (action || pose.getBone("body") != null || pose.getBone("head") != null) {
+            for (String name : HEAD) save(parts.get(name));
+        }
         if (action) {
-            for (String name : BODY) save(parts.get(name));
+            for (String name : LEGS) save(parts.get(name));
         }
         return true;
     }
 
     private static boolean active(AbstractClientPlayer player, ResourceLocation id) {
+        return activeLayer(player, id) != null;
+    }
+
+    private static HnSPlayerBaseController activeLayer(AbstractClientPlayer player, ResourceLocation id) {
         var animation = PlayerAnimationAccess.getPlayerAnimationLayer(player, id);
-        if (!(animation instanceof HnSPlayerBaseController layer) || !layer.isActive()) return false;
-        return layer.fadeOutTicks > 0 || (layer.currentAnim != null && !layer.currentAnim.getPath().equals("idle"));
+        if (!(animation instanceof HnSPlayerBaseController layer) || !layer.isActive()) return null;
+        if (layer.fadeOutTicks > 0) return layer;
+        return layer.currentAnim != null && !layer.currentAnim.getPath().equals("idle") ? layer : null;
     }
 
     private void save(ModelPart part) {

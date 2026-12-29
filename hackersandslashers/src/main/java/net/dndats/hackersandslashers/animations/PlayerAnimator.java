@@ -29,6 +29,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
@@ -299,6 +300,12 @@ public class PlayerAnimator {
             showLeft = !shouldMirror;
         } else if (isAttackAnim && player.getMainHandItem().isEmpty()) {
             showRight = true;
+        } else if (isAttackAnim && !showLeft && player.getMainArm() == HumanoidArm.LEFT
+                && ItemHelper.isMeleeWeapon(player.getMainHandItem()) && controller instanceof HnSPlayerAttackController attack) {
+            // PAL mirrors the animation, but the first-person arm mask is in screen space.
+            attack.mirrorModifier.enabled = !shouldMirror;
+            showRight = false;
+            showLeft = true;
         }
 
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
