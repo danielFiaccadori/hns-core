@@ -1,21 +1,15 @@
 package net.dndats.hackersandslashers.compat.punchy;
 
-import net.dndats.hackersandslashers.HackersAndSlashers;
-import net.dndats.hackersandslashers.animations.PlayerAnimator;
-import net.minecraft.client.player.LocalPlayer;
+import net.dndats.hackersandslashers.compat.CompatLoader;
 import punchy.api.PunchyApi;
 
 public class PunchyCompatHandler {
 
-    private static boolean registered;
+    private static final boolean INSTALLED = CompatLoader.hasVersion("punchy", "3.2c");
 
-    public static void register() {
-        PunchyApi.leaveHandsToMinecraft(HackersAndSlashers.MODID, (player, mainHand) ->
-                player instanceof LocalPlayer local && PlayerAnimator.isRenderingFirstPersonAnimation(local));
-        registered = true;
-    }
-
+    // Punchy already yields to PAL once the hand transition finishes. Forcing it to
+    // leave sooner exposes the vanilla item renderer for the first frames of a swing.
     public static boolean isActive() {
-        return registered && PunchyApi.isActive();
+        return INSTALLED && PunchyApi.isActive();
     }
 }

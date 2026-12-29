@@ -16,6 +16,8 @@ import java.util.Map;
 
 public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
 
+    private static final String[] ARMS = {"right_arm", "left_arm", "right_sleeve", "left_sleeve"};
+    private static final String[] BODY = {"body", "jacket", "head", "hat", "right_leg", "left_leg", "right_pants", "left_pants"};
     private final Map<ModelPart, PartPose> poses = new IdentityHashMap<>();
 
     public static void register() {
@@ -42,27 +44,17 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
 
         // EMF runs after PAL. Keep the grip and let the pack animate the face and walking cycle.
         var parts = context.animatingModelRoot().getAllVanillaPartsByNameEMF();
-        save(parts.get("right_arm"));
-        save(parts.get("left_arm"));
-        save(parts.get("right_sleeve"));
-        save(parts.get("left_sleeve"));
+        for (String name : ARMS) save(parts.get(name));
         if (action) {
-            save(parts.get("body"));
-            save(parts.get("jacket"));
-            save(parts.get("head"));
-            save(parts.get("hat"));
-            save(parts.get("right_leg"));
-            save(parts.get("left_leg"));
-            save(parts.get("right_pants"));
-            save(parts.get("left_pants"));
+            for (String name : BODY) save(parts.get(name));
         }
         return true;
     }
 
     private static boolean active(AbstractClientPlayer player, ResourceLocation id) {
-        return PlayerAnimationAccess.getPlayerAnimationLayer(player, id) instanceof HnSPlayerBaseController layer
-                && layer.isActive() && (layer.fadeOutTicks > 0
-                || layer.currentAnim != null && !layer.currentAnim.getPath().equals("idle"));
+        var animation = PlayerAnimationAccess.getPlayerAnimationLayer(player, id);
+        if (!(animation instanceof HnSPlayerBaseController layer) || !layer.isActive()) return false;
+        return layer.fadeOutTicks > 0 || (layer.currentAnim != null && !layer.currentAnim.getPath().equals("idle"));
     }
 
     private void save(ModelPart part) {
@@ -71,6 +63,7 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
 
     @Override
     public void onAnimationEnd(AnimationContext context, boolean cancelled) {
+        if (poses.isEmpty()) return;
         poses.forEach(ModelPart::loadPose);
         poses.clear();
     }
