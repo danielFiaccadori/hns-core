@@ -97,7 +97,9 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
     private static HnSPlayerBaseController activeLayer(AbstractClientPlayer player, ResourceLocation id) {
         var animation = PlayerAnimationAccess.getPlayerAnimationLayer(player, id);
         if (!(animation instanceof HnSPlayerBaseController layer) || !layer.isActive()) return null;
-        if (layer.fadeOutTicks > 0) return layer;
+        // Cancelling a pose action starts an empty idle clip. Its fade counter
+        // isn't ticked by DynamicAnimationManager, so let PoseBlend release it.
+        if (layer.fadeOutTicks > 0 && !PlayerAnimator.POSE_ACTION_LAYER.equals(id)) return layer;
         return layer.currentAnim != null && !layer.currentAnim.getPath().equals("idle") ? layer : null;
     }
 
