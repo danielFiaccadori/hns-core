@@ -20,7 +20,8 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
     private static final String[] LEFT_ARM = {"left_arm", "left_sleeve"};
     private static final String[] TORSO = {"body", "jacket"};
     private static final String[] HEAD = {"head", "hat", "headwear"};
-    private static final String[] LEGS = {"right_leg", "left_leg", "right_pants", "left_pants"};
+    private static final String[] RIGHT_LEG = {"right_leg", "right_pants"};
+    private static final String[] LEFT_LEG = {"left_leg", "left_pants"};
     private final Map<ModelPart, PartPose> poses = new IdentityHashMap<>();
 
     public static void register() {
@@ -62,8 +63,14 @@ public class EmfCompatHandler extends EMFAnimationApi.EMFAnimationHook {
         if (action || pose.getBone("body") != null || pose.getBone("head") != null) {
             for (String name : HEAD) save(parts.get(name));
         }
-        if (action) {
-            for (String name : LEGS) save(parts.get(name));
+        // Some ready poses plant one foot ahead of the other. Keep that step
+        // between attacks, then let the pack handle the walking cycle.
+        boolean planted = player.onGround() && !player.isPassenger() && player.walkAnimation.speed() < 0.01F;
+        if (action || (planted && pose.getBone("right_leg") != null)) {
+            for (String name : RIGHT_LEG) save(parts.get(name));
+        }
+        if (action || (planted && pose.getBone("left_leg") != null)) {
+            for (String name : LEFT_LEG) save(parts.get(name));
         }
         return true;
     }
