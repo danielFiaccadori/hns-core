@@ -23,6 +23,7 @@ You can freely contribute to the mod, and any help is very appreciated <3
 1. **Fork** the repository.
 2. **Create a new branch** from `the most recent (beta or release) version` for your change (please, do not work directly on the base branch):
    - `fix/<short-description>` for bug fixes
+   - `refactor/<short-description>` for refactors
    - `feat/<short-description>` for features
 3. Make your changes and test them locally
 4. Open a **Pull Request** pointing to the `same target branch` of this repository, explaining what changed and why
