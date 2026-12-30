@@ -134,7 +134,7 @@ public class DynamicAnimationManager {
 
         fpPoseLayer.setFirstPersonConfiguration(
                 new FirstPersonConfiguration()
-                        .setShowArmor(false)
+                        .setShowArmor(PunchyCompatHandler.shouldShowArmArmor(player))
                         .setShowRightArm(!mainHand.isEmpty() || isUsingMainhandItem)
                         .setShowLeftArm(shouldAttackDisplayLeftArm)
         );
