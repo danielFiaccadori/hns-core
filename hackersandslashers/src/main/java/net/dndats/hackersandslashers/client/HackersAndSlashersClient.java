@@ -2,6 +2,7 @@ package net.dndats.hackersandslashers.client;
 
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.animations.PlayerAnimator;
+import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
 import net.dndats.hackersandslashers.client.effects.vfx.PlayerVfxManager;
 import net.dndats.hackersandslashers.client.entity.renderer.DummyVfxRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.RewardOrbRenderer;
@@ -87,6 +88,7 @@ public class HackersAndSlashersClient {
         S2C_PacketSyncAssets.registerClientPostSyncHook(() -> {
             CombatHudHelper.clearCache();
             PlayerVfxManager.clearCaches();
+            ClientVfxRenderHelper.bumpAssetSyncGeneration();
         });
         S2C_PacketSyncHnsScripts.registerClientPostSyncHook(() -> {
             if (Minecraft.getInstance().player != null) {
@@ -105,6 +107,7 @@ public class HackersAndSlashersClient {
             AnimationTimelineCache.onClientResourceReload(resourceManager);
             WeaponAnalyzerCache.clearCache();
             CombatHudHelper.clearCache();
+            ClientVfxRenderHelper.bumpAssetSyncGeneration();
         });
     }
 

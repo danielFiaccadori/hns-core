@@ -8,7 +8,6 @@ import net.dndats.hnscript.client.assets.AssetCache;
 import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModel;
 import net.dndats.hackersandslashers.client.effects.vfx.model.BedrockGeoModelParser;
 import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
-import net.dndats.hnscript.client.utils.DynamicTextureManager;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
 import net.dndats.hnscript.utils.FancyPathParser;
 import net.dndats.hnscript.utils.helper.ResourceHelper;
@@ -29,14 +28,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @OnlyIn(Dist.CLIENT)
 public final class BedrockVfxRenderHelper {
 
     private static final Map<String, BedrockGeoModel> MODEL_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Map<String, AnimationDefinition>> ANIMATION_CACHE = new ConcurrentHashMap<>();
-    private static final AtomicLong SYNC_GENERATION = new AtomicLong(0);
 
     private BedrockVfxRenderHelper() {
     }
@@ -48,7 +45,6 @@ public final class BedrockVfxRenderHelper {
     public static void clearCaches() {
         MODEL_CACHE.clear();
         ANIMATION_CACHE.clear();
-        SYNC_GENERATION.incrementAndGet();
     }
 
     @Nullable
@@ -103,34 +99,7 @@ public final class BedrockVfxRenderHelper {
 
     @Nullable
     public static ResourceLocation resolveTextureLocation(String rawTexturePath) {
-        if (rawTexturePath == null || rawTexturePath.isBlank()) {
-            return null;
-        }
-        ResourceLocation resolved = FancyPathParser.parseLocation(rawTexturePath);
-        if (resolved == null) {
-            return null;
-        }
-        ResourceLocation withExt = ensureExtension(resolved, ".png");
-
-        byte[] syncedBytes = AssetCache.INSTANCE.getTexture(withExt);
-        if (syncedBytes != null && syncedBytes.length > 0) {
-            String dynKey = "vfx_tex_v" + SYNC_GENERATION.get() + "_" + withExt;
-            ResourceLocation registered = DynamicTextureManager.registerFromBytes(dynKey, syncedBytes);
-            if (registered != null) {
-                return registered;
-            }
-        }
-
-        String path = withExt.getPath();
-        if (!path.startsWith("textures/")) {
-            ResourceLocation prefixed = ResourceLocation.fromNamespaceAndPath(
-                    withExt.getNamespace(), "textures/" + path
-            );
-            if (Minecraft.getInstance().getResourceManager().getResource(prefixed).isPresent()) {
-                return prefixed;
-            }
-        }
-        return withExt;
+        return ClientVfxRenderHelper.resolveTextureLocation(rawTexturePath);
     }
 
     public static String deriveSiblingPath(String modelPath, String targetExtension) {

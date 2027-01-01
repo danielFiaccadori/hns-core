@@ -149,8 +149,9 @@ public class TrailSystem {
         }
 
         public static LayerState fromParticle(TrailLayer.TrailParticleConfig particleConfig) {
+            ResourceLocation resolvedTexture = ClientVfxRenderHelper.resolveTextureLocation(particleConfig.texture);
             return new LayerState(
-                    particleConfig.texture,
+                    resolvedTexture != null ? resolvedTexture : particleConfig.texture,
                     particleConfig.getRenderParameters(),
                     particleConfig.durationMultiplier,
                     particleConfig.scaleMultiplier,

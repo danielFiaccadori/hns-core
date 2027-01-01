@@ -6,26 +6,131 @@ import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.TrailSystem;
 import net.dndats.hackersandslashers.mixin.accessor.BufferSourceAccessor;
 import net.dndats.hackersandslashers.scripting.script_classes.VfxRenderParameters;
+import net.dndats.hnscript.HnScriptMod;
+import net.dndats.hnscript.client.assets.AssetCache;
+import net.dndats.hnscript.client.utils.DynamicTextureManager;
+import net.dndats.hnscript.utils.FancyPathParser;
+import net.dndats.hnscript.utils.helper.ResourceHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.SequencedMap;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 @OnlyIn(Dist.CLIENT)
 public final class ClientVfxRenderHelper {
 
     private static final int DEFAULT_FIXED_VFX_BUFFER_BYTES = 64 * 1024;
+    private static final AtomicLong ASSET_SYNC_GENERATION = new AtomicLong(0);
+
+    @FunctionalInterface
+    public interface DynamicTextureRegistrar {
+        @Nullable ResourceLocation register(String dynamicKey, byte[] pngBytes);
+    }
 
     private ClientVfxRenderHelper() {
+    }
+
+    public static void bumpAssetSyncGeneration() {
+        ASSET_SYNC_GENERATION.incrementAndGet();
+    }
+
+    @Nullable
+    public static ResourceLocation resolveTextureLocation(@Nullable String rawTexturePath) {
+        if (rawTexturePath == null || rawTexturePath.isBlank()) {
+            return null;
+        }
+        return resolveTextureLocation(FancyPathParser.parseLocation(rawTexturePath));
+    }
+
+    @Nullable
+    public static ResourceLocation resolveTextureLocation(@Nullable ResourceLocation rawLocation) {
+        Minecraft mc = Minecraft.getInstance();
+        ResourceManager resourceManager = mc != null ? mc.getResourceManager() : null;
+        DynamicTextureRegistrar registrar = (mc != null && mc.getTextureManager() != null)
+                ? DynamicTextureManager::registerFromBytes
+                : null;
+        return resolveTextureLocation(rawLocation, resourceManager, registrar);
+    }
+
+    @Nullable
+    public static ResourceLocation resolveTextureLocation(
+            @Nullable ResourceLocation rawLocation,
+            @Nullable ResourceManager resourceManager,
+            @Nullable DynamicTextureRegistrar dynamicRegistrar
+    ) {
+        if (rawLocation == null) {
+            return null;
+        }
+        if (HnScriptMod.MODID.equals(rawLocation.getNamespace()) && rawLocation.getPath().startsWith("dynamic/")) {
+            return rawLocation;
+        }
+
+        ResourceLocation withExt = ensurePngExtension(rawLocation);
+
+        // Prefer synced datapack assets so /data textures are registered dynamically even before client pack reload
+        byte[] syncedBytes = AssetCache.INSTANCE.getTexture(withExt);
+        if (syncedBytes != null && syncedBytes.length > 0 && dynamicRegistrar != null) {
+            ResourceLocation registered = registerDynamicTexture(withExt, syncedBytes, dynamicRegistrar);
+            if (registered != null) {
+                return registered;
+            }
+        }
+
+        if (resourceManager != null) {
+            if (resourceManager.getResource(withExt).isPresent()) {
+                return withExt;
+            }
+            if (!withExt.getPath().startsWith("textures/")) {
+                ResourceLocation prefixed = ResourceLocation.fromNamespaceAndPath(
+                        withExt.getNamespace(), "textures/" + withExt.getPath()
+                );
+                if (resourceManager.getResource(prefixed).isPresent()) {
+                    return prefixed;
+                }
+            }
+        }
+
+        if (dynamicRegistrar != null) {
+            byte[] fallbackBytes = ResourceHelper.readBytes(null, withExt);
+            if (fallbackBytes != null && fallbackBytes.length > 0) {
+                ResourceLocation registered = registerDynamicTexture(withExt, fallbackBytes, dynamicRegistrar);
+                if (registered != null) {
+                    return registered;
+                }
+            }
+        }
+
+        return withExt;
+    }
+
+    @Nullable
+    private static ResourceLocation registerDynamicTexture(
+            ResourceLocation textureLocation,
+            byte[] pngBytes,
+            DynamicTextureRegistrar registrar
+    ) {
+        String dynKey = "vfx_tex_v" + ASSET_SYNC_GENERATION.get() + "_" + textureLocation;
+        return registrar.register(dynKey, pngBytes);
+    }
+
+    private static ResourceLocation ensurePngExtension(ResourceLocation location) {
+        if (location.getPath().endsWith(".png")) {
+            return location;
+        }
+        return ResourceLocation.fromNamespaceAndPath(location.getNamespace(), location.getPath() + ".png");
     }
 
     public static VertexConsumer getBufferedVfxConsumer(MultiBufferSource.BufferSource bufferSource, RenderType renderType) {

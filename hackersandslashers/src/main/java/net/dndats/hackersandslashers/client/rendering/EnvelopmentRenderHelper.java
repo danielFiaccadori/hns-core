@@ -47,9 +47,9 @@ public class EnvelopmentRenderHelper {
                 progress, instance.layer.getAnimation(), false
         );
 
-        ResourceLocation texture = (instance.layer.getTextures() != null && !instance.layer.getTextures().isEmpty())
-                ? instance.layer.getTextures().get(0)
-                : FALLBACK_TEXTURE;
+        ResourceLocation texture = TrailRenderingHelper.resolveSynchronizedTexture(
+                instance.layer.getTextures(), 0, FALLBACK_TEXTURE
+        );
 
         VfxRenderParameters renderParams = instance.layer.getRenderParameters();
         RenderType envelopmentRenderType = ModRenderTypes.getEnvelopmentRenderType(

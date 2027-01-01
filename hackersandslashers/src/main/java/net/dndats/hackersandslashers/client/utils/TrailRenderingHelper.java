@@ -101,10 +101,11 @@ public class TrailRenderingHelper {
     }
 
     public static ResourceLocation resolveSynchronizedTexture(List<ResourceLocation> textures, int variationIndex, ResourceLocation fallback) {
-        if (textures == null || textures.isEmpty()) {
-            return fallback;
-        }
-        return textures.get(Math.floorMod(variationIndex, textures.size()));
+        ResourceLocation chosen = (textures == null || textures.isEmpty())
+                ? fallback
+                : textures.get(Math.floorMod(variationIndex, textures.size()));
+        ResourceLocation resolved = ClientVfxRenderHelper.resolveTextureLocation(chosen);
+        return resolved != null ? resolved : chosen;
     }
 
     public static WeaponTrailOverride getActiveTrailOverride(Player player) {
