@@ -15,6 +15,7 @@ import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.animations.modifiers.ShortestPathFadeModifier;
 import net.dndats.hackersandslashers.common.network.packets.C2S_PacketPlayAnimationSound;
 import net.dndats.hackersandslashers.common.network.packets.S2C_PacketPlayAnimationAtPlayer;
+import net.dndats.hackersandslashers.compat.punchy.PunchyCompatHandler;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientCombatState;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ComboManager;
 import net.dndats.hackersandslashers.scripting.enums.WeaponHandedness;
@@ -292,7 +293,8 @@ public class PlayerAnimator {
         }
 
         controller.setFirstPersonConfiguration(new FirstPersonConfiguration()
-                .setShowArmor(false).setShowRightArm(showRight).setShowLeftArm(showLeft));
+                .setShowArmor(PunchyCompatHandler.shouldShowArmArmor(player))
+                .setShowRightArm(showRight).setShowLeftArm(showLeft));
 
         AbstractFadeModifier fade = createTransitionFade(animationId, isAttackAnim, speed);
         FirstPersonMode firstPersonMode = determineFirstPersonMode(isActionAnim, isDefenseAnim, animationId.contains("charge") || routeFirstPersonThroughPoseLayer, isDodge);

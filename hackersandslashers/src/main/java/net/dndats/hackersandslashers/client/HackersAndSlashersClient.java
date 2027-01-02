@@ -8,6 +8,7 @@ import net.dndats.hackersandslashers.client.entity.renderer.DummyVfxRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.RewardOrbRenderer;
 import net.dndats.hackersandslashers.client.entity.renderer.SweepingWaveRenderer;
 import net.dndats.hackersandslashers.client.scripting.ClientScriptActionBridgeImpl;
+import net.dndats.hackersandslashers.compat.CompatLoader;
 import net.dndats.hackersandslashers.impl.combat.mechanics.combo.ClientScriptActionBridge;
 import net.dndats.hackersandslashers.impl.manager.RuneManager;
 import net.dndats.hackersandslashers.common.setup.ModEntities;
@@ -76,6 +77,7 @@ public class HackersAndSlashersClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         PlayerAnimator.onClientSetup(event);
+        event.enqueueWork(CompatLoader::registerClientCompat);
         ClientScriptActionBridge.Holder.register(new ClientScriptActionBridgeImpl());
         DefenseManager.registerDedicatedDefenseKeyCheck(() -> {
             Minecraft mc = Minecraft.getInstance();
