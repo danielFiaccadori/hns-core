@@ -140,6 +140,22 @@ weapon_vfx {
                 channels = additive_fade_out
                 opacity = 1.0
             }
+        },
+        {
+            id = "impact_sparks"
+            textures = [
+                "hackersandslashers:textures/particle/attack_spark.png"
+            ]
+            scaleMultiplier = 0.9
+            renderParameters {
+                textureSmoothing = true
+                channels = additive_fade_out
+                opacity = 1.0
+            }
+            spark {
+                strength = 1.25
+                lifetime = 7
+            }
         }
     ]
 }

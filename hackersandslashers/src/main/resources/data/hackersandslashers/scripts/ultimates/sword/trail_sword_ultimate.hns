@@ -9,12 +9,12 @@ weapon_vfx {
             {
                 id = "base_distortion"
                 firstPerson {
-                    durationMultiplier = 2
+                    durationMultiplier = 1
                 }
                 textures = [
                     "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
                 ]
-                durationMultiplier = 1.5
+                durationMultiplier = 1
                 renderParameters {
                     textureSmoothing = true
                     channels = fade_out
@@ -33,12 +33,12 @@ weapon_vfx {
             {
                 id = "base"
                 textures = [
-                    "hackersandslashers:textures/vfx/trail_smash_pixelated.png"
+                    "sword_ultimate_trail.png"
                 ]
                 firstPerson {
-                    durationMultiplier = 2
+                    durationMultiplier = 1
                 }
-                durationMultiplier = 1
+                durationMultiplier = 0.75
                 renderParameters {
                     textureSmoothing = true
                     channels = bright_fade_out
@@ -59,18 +59,26 @@ weapon_vfx {
                {
                 id = "shine"
                 textures = [
-                    "sword_ultimate_shine.png"
+                    "sword_ultimate_trail_upper.png"
                 ]
                 firstPerson {
-                    durationMultiplier = 2
+                    durationMultiplier = 1
                 }
-                durationMultiplier = 0.75
+                durationMultiplier = 0.5
                 renderParameters {
                     textureSmoothing = true
                     channels = additive_fade_out
                     opacity = 1.0
                     color {
-                        colors = ["#FFF07A", "#FFC400"]
+                        gradientRotation = 0.0
+                        colorModifier {
+                            type = "HSL"
+                            modifiers = [
+                                [0, 0, 2, 0.0],
+                                [0, 0, 2, 0.75],
+                                [0, 0, 2, 1.0]
+                            ]
+                        }
                     }
                 }
             }

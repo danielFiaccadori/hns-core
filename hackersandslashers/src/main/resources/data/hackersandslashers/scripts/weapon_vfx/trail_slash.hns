@@ -110,7 +110,7 @@ weapon_vfx {
             }
             renderParameters {
                 textureSmoothing = true
-                channels = additive_fade_out
+                channels = bright_fade_out
                 opacity = 1.0
                 color {
                     colorModifier {
@@ -137,8 +137,26 @@ weapon_vfx {
             }
             renderParameters {
                 textureSmoothing = true
-                channels = additive_fade_out
+                channels = bright_fade_out
                 opacity = 1.0
+            }
+        },
+        {
+            id = "impact_sparks"
+            textures = [
+                "hackersandslashers:textures/particle/attack_spark.png"
+            ]
+            scaleMultiplier = 1.0
+            renderParameters {
+                textureSmoothing = true
+                channels = bright_fade_out
+                opacity = 1.0
+            }
+            spark {
+                strength = 2.0
+                lifetime = 8
+                gravity = 0
+                spread = 0.2
             }
         }
     ]

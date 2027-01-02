@@ -134,6 +134,7 @@ public class BladeTracker {
     private record BladeHitContact(
             Entity entity,
             Vec3 hitPos,
+            Vector3f lastBase,
             Vector3f lastTip,
             Vector3f currentBase,
             Vector3f currentTip
@@ -407,7 +408,7 @@ public class BladeTracker {
             );
 
             if (hitResult.isPresent()) {
-                hits.put(candidate.getId(), new BladeHitContact(candidate, hitResult.get(), lastTip, currentBase, currentTip));
+                hits.put(candidate.getId(), new BladeHitContact(candidate, hitResult.get(), lastBase, lastTip, currentBase, currentTip));
             }
         }
 
@@ -440,10 +441,10 @@ public class BladeTracker {
                 Vec3 hitPos = mainContact.hitPos();
 
                 sendEntityHitPacket(victim.getId(), isCurrentAttackPower, currentPowerAttackMultiplier,
-                        hitPos, currentShape, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), true, false);
+                        hitPos, currentShape, mainContact.lastBase(), mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), true, false);
 
-                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false);
-                TrailRenderingHelper.renderImpactTrail(player, victim, offContact.hitPos(), offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), true);
+                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, mainContact.lastBase(), mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false);
+                TrailRenderingHelper.renderImpactTrail(player, victim, offContact.hitPos(), offContact.lastBase(), offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), true);
             } else if (mainContact != null) {
                 hitEntitiesMain.add(targetId);
                 Entity victim = mainContact.entity();
@@ -451,9 +452,9 @@ public class BladeTracker {
                 Vec3 hitPos = mainContact.hitPos();
 
                 sendEntityHitPacket(victim.getId(), isCurrentAttackPower, currentPowerAttackMultiplier,
-                        hitPos, currentShape, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false, false);
+                        hitPos, currentShape, mainContact.lastBase(), mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false, false);
 
-                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false);
+                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, mainContact.lastBase(), mainContact.lastTip(), mainContact.currentBase(), mainContact.currentTip(), false);
             } else if (offContact != null) {
                 hitEntitiesOff.add(targetId);
                 Entity victim = offContact.entity();
@@ -461,9 +462,9 @@ public class BladeTracker {
                 Vec3 hitPos = offContact.hitPos();
 
                 sendEntityHitPacket(victim.getId(), isCurrentAttackPower, currentPowerAttackMultiplier,
-                        hitPos, currentShape, offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), false, true);
+                        hitPos, currentShape, offContact.lastBase(), offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), false, true);
 
-                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), true);
+                TrailRenderingHelper.renderImpactTrail(player, victim, hitPos, offContact.lastBase(), offContact.lastTip(), offContact.currentBase(), offContact.currentTip(), true);
             }
 
             if (OnHitEffectManager.getCollisionModifier(player) == OnHitEffectManager.CollisionModifierType.SOLID) {
@@ -592,7 +593,7 @@ public class BladeTracker {
 
             Vector3f dummyBase = new Vector3f(pivot);
             Vector3f dummyTip = new Vector3f(pivot).add(new Vector3f((float) lookVec.x, (float) lookVec.y, (float) lookVec.z).mul(weaponLength));
-            TrailRenderingHelper.renderImpactTrail(player, candidate, hitPos, dummyTip, dummyBase, dummyTip, isLeftHand);
+            TrailRenderingHelper.renderImpactTrail(player, candidate, hitPos, dummyBase, dummyTip, dummyBase, dummyTip, isLeftHand);
         }
     }
 
@@ -698,7 +699,7 @@ public class BladeTracker {
                         currentBase.z
                 ));
 
-                TrailRenderingHelper.renderImpactTrail(player, candidate, hitPos, lastTip, currentBase, currentTip, isLeftHand);
+                TrailRenderingHelper.renderImpactTrail(player, candidate, hitPos, lastBase, lastTip, currentBase, currentTip, isLeftHand);
             }
         }
     }
@@ -804,7 +805,7 @@ public class BladeTracker {
 
                             dispatchTerrainImpact(
                                     player, isLeftHand, currentShape, exactHitPos, blockAABB,
-                                    lastTip, currentBase, currentTip, dropHeight, isJumpAttack
+                                    lastBase, lastTip, currentBase, currentTip, dropHeight, isJumpAttack
                             );
                             break;
                         }
@@ -825,13 +826,14 @@ public class BladeTracker {
             float damageMultiplier,
             Vec3 hitPos,
             HitType shape,
+            Vector3f lastBase,
             Vector3f lastTip,
             Vector3f currentBase,
             Vector3f currentTip,
             boolean isDualHit,
             boolean isOffhand
     ) {
-        Vector3f moveDir = computeSwingMoveDir(lastTip, currentBase, currentTip);
+        Vector3f moveDir = CollisionCapsuleMathHelper.computeContactTangent(lastBase, lastTip, currentBase, currentTip, hitPos);
         PacketDistributor.sendToServer(new C2S_PacketPerformAttack(
                 targetId,
                 isPowerAttack,
@@ -863,13 +865,14 @@ public class BladeTracker {
             HitType shape,
             Vec3 exactHitPos,
             AABB blockAABB,
+            Vector3f lastBase,
             Vector3f lastTip,
             Vector3f currentBase,
             Vector3f currentTip,
             double dropHeight,
             boolean isJumpAttack
     ) {
-        Vector3f moveDir = computeSwingMoveDir(lastTip, currentBase, currentTip);
+        Vector3f moveDir = CollisionCapsuleMathHelper.computeContactTangent(lastBase, lastTip, currentBase, currentTip, exactHitPos);
         Direction hitFace = TrailRenderingHelper.determineFace(exactHitPos, blockAABB);
         double normalX = hitFace != null ? hitFace.getStepX() : 0.0;
         double normalY = hitFace != null ? hitFace.getStepY() : 1.0;
@@ -921,17 +924,6 @@ public class BladeTracker {
             return override.hitboxData.hitboxRadius;
         }
         return 0.35f;
-    }
-
-    private static Vector3f computeSwingMoveDir(Vector3f lastTip, Vector3f currentBase, Vector3f currentTip) {
-        Vector3f dir = new Vector3f(currentTip).sub(lastTip);
-        if (dir.lengthSquared() < 0.0001f) {
-            dir = new Vector3f(currentTip).sub(currentBase);
-        }
-        if (dir.lengthSquared() < 0.0001f) {
-            return new Vector3f(0.0f, 0.0f, 1.0f);
-        }
-        return dir.normalize();
     }
 
     public static boolean hasHitGround() {

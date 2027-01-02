@@ -269,6 +269,14 @@ public final class CombatMovementActions {
         }
     }
 
+    @HnsAction("resetFallDistance")
+    public static void resetFallDistance(CombatContext context) {
+        Entity target = CombatActionSupport.resolveActorSubject(context);
+        if (target != null) {
+            target.resetFallDistance();
+        }
+    }
+
     @HnsAction("applyFlinch")
     public static void applyFlinch(
             CombatContext context,

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.dndats.hackersandslashers.client.effects.afterimage.TranslucentAlphaVertexConsumer;
 import net.dndats.hackersandslashers.client.effects.vfx.IWorldVfx;
+import net.dndats.hackersandslashers.client.effects.vfx.TerrainDistortionProfile;
+import net.dndats.hackersandslashers.client.effects.vfx.TerrainDistortionProfile.ThermalRenderSample;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
@@ -39,8 +41,27 @@ public class TerrainDistortionVfx implements IWorldVfx {
             float targetPullZ,
             float targetRotXRad,
             float targetRotYRad,
-            float targetRotZRad
-    ) {}
+            float targetRotZRad,
+            float extraScale,
+            float scorchAmount,
+            float heatAmount
+    ) {
+        public DistortedBlockEntry(
+                BlockPos pos,
+                BlockState state,
+                int packedLight,
+                int delayTicks,
+                float targetLiftY,
+                float targetPullX,
+                float targetPullZ,
+                float targetRotXRad,
+                float targetRotYRad,
+                float targetRotZRad
+        ) {
+            this(pos, state, packedLight, delayTicks, targetLiftY, targetPullX, targetPullZ,
+                    targetRotXRad, targetRotYRad, targetRotZRad, 0.0f, 0.0f, 0.0f);
+        }
+    }
 
     private final List<DistortedBlockEntry> entries;
     private final int inTicks;
@@ -122,7 +143,8 @@ public class TerrainDistortionVfx implements IWorldVfx {
             }
 
             float transformWeight = computeTransformWeight(localTime);
-            float liftY = entry.targetLiftY() * transformWeight;
+            float scale = 1.0f + entry.extraScale() * transformWeight;
+            float liftY = (entry.targetLiftY() + entry.extraScale() * 0.25f) * transformWeight;
             float pullX = entry.targetPullX() * transformWeight;
             float pullZ = entry.targetPullZ() * transformWeight;
 
@@ -138,7 +160,14 @@ public class TerrainDistortionVfx implements IWorldVfx {
             float green = tintColor != -1 ? ((tintColor >> 8) & 0xFF) / 255.0f : 1.0f;
             float blue = tintColor != -1 ? (tintColor & 0xFF) / 255.0f : 1.0f;
 
-            VertexConsumer consumer = new TranslucentAlphaVertexConsumer(rawConsumer, alpha);
+            float lifecycleProgress = Mth.clamp(localTime / lifecycleDuration, 0.0f, 1.0f);
+            ThermalRenderSample thermal = TerrainDistortionProfile.evaluateColorAndLight(
+                    entry.scorchAmount(), entry.heatAmount(), lifecycleProgress, entry.packedLight()
+            );
+
+            VertexConsumer consumer = new TranslucentAlphaVertexConsumer(
+                    rawConsumer, thermal.red(), thermal.green(), thermal.blue(), alpha
+            );
 
             poseStack.pushPose();
             poseStack.translate(
@@ -147,6 +176,7 @@ public class TerrainDistortionVfx implements IWorldVfx {
                     entry.pos().getZ() - camPos.z + 0.5 + pullZ
             );
             poseStack.mulPose(rotation);
+            poseStack.scale(scale, scale, scale);
             poseStack.translate(-0.5, -0.5, -0.5);
 
             modelRenderer.renderModel(
@@ -157,7 +187,7 @@ public class TerrainDistortionVfx implements IWorldVfx {
                     red,
                     green,
                     blue,
-                    entry.packedLight(),
+                    thermal.packedLight(),
                     OverlayTexture.NO_OVERLAY,
                     ModelData.EMPTY,
                     renderType

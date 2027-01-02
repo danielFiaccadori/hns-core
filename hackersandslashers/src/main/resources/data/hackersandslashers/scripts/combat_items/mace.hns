@@ -11,7 +11,8 @@ combat_item {
     }
 
     abilities = [
-        smash_attack,
+        apogee,
+        meteor_impact,
         power_attack {
             attack = "hackersandslashers:hnsattack_mace_slam"
             hitType = "SLAM"

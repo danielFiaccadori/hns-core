@@ -1,7 +1,9 @@
 package net.dndats.hackersandslashers.utils.helper;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -254,5 +256,56 @@ public class CollisionCapsuleMathHelper {
             new Vector3f(tip).sub(lateral),
             new Vector3f(base).sub(lateral)
         };
+    }
+
+    /**
+     * Computes the normalized physical attack tangent at the blade contact point by interpolating
+     * between the previous and current blade segments at the contact fraction {@code u}.
+     */
+    public static Vector3f computeContactTangent(
+            @Nullable Vector3f lastBase,
+            @Nullable Vector3f lastTip,
+            @Nullable Vector3f currentBase,
+            @Nullable Vector3f currentTip,
+            @Nullable Vec3 contactPos
+    ) {
+        if (currentBase != null && currentTip != null) {
+            Vector3f bladeAxis = new Vector3f(currentTip).sub(currentBase);
+            float bladeLenSq = bladeAxis.lengthSquared();
+            float u = 1.0f;
+            if (contactPos != null && bladeLenSq >= 1.0e-6f) {
+                float dx = (float) contactPos.x - currentBase.x;
+                float dy = (float) contactPos.y - currentBase.y;
+                float dz = (float) contactPos.z - currentBase.z;
+                u = Mth.clamp((dx * bladeAxis.x + dy * bladeAxis.y + dz * bladeAxis.z) / bladeLenSq, 0.0f, 1.0f);
+            }
+
+            if (lastBase != null && lastTip != null) {
+                Vector3f prevPoint = new Vector3f(lastBase).lerp(lastTip, u);
+                Vector3f currPoint = new Vector3f(currentBase).lerp(currentTip, u);
+                Vector3f tangent = currPoint.sub(prevPoint);
+                if (tangent.lengthSquared() >= 1.0e-6f) {
+                    return tangent.normalize();
+                }
+            }
+
+            if (lastTip != null) {
+                Vector3f tipDelta = new Vector3f(currentTip).sub(lastTip);
+                if (tipDelta.lengthSquared() >= 1.0e-6f) {
+                    return tipDelta.normalize();
+                }
+            }
+
+            if (bladeLenSq >= 1.0e-6f) {
+                return bladeAxis.normalize();
+            }
+        } else if (lastTip != null && currentTip != null) {
+            Vector3f tipDelta = new Vector3f(currentTip).sub(lastTip);
+            if (tipDelta.lengthSquared() >= 1.0e-6f) {
+                return tipDelta.normalize();
+            }
+        }
+
+        return new Vector3f(0.0f, 0.0f, 1.0f);
     }
 }

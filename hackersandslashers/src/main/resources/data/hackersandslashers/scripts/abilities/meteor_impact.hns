@@ -1,0 +1,67 @@
+ability {
+    setup {
+        id = "hackersandslashers:meteor_impact"
+        type = "PASSIVE"
+
+        description {
+            title = "&6Meteor Impact"
+            description = "&7Power attacks unleash a ground shockwave\n&7that lifts foes, deals area damage, and\n&7scales in size and power with fall height.\n"
+        }
+    }
+
+    events {
+        onImpact {
+            if event.impactType == "terrain" && event.attackTag == "power_attack" {
+                resetFallDistance
+
+                local var drop = event.dropHeight
+                local var waveStrength = 1.0 + (drop * 0.4)
+                local var waveRadius = 2.5 + (drop * 0.35)
+                local var waveDamage = 4.0 + (drop * 1.15)
+                local var waveLift = clamp(0.45 + (drop * 0.06), 0.45, 1.35)
+
+                at entitiesInRadius(waveRadius) {
+                    dealDamage {
+                        amount = waveDamage
+                    }
+                    knockback {
+                        strength = [0.0, waveLift, 0.15]
+                    }
+                }
+
+                playSound for all {
+                    sound = "hackersandslashers:mace_impact"
+                    volume = clamp(1.0 + (drop * 0.08), 1.0, 2.2)
+                    pitch = clamp(0.95 - (drop * 0.025), 0.55, 0.95)
+                }
+
+                cameraShake {
+                    duration = clamp(8 + drop, 8, 20)
+                    intensity = clamp(0.6 + (drop * 0.18), 0.6, 3.0)
+                }
+
+                distortTerrain for all {
+                    shape = "crater"
+                    strength = waveStrength
+                    position = event.hitPos
+                    radius = 2.0
+                    minHeight = 0.03
+                    height = 0.28
+                    tiltDegrees = 22.0
+                    rotationVariation = 9.0
+                    inwardPull = 0.06
+                    waveTicks = 3
+                    inTicks = 4
+                    holdTicks = 12
+                    fadeOutTicks = 18
+                }
+            }
+        }
+
+        onAttackHit {
+            if event.attackTag == "power_attack" && event.fallDistance > 1.5 {
+                resetFallDistance
+            }
+        }
+    }
+}

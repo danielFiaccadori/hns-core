@@ -1,169 +1,170 @@
 package net.dndats.hackersandslashers.scripting.script_classes;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.dndats.hackersandslashers.scripting.loaders.AnimatableChannelLoader;
+import net.dndats.hackersandslashers.client.effects.vfx.TrailSparkPhysics;
+import net.dndats.hnscript.api.annotations.HnsComponent;
+import net.dndats.hnscript.api.annotations.HnsPostLoad;
+import net.dndats.hnscript.api.annotations.HnsProperty;
+import net.dndats.hnscript.scripting.components.ScriptComponent;
+import net.dndats.hnscript.scripting.reflection.HnsComponentSchema;
 import net.dndats.hnscript.utils.FancyPathParser;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
-public class TrailSparkConfig {
-    public final ResourceLocation texture;
-    public final int count;
-    public final float speed;
-    public final float spread;
-    public final float gravity;
-    public final float damping;
-    public final float minLength;
-    public final float maxLength;
-    public final float minWidth;
-    public final float maxWidth;
-    public final long minLifetimeMs;
-    public final long maxLifetimeMs;
-    public final VfxRenderParameters renderParameters;
+@HnsComponent(allowDynamicKeys = true)
+public class TrailSparkConfig implements ScriptComponent {
+
+    private static final ResourceLocation DEFAULT_SPARK_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/particle/attack_spark.png");
+    private static final String DEFAULT_SPARK_CHANNELS_ID = "hackersandslashers:additive_fade_out";
+
+    @HnsProperty(value = "strength", defaultDouble = TrailSparkPhysics.DEFAULT_STRENGTH)
+    public float strength = TrailSparkPhysics.DEFAULT_STRENGTH;
+
+    @HnsProperty(value = "lifetime", defaultInt = TrailSparkPhysics.DEFAULT_LIFETIME_TICKS)
+    public int lifetime = TrailSparkPhysics.DEFAULT_LIFETIME_TICKS;
+
+    @HnsProperty(value = "count", defaultInt = 5)
+    public int count = 5;
+
+    @HnsProperty(value = "spread", defaultDouble = 0.26)
+    public float spread = 0.26f;
+
+    @HnsProperty(value = "damping", defaultDouble = 0.84)
+    public float damping = 0.84f;
+
+    @HnsProperty(value = "gravity", defaultDouble = 0.015)
+    public float gravity = 0.015f;
+
+    public ResourceLocation texture = DEFAULT_SPARK_TEXTURE;
+    public float baseScale = 1.0f;
+    public VfxRenderParameters renderParameters = VfxRenderParameters.defaults(DEFAULT_SPARK_CHANNELS_ID);
+
+    public TrailSparkConfig() {
+    }
 
     public TrailSparkConfig(
             ResourceLocation texture,
+            float strength,
+            int lifetime,
             int count,
-            float speed,
             float spread,
             float gravity,
             float damping,
-            float minLength,
-            float maxLength,
-            float minWidth,
-            float maxWidth,
-            long minLifetimeMs,
-            long maxLifetimeMs,
-            VfxRenderParameters renderParameters
+            float baseScale,
+            @Nullable VfxRenderParameters renderParameters
     ) {
-        this.texture = texture;
-        this.count = count;
-        this.speed = speed;
-        this.spread = spread;
+        this.texture = texture != null ? texture : DEFAULT_SPARK_TEXTURE;
+        this.strength = Math.max(0.0f, strength);
+        this.lifetime = Math.max(1, lifetime);
+        this.count = Math.max(0, count);
+        this.spread = Math.max(0.0f, spread);
         this.gravity = gravity;
-        this.damping = damping;
-        this.minLength = minLength;
-        this.maxLength = maxLength;
-        this.minWidth = minWidth;
-        this.maxWidth = maxWidth;
-        this.minLifetimeMs = minLifetimeMs;
-        this.maxLifetimeMs = maxLifetimeMs;
+        this.damping = Math.clamp(damping, 0.05f, 0.99f);
+        this.baseScale = Math.max(0.05f, baseScale);
         this.renderParameters = renderParameters != null
                 ? renderParameters
-                : VfxRenderParameters.defaults(AnimatableChannelLoader.DEFAULT_FADE_OUT_ID);
+                : VfxRenderParameters.defaults(DEFAULT_SPARK_CHANNELS_ID);
+    }
+
+    @HnsPostLoad
+    protected void onLoad(@Nullable JsonObject obj) {
+        this.strength = Math.max(0.0f, this.strength);
+        this.lifetime = Math.max(1, this.lifetime);
+        this.count = Math.max(0, this.count);
+        this.spread = Math.max(0.0f, this.spread);
+        this.damping = Math.clamp(this.damping, 0.05f, 0.99f);
+        if (obj != null && obj.has("texture") && obj.get("texture").isJsonPrimitive()) {
+            ResourceLocation parsed = FancyPathParser.parseLocation(obj.get("texture").getAsString());
+            if (parsed != null) {
+                this.texture = parsed;
+            }
+        }
+        if (this.texture == null) {
+            this.texture = DEFAULT_SPARK_TEXTURE;
+        }
+        if (this.renderParameters == null) {
+            this.renderParameters = VfxRenderParameters.defaults(DEFAULT_SPARK_CHANNELS_ID);
+        }
+    }
+
+    public TrailSparkConfig resolvedWithParent(@Nullable TrailLayer parent) {
+        ResourceLocation resolvedTex = this.texture;
+        if ((resolvedTex == null || resolvedTex.equals(DEFAULT_SPARK_TEXTURE))
+                && parent != null && parent.getTextures() != null && !parent.getTextures().isEmpty()) {
+            resolvedTex = parent.getTextures().get(0);
+        }
+        float resolvedScale = parent != null ? parent.getScaleMultiplierX() : this.baseScale;
+        VfxRenderParameters resolvedRender = parent != null && parent.getRenderParameters() != null
+                ? parent.getRenderParameters()
+                : this.renderParameters;
+        return new TrailSparkConfig(
+                resolvedTex,
+                this.strength,
+                this.lifetime,
+                this.count,
+                this.spread,
+                this.gravity,
+                this.damping,
+                resolvedScale,
+                resolvedRender
+        );
     }
 
     public JsonObject toJson() {
         JsonObject obj = new JsonObject();
-        if (texture != null) obj.addProperty("texture", texture.toString());
+        obj.addProperty("strength", strength);
+        obj.addProperty("lifetime", lifetime);
         obj.addProperty("count", count);
-        obj.addProperty("speed", speed);
         obj.addProperty("spread", spread);
-        obj.addProperty("gravity", gravity);
         obj.addProperty("damping", damping);
-
-        if (minLength == maxLength) {
-            obj.addProperty("length", minLength);
-        } else {
-            JsonArray lenArr = new JsonArray();
-            lenArr.add(minLength);
-            lenArr.add(maxLength);
-            obj.add("length", lenArr);
+        obj.addProperty("gravity", gravity);
+        if (texture != null && !texture.equals(DEFAULT_SPARK_TEXTURE)) {
+            obj.addProperty("texture", texture.toString());
         }
-
-        if (minWidth == maxWidth) {
-            obj.addProperty("width", minWidth);
-        } else {
-            JsonArray widArr = new JsonArray();
-            widArr.add(minWidth);
-            widArr.add(maxWidth);
-            obj.add("width", widArr);
+        if (renderParameters != null) {
+            obj.add("renderParameters", renderParameters.toJson());
         }
-
-        JsonArray lifeArr = new JsonArray();
-        lifeArr.add(minLifetimeMs / 50.0f);
-        lifeArr.add(maxLifetimeMs / 50.0f);
-        obj.add("lifetime", lifeArr);
-
-        obj.add("renderParameters", renderParameters.toJson());
         return obj;
     }
 
-    public static TrailSparkConfig parseWithParent(JsonObject obj, TrailLayer parent) {
-        ResourceLocation parsedTex = obj.has("texture")
+    public static TrailSparkConfig parseWithParent(JsonObject obj, @Nullable TrailLayer parent) {
+        TrailSparkConfig config = HnsComponentSchema.of(TrailSparkConfig.class).instantiateAndPopulate(obj, null);
+
+        ResourceLocation explicitTex = obj.has("texture") && obj.get("texture").isJsonPrimitive()
                 ? FancyPathParser.parseLocation(obj.get("texture").getAsString())
                 : null;
-        ResourceLocation texture = parsedTex != null
-                ? parsedTex
-                : ResourceLocation.fromNamespaceAndPath("hackersandslashers", "textures/particle/attack_spark.png");
+        ResourceLocation parentTex = (parent != null && parent.getTextures() != null && !parent.getTextures().isEmpty())
+                ? parent.getTextures().get(0)
+                : null;
+        ResourceLocation resolvedTex = explicitTex != null
+                ? explicitTex
+                : (parentTex != null ? parentTex : DEFAULT_SPARK_TEXTURE);
 
-        int count = obj.has("count") ? obj.get("count").getAsInt() : 12;
-        float speed = obj.has("speed") ? obj.get("speed").getAsFloat() : 0.6f;
-        float spread = obj.has("spread") ? obj.get("spread").getAsFloat() : 0.6f;
-        float gravity = obj.has("gravity") ? obj.get("gravity").getAsFloat() : 0.05f;
-        float damping = obj.has("damping") ? obj.get("damping").getAsFloat() : 0.85f;
-
-        float minLen = 0.5f;
-        float maxLen = 0.5f;
-        if (obj.has("length")) {
-            JsonElement el = obj.get("length");
-            if (el.isJsonArray()) {
-                JsonArray arr = el.getAsJsonArray();
-                minLen = arr.get(0).getAsFloat();
-                maxLen = arr.size() > 1 ? arr.get(1).getAsFloat() : minLen;
-            } else {
-                minLen = maxLen = el.getAsFloat();
-            }
-        }
-
-        float minWid = 0.08f;
-        float maxWid = 0.08f;
-        if (obj.has("width")) {
-            JsonElement el = obj.get("width");
-            if (el.isJsonArray()) {
-                JsonArray arr = el.getAsJsonArray();
-                minWid = arr.get(0).getAsFloat();
-                maxWid = arr.size() > 1 ? arr.get(1).getAsFloat() : minWid;
-            } else {
-                minWid = maxWid = el.getAsFloat();
-            }
-        }
-
-        long minLife = 10 * 50L;
-        long maxLife = 10 * 50L;
-        if (obj.has("lifetime")) {
-            JsonElement el = obj.get("lifetime");
-            if (el.isJsonArray()) {
-                JsonArray arr = el.getAsJsonArray();
-                float val1 = arr.get(0).getAsFloat();
-                float val2 = arr.size() > 1 ? arr.get(1).getAsFloat() : val1;
-                minLife = (long) (val1 > 50 ? val1 : val1 * 50L);
-                maxLife = (long) (val2 > 50 ? val2 : val2 * 50L);
-            } else {
-                float val = el.getAsFloat();
-                minLife = maxLife = (long) (val > 50 ? val : val * 50L);
+        if (obj.has("lifetime") && obj.get("lifetime").isJsonArray() && !obj.get("lifetime").getAsJsonArray().isEmpty()) {
+            JsonElement first = obj.get("lifetime").getAsJsonArray().get(0);
+            if (first.isJsonPrimitive()) {
+                config.lifetime = Math.max(1, first.getAsInt());
             }
         }
 
         VfxRenderParameters parentParams = parent != null
                 ? parent.getRenderParameters()
-                : VfxRenderParameters.defaults("hackersandslashers:additive_fade_out");
+                : VfxRenderParameters.defaults(DEFAULT_SPARK_CHANNELS_ID);
         VfxRenderParameters renderParams = VfxRenderParameters.fromContainerJson(obj, parentParams);
 
+        float resolvedScale = parent != null ? parent.getScaleMultiplierX() : 1.0f;
+
         return new TrailSparkConfig(
-                texture,
-                count,
-                speed,
-                spread,
-                gravity,
-                damping,
-                minLen,
-                maxLen,
-                minWid,
-                maxWid,
-                minLife,
-                maxLife,
+                resolvedTex,
+                config.strength,
+                config.lifetime,
+                config.count,
+                config.spread,
+                config.gravity,
+                config.damping,
+                resolvedScale,
                 renderParams
         );
     }

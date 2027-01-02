@@ -24,6 +24,11 @@ import java.util.List;
 @HnsComponent(allowDynamicKeys = true)
 public class TrailLayer implements ScriptComponent {
 
+    public enum ImpactEmissionMode {
+        STATIC_FLASH,
+        DIRECTIONAL_SPARKS
+    }
+
     @HnsComponent(allowDynamicKeys = true)
     public static class TrailAnimationConfig {
         @HnsProperty("columns")
@@ -155,7 +160,8 @@ public class TrailLayer implements ScriptComponent {
     @HnsProperty("momentum")
     private boolean forwardMomentum = false;
     private TrailParticleConfig particles;
-    private TrailSparkConfig sparks;
+    @HnsProperty("spark")
+    private TrailSparkConfig spark;
     private TrailLayer firstPersonOverride;
 
     public TrailLayer() {
@@ -234,8 +240,8 @@ public class TrailLayer implements ScriptComponent {
         if (particles != null) {
             obj.add("particles", particles.toJson());
         }
-        if (sparks != null) {
-            obj.add("sparks", sparks.toJson());
+        if (spark != null) {
+            obj.add("spark", spark.toJson());
         }
         if (firstPersonOverride != null) {
             obj.add("firstPerson", firstPersonOverride.toJson());
@@ -267,12 +273,16 @@ public class TrailLayer implements ScriptComponent {
         return particles;
     }
 
-    public void setSparks(TrailSparkConfig sparks) {
-        this.sparks = sparks;
+    public void setSpark(TrailSparkConfig spark) {
+        this.spark = spark;
     }
 
-    public TrailSparkConfig getSparks() {
-        return sparks;
+    public TrailSparkConfig getSpark() {
+        return spark;
+    }
+
+    public ImpactEmissionMode getImpactEmissionMode() {
+        return spark != null ? ImpactEmissionMode.DIRECTIONAL_SPARKS : ImpactEmissionMode.STATIC_FLASH;
     }
 
     public void setFirstPersonOverride(TrailLayer firstPersonOverride) {
@@ -447,8 +457,8 @@ public class TrailLayer implements ScriptComponent {
         if (obj.has("particles") && obj.get("particles").isJsonObject()) {
             this.particles = TrailParticleConfig.parseWithParent(obj.getAsJsonObject("particles"), this);
         }
-        if (obj.has("sparks") && obj.get("sparks").isJsonObject()) {
-            this.sparks = TrailSparkConfig.parseWithParent(obj.getAsJsonObject("sparks"), this);
+        if (obj.has("spark") && obj.get("spark").isJsonObject()) {
+            this.spark = TrailSparkConfig.parseWithParent(obj.getAsJsonObject("spark"), this);
         }
     }
 }

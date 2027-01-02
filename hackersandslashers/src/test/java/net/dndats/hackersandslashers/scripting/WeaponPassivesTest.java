@@ -57,13 +57,13 @@ public class WeaponPassivesTest {
                 "knife", "&6Backstab",
                 "axe", "&6Vindication",
                 "katana", "&6Clean Cuts",
-                "mace", "&6Smash Attack",
+                "mace", "&6Meteor Impact",
                 "battleaxe", "&6Brutal Strike"
         );
 
         for (String abilityName : List.of(
                 "power_thrust", "reliable_blade", "backstab",
-                "vindication", "clean_cuts", "smash_attack", "brutal_strike"
+                "vindication", "clean_cuts", "meteor_impact", "brutal_strike"
         )) {
             Ability loaded = loadAbilityFromDisk(abilityName);
             AbilityLoader.INSTANCE.registerAbility(loaded);

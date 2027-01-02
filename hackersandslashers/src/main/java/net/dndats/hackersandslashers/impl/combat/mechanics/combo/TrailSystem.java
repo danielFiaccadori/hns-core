@@ -3,6 +3,7 @@ package net.dndats.hackersandslashers.impl.combat.mechanics.combo;
 import net.dndats.hackersandslashers.HackersAndSlashers;
 import net.dndats.hackersandslashers.client.effects.HitStopManager;
 import net.dndats.hackersandslashers.client.effects.layers.ModRenderTypes;
+import net.dndats.hackersandslashers.client.effects.vfx.TrailSparkPhysics;
 import net.dndats.hackersandslashers.client.utils.ClientVfxRenderHelper;
 import net.dndats.hackersandslashers.client.utils.DistortionDirectMeshHelper;
 import net.dndats.hackersandslashers.client.utils.DistortionFrameBufferHelper;
@@ -143,7 +144,7 @@ public class TrailSystem {
                     layer.getParticles(),
                     layer.getAnimation(),
                     layer.getAirResistance(),
-                    layer.getSparks(),
+                    layer.getSpark(),
                     layer.hasForwardMomentum()
             );
         }
@@ -522,8 +523,9 @@ public class TrailSystem {
     public static class SparkInstance {
         public final Vector3f pos;
         public final Vector3f vel;
-        public final float initialLength;
-        public final float width;
+        public final float initialSpeed;
+        public final float baseSize;
+        public final float strength;
         public final float baseSkew;
         public final float topSkew;
         public final long startTime;
@@ -538,8 +540,9 @@ public class TrailSystem {
         public SparkInstance(
                 Vector3f pos,
                 Vector3f vel,
-                float initialLength,
-                float width,
+                float initialSpeed,
+                float baseSize,
+                float strength,
                 float baseSkew,
                 float topSkew,
                 long startTime,
@@ -552,8 +555,9 @@ public class TrailSystem {
         ) {
             this.pos = pos;
             this.vel = vel;
-            this.initialLength = initialLength;
-            this.width = width;
+            this.initialSpeed = initialSpeed;
+            this.baseSize = baseSize;
+            this.strength = strength;
             this.baseSkew = baseSkew;
             this.topSkew = topSkew;
             this.startTime = startTime;
@@ -705,6 +709,63 @@ public class TrailSystem {
         return null;
     }
 
+    @FunctionalInterface
+    private interface ImpactEmitter {
+        void emit(
+                LivingEntity player,
+                TrailLayer impactLayer,
+                LayerState state,
+                Vector3f exactHitPos,
+                Vector3f moveDir,
+                float weaponLength,
+                int weaponColor,
+                boolean isMirrored,
+                boolean isLeftHand
+        );
+    }
+
+    private static final Map<TrailLayer.ImpactEmissionMode, ImpactEmitter> IMPACT_EMITTERS = Map.of(
+            TrailLayer.ImpactEmissionMode.STATIC_FLASH, (player, impactLayer, state, exactHitPos, moveDir, weaponLength, weaponColor, isMirrored, isLeftHand) -> {
+                impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, Util.getMillis(), state, isMirrored, isLeftHand, state.texture(), weaponColor));
+
+                if (impactLayer.getParticles() != null) {
+                    int particlesToSpawn = (int) impactLayer.getParticles().density;
+                    float remainderChance = impactLayer.getParticles().density - particlesToSpawn;
+                    if (player != null && player.getRandom().nextFloat() < remainderChance) {
+                        particlesToSpawn++;
+                    }
+                    if (particlesToSpawn > 0) {
+                        LayerState pState = LayerState.fromParticle(impactLayer.getParticles());
+                        long now = Util.getMillis();
+                        for (int i = 0; i < particlesToSpawn; i++) {
+                            Vector3f dir = new Vector3f(
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
+                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f
+                            ).normalize().mul(0.1f);
+                            impactParticles.add(new ImpactParticleInstance(exactHitPos, dir, weaponLength * 0.5f, now, pState, isMirrored, isLeftHand, pState.texture(), weaponColor));
+                        }
+                    }
+                }
+            },
+            TrailLayer.ImpactEmissionMode.DIRECTIONAL_SPARKS, (player, impactLayer, state, exactHitPos, moveDir, weaponLength, weaponColor, isMirrored, isLeftHand) -> {
+                TrailSparkConfig sparkCfg = impactLayer.getSpark();
+                if (sparkCfg != null) {
+                    spawnSparks(
+                            sparkCfg,
+                            state.texture(),
+                            state.renderParameters(),
+                            state.scaleMultiplierX(),
+                            state.durationMultiplier(),
+                            player,
+                            exactHitPos,
+                            moveDir,
+                            weaponColor
+                    );
+                }
+            }
+    );
+
     public static void spawnImpactParticle(LivingEntity player, ItemStack attackItem, Vector3f exactHitPos, Vector3f moveDir, float weaponLength, int weaponColor, boolean isMirrored, boolean isLeftHand, WeaponTrailOverride trailOverride) {
         if (trailOverride == null || trailOverride.base_vfx == null) return;
         TrailDefinition def = getTrailDefinition(trailOverride.base_vfx);
@@ -714,7 +775,10 @@ public class TrailSystem {
                 TrailLayer impactLayer = baseLayer.resolveVariant(player, attackItem);
                 if (impactLayer == null) continue;
 
-                ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(impactLayer.getTextures(), variantIndex, TRAIL_TEXTURE);
+                ResourceLocation fallbackTex = impactLayer.getSpark() != null && impactLayer.getSpark().texture != null
+                        ? impactLayer.getSpark().texture
+                        : TRAIL_TEXTURE;
+                ResourceLocation tex = TrailRenderingHelper.resolveSynchronizedTexture(impactLayer.getTextures(), variantIndex, fallbackTex);
 
                 TrailColor layerColor = impactLayer.getColor();
                 if (trailOverride.color != null) layerColor = trailOverride.color;
@@ -743,37 +807,34 @@ public class TrailSystem {
                 }
 
                 LayerState state = LayerState.fromLayer(tex, impactLayer, layerColor, duration, opacity, layerScaleX, layerScaleZ);
-                impactParticles.add(new ImpactParticleInstance(exactHitPos, moveDir, weaponLength, Util.getMillis(), state, isMirrored, isLeftHand, tex, weaponColor));
-
-                if (impactLayer.getSparks() != null) {
-                    spawnSparks(impactLayer.getSparks(), player, exactHitPos, moveDir, weaponColor);
-                }
-
-                if (impactLayer.getParticles() != null) {
-                    int particlesToSpawn = (int) impactLayer.getParticles().density;
-                    float remainderChance = impactLayer.getParticles().density - particlesToSpawn;
-                    if (player != null && player.getRandom().nextFloat() < remainderChance) {
-                        particlesToSpawn++;
-                    }
-                    if (particlesToSpawn > 0) {
-                        LayerState pState = LayerState.fromParticle(impactLayer.getParticles());
-                        long now = Util.getMillis();
-                        for (int i = 0; i < particlesToSpawn; i++) {
-                            Vector3f dir = new Vector3f((player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
-                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f,
-                                    (player != null ? player.getRandom().nextFloat() : (float) Math.random()) - 0.5f).normalize().mul(0.1f);
-                            impactParticles.add(new ImpactParticleInstance(exactHitPos, dir, weaponLength * 0.5f, now, pState, isMirrored, isLeftHand, pState.texture(), weaponColor));
-                        }
-                    }
-                }
+                ImpactEmitter emitter = IMPACT_EMITTERS.getOrDefault(
+                        impactLayer.getImpactEmissionMode(),
+                        IMPACT_EMITTERS.get(TrailLayer.ImpactEmissionMode.STATIC_FLASH)
+                );
+                emitter.emit(player, impactLayer, state, exactHitPos, moveDir, weaponLength, weaponColor, isMirrored, isLeftHand);
             }
         }
     }
 
-    public static void spawnSparks(TrailSparkConfig config, LivingEntity entity, Vector3f origin, Vector3f baseDir, int weaponColor) {
+    public static void spawnSparks(
+            TrailSparkConfig config,
+            ResourceLocation resolvedTexture,
+            VfxRenderParameters resolvedRenderParams,
+            float baseScale,
+            float durationMultiplier,
+            LivingEntity entity,
+            Vector3f origin,
+            Vector3f baseDir,
+            int weaponColor
+    ) {
         if (config == null || config.count <= 0) return;
         RandomSource rnd = entity != null ? entity.getRandom() : RandomSource.create();
         long now = Util.getMillis();
+
+        ResourceLocation tex = resolvedTexture != null ? resolvedTexture : config.texture;
+        VfxRenderParameters renderParams = resolvedRenderParams != null ? resolvedRenderParams : config.renderParameters;
+        float baseSpeed = TrailSparkPhysics.computeInitialSpeed(config.strength);
+        float baseLifeMs = Math.max(50.0f, config.lifetime * 50.0f * Math.max(0.25f, durationMultiplier));
 
         for (int i = 0; i < config.count; i++) {
             Vector3f dir;
@@ -800,30 +861,30 @@ public class TrailSystem {
                 }
             }
 
-            float speed = config.speed * (0.7f + rnd.nextFloat() * 0.6f);
+            float speed = baseSpeed * (0.78f + rnd.nextFloat() * 0.44f);
             Vector3f vel = new Vector3f(dir).mul(speed);
 
-            float len = config.minLength + rnd.nextFloat() * Math.max(0.001f, config.maxLength - config.minLength);
-            float wid = config.minWidth + rnd.nextFloat() * Math.max(0.001f, config.maxWidth - config.minWidth);
-            long life = config.minLifetimeMs + (long) (rnd.nextFloat() * Math.max(1, config.maxLifetimeMs - config.minLifetimeMs));
+            float size = baseScale * (0.82f + rnd.nextFloat() * 0.36f);
+            long life = Math.max(50L, Math.round(baseLifeMs * (0.85f + rnd.nextFloat() * 0.3f)));
 
-            float baseSkew = (rnd.nextFloat() - 0.5f) * 0.5f;
-            float topSkew = (rnd.nextFloat() - 0.5f) * 0.5f;
+            float baseSkew = (rnd.nextFloat() - 0.5f) * 0.4f;
+            float topSkew = (rnd.nextFloat() - 0.5f) * 0.4f;
 
             sparkInstances.add(new SparkInstance(
                     new Vector3f(origin),
                     vel,
-                    len,
-                    wid,
+                    speed,
+                    size,
+                    config.strength,
                     baseSkew,
                     topSkew,
                     now,
                     life,
                     config.gravity,
                     config.damping,
-                    config.texture,
+                    tex,
                     weaponColor,
-                    config.renderParameters
+                    renderParams
             ));
         }
     }
@@ -2395,13 +2456,16 @@ public class TrailSystem {
 
             float progress = Math.clamp((now - spark.startTime) / (float) spark.lifetime, 0.0f, 1.0f);
 
-            float lengthScale = spark.renderParameters.computeModelScale(progress);
+            TrailSparkPhysics.Dimensions dims = TrailSparkPhysics.computeDimensions(
+                    spark.baseSize,
+                    spark.strength,
+                    spark.vel.length(),
+                    spark.initialSpeed,
+                    progress
+            );
 
-            float currentLength = spark.initialLength * lengthScale;
-            float currentWidth = spark.width;
-
-            float halfWidth = currentWidth / 2.0f;
-            float halfLength = currentLength / 2.0f;
+            float halfWidth = dims.width() * 0.5f;
+            float halfLength = dims.length() * 0.5f;
 
             Quaternionf rot = new Quaternionf(billboardRotation);
             Vector3f velDir = new Vector3f(spark.vel);

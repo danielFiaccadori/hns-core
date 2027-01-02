@@ -121,6 +121,19 @@ public class TrailRenderingHelper {
             Vector3f currentTip,
             boolean isLeftHand
     ) {
+        renderImpactTrail(player, candidate, exactHitPos, null, lastTip, currentBase, currentTip, isLeftHand);
+    }
+
+    public static void renderImpactTrail(
+            Player player,
+            Entity candidate,
+            Vec3 exactHitPos,
+            Vector3f lastBase,
+            Vector3f lastTip,
+            Vector3f currentBase,
+            Vector3f currentTip,
+            boolean isLeftHand
+    ) {
         if (!(candidate instanceof LivingEntity livingCandidate) || !livingCandidate.isAlive()) {
             return;
         }
@@ -154,13 +167,9 @@ public class TrailRenderingHelper {
             return;
         }
 
-        Vector3f moveDir = new Vector3f(currentTip).sub(lastTip);
-        if (moveDir.lengthSquared() < 0.0001f) {
-            moveDir = new Vector3f(currentTip).sub(currentBase);
-        }
-        if (moveDir.lengthSquared() < 0.0001f) {
-            moveDir.set(0, 0, 1);
-        }
+        Vector3f moveDir = CollisionCapsuleMathHelper.computeContactTangent(
+                lastBase, lastTip, currentBase, currentTip, exactHitPos
+        );
 
         float trailLength = currentBase.distance(currentTip);
         if (trailLength <= 0.0001f) {

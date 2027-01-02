@@ -1,0 +1,62 @@
+ability {
+    setup {
+        id = "hackersandslashers:apogee"
+        type = "ULTIMATE"
+        durationTicks = 0
+
+        description {
+            icon = "minecraft:textures/item/mace.png"
+            title = "&bApogee"
+            description = "&7Wind up and launch skyward after &e0.9s&7,\n&7scaling with &bJump Boost&7.\n"
+        }
+    }
+
+    events {
+        onAbilityCast {
+            playAnimation for all {
+                animation = "hackersandslashers:hns_mace_ult"
+                layer = "ATTACK"
+            }
+
+            playSound for all {
+                sound = "hackersandslashers:metal_heavy_swing"
+                volume = 1.0
+                pitch = 0.85
+            }
+
+            afterTicks {
+                ticks = 18
+
+                local var jumpAmp = entity.getEffectAmplifier(event.player, "minecraft:jump_boost")
+                local var jumpBonus = 0.0
+                if jumpAmp >= 0 {
+                    jumpBonus = (jumpAmp + 1) * 0.24
+                }
+                local var launchY = 0.86 + jumpBonus
+
+                applyImpulse {
+                    xyz = [0.0, launchY, 0.15]
+                }
+
+                playSound for all {
+                    sound = "hackersandslashers:player_roll"
+                    volume = 1.1
+                    pitch = 0.8
+                }
+
+                cameraShake for self {
+                    duration = 6
+                    intensity = 0.45
+                }
+            }
+
+            afterTicks {
+                ticks = 22
+
+                cancelAnimation for all {
+                    layer = "ATTACK"
+                }
+            }
+        }
+    }
+}

@@ -32,31 +32,49 @@ weapon_vfx {
         ]
     }
 
-    impactParticles {
-        id = "impact"
-        renderParameters {
-            textureSmoothing = true
-            channels = additive_steady
-            opacity = 1.0
-        }
-        variants = [
-            {
-                textures = [
-                    "hackersandslashers:textures/vfx/slash_impact1.png"
-                ]
-                durationMultiplier = 0.35
-                scaleMultiplier = 1.25
-                animation {
-                    columns = 3
-                    rows = 2
-                    totalFrames = 6
-                    interpolate = true
-                }
-                renderParameters {
-                    textureSmoothing = true
-                    channels = additive_fade_out
-                }
+    impactParticles = [
+        {
+            id = "impact"
+            renderParameters {
+                textureSmoothing = true
+                channels = additive_steady
+                opacity = 1.0
             }
-        ]
-    }
+            variants = [
+                {
+                    textures = [
+                        "hackersandslashers:textures/vfx/slash_impact1.png"
+                    ]
+                    durationMultiplier = 0.35
+                    scaleMultiplier = 1.25
+                    animation {
+                        columns = 3
+                        rows = 2
+                        totalFrames = 6
+                        interpolate = true
+                    }
+                    renderParameters {
+                        textureSmoothing = true
+                        channels = additive_fade_out
+                    }
+                }
+            ]
+        },
+        {
+            id = "impact_sparks"
+            textures = [
+                "hackersandslashers:textures/particle/attack_spark.png"
+            ]
+            scaleMultiplier = 0.95
+            renderParameters {
+                textureSmoothing = true
+                channels = additive_fade_out
+                opacity = 1.0
+            }
+            spark {
+                strength = 1.15
+                lifetime = 8
+            }
+        }
+    ]
 }
