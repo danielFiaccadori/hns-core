@@ -23,6 +23,7 @@ You can freely contribute to the mod, and any help is very appreciated <3
 1. **Fork** the repository.
 2. **Create a new branch** from `the most recent (beta or release) version` for your change (please, do not work directly on the base branch):
    - `fix/<short-description>` for bug fixes
+   - `refactor/<short-description>` for refactors
    - `feat/<short-description>` for features
 3. Make your changes and test them locally
 4. Open a **Pull Request** pointing to the `same target branch` of this repository, explaining what changed and why
@@ -47,7 +48,7 @@ Also, there is a **VSCode extension** to help you with autocompletion and sugges
 
 ## How Hackers 'n Slashers architecture works, and how to find what you want to see (and also some HnScript implementations for reference)
 
-The mod uses a manager/handler architecture, supported by multiple helper classes. In the majority of the repository, you can locate implementations like this:
+The mod uses a manager/handler architecture, supported by multiple helper classes. In the majority of the repository, you can locate implementations like this(per example, in the stealth mechanic):
 
 **Stealth Manager**: manages the center logic of the stealth system<br>
 **Stealth Helper**: stores math and other helper methods to not bloat the manager class with calculation and math methods<br>
